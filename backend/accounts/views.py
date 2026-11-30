@@ -4,7 +4,7 @@ from functools import wraps
 from allauth.headless.socialaccount.views import RedirectToProviderView
 from django.conf import settings
 from django.contrib.auth import logout
-from django.db import DatabaseError, connection
+from django.db import DatabaseError, IntegrityError, connection, transaction
 from django.http import HttpResponseRedirect, JsonResponse
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import csrf_protect
@@ -12,6 +12,8 @@ from django.views.decorators.http import require_GET, require_POST
 from rest_framework import serializers
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
+
+from accounts.models import User
 
 
 def user_payload(user):
@@ -51,7 +53,7 @@ class ProfileSerializer(serializers.Serializer):
 
     def to_internal_value(self, data):
         if isinstance(data, dict) and set(data) - {'displayName'}:
-            raise serializers.ValidationError({'non_field_errors': ['Bare visningsnavn kan endres.']})
+            raise serializers.ValidationError({'non_field_errors': ['Bare brukernavn kan velges.']})
         return super().to_internal_value(data)
 
     def validate_displayName(self, value):
@@ -64,9 +66,21 @@ class ProfileSerializer(serializers.Serializer):
 def profile(request):
     serializer = ProfileSerializer(data=request.data)
     serializer.is_valid(raise_exception=True)
-    request.user.display_name = serializer.validated_data['displayName']
-    request.user.save(update_fields=['display_name'])
-    return Response({'user': user_payload(request.user)})
+    name = serializer.validated_data['displayName']
+    try:
+        with transaction.atomic():
+            user = User.objects.select_for_update().get(pk=request.user.pk)
+            if user.display_name:
+                if user.display_name != name:
+                    return Response({'error': 'Brukernavnet er permanent og kan ikke endres.'}, status=409)
+            else:
+                user.display_name = name
+                user.save(update_fields=['display_name'])
+    except IntegrityError as error:
+        if getattr(getattr(error.__cause__, 'diag', None), 'constraint_name', None) != 'accounts_username_unique':
+            raise
+        return Response({'error': 'Brukernavnet er opptatt. Velg et annet.'}, status=409)
+    return Response({'user': user_payload(user)})
 
 
 class LoginRedirectView(RedirectToProviderView):

@@ -67,7 +67,7 @@ npm run dev -- --port 5173 --strictPort
 ```
 
 Åpne `http://127.0.0.1:5173/login`, velg **Fortsett med Google** og logg inn.
-Velg et visningsnavn når du kommer tilbake. Ved endring av nøkler må backend
+Velg et brukernavn når du kommer tilbake. Ved endring av nøkler må backend
 startes på nytt. Bruk `127.0.0.1` gjennom hele flyten, ikke bytt til `localhost`.
 
 ### Klargjort arbeidsmiljø uten Docker
@@ -93,7 +93,7 @@ det ordinære databaseoppsettet i README.
 ## 4. Kontroll av hele innloggingsflyten
 
 - Google-knappen er aktiv, og avbrutt innlogging gir forståelig tilbakemelding.
-- Ekte innlogging returnerer til appen og lar en ny bruker velge visningsnavn.
+- Ekte innlogging returnerer til appen og lar en ny bruker velge brukernavn.
 - Oppfriskning bevarer økten, og et notat eller en stjerne kan lagres.
 - Utlogging avslutter økten. Ny Google-innlogging finner samme konto og innhold.
 - Backend beholder bare avtalte kontodata etter Spec 003; klienthemmelighet,

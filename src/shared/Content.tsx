@@ -51,7 +51,7 @@ export function WriteGate({ children }: { children: ReactNode }) {
   const { user, loading, error } = useSession();
   if (loading) return <p role="status">Henter innlogging …</p>;
   if (error) return <p role="alert">{error} <Link to="/login">Åpne innlogging</Link></p>;
-  if (!user || user.needsDisplayName) return <p className="callout"><Link to="/login">{user ? 'Velg visningsnavn' : 'Logg inn'}</Link> for å skrive og lagre. Alt innhold er offentlig.</p>;
+  if (!user || user.needsDisplayName) return <p className="callout"><Link to="/login">{user ? 'Velg brukernavn' : 'Logg inn'}</Link> for å skrive og lagre. Alt innhold er offentlig.</p>;
   return children;
 }
 

@@ -7,6 +7,7 @@ from allauth.account.models import EmailAddress
 from allauth.socialaccount.models import SocialAccount, SocialToken
 from django.conf import settings
 from django.contrib.sessions.models import Session
+from django.db import IntegrityError, transaction
 from django.test import Client, TestCase, override_settings
 from django.utils import timezone
 
@@ -101,6 +102,10 @@ class AuthTests(TestCase):
             self.assertEqual(result.status_code, 400)
         result = self.client.post('/api/auth/profile/', {'displayName': '  Månestjerne  '}, content_type='application/json', HTTP_X_CSRFTOKEN=csrf)
         self.assertEqual(result.json()['user']['displayName'], 'Månestjerne')
+        for name, expected in [('Månestjerne', 200), ('Nytt navn', 409), ('månestjerne', 409)]:
+            result = self.client.post('/api/auth/profile/', {'displayName': name}, content_type='application/json', HTTP_X_CSRFTOKEN=csrf)
+            self.assertEqual(result.status_code, expected)
+        self.assertEqual(self.client.get('/api/auth/session/').json()['user']['displayName'], 'Månestjerne')
         other.refresh_from_db()
         self.assertEqual(other.display_name, 'Annen')
         key = self.client.cookies[settings.SESSION_COOKIE_NAME].value
@@ -119,6 +124,26 @@ class AuthTests(TestCase):
         self.assertEqual(self.client.post('/api/auth/profile/', {'displayName': 'Navn'}, content_type='application/json', HTTP_X_CSRFTOKEN=self.csrf()).status_code, 403)
         for path in ['/accounts/login/', '/accounts/signup/', '/_allauth/browser/v1/account/providers', '/_allauth/browser/v1/auth/login']:
             self.assertEqual(self.client.get(path).status_code, 404)
+
+    def test_username_is_unique_case_insensitively_and_failed_choice_can_retry(self):
+        User.objects.create_user(display_name='Månestjerne')
+        self.login()
+        csrf = self.csrf()
+        for name in ['Månestjerne', 'månestjerne', '  MÅNESTJERNE  ']:
+            response = self.client.post('/api/auth/profile/', {'displayName': name}, content_type='application/json', HTTP_X_CSRFTOKEN=csrf)
+            self.assertEqual(response.status_code, 409)
+            self.assertIn('opptatt', response.json()['error'])
+        self.assertTrue(self.client.get('/api/auth/session/').json()['user']['needsDisplayName'])
+        response = self.client.post('/api/auth/profile/', {'displayName': 'Solstjerne'}, content_type='application/json', HTTP_X_CSRFTOKEN=csrf)
+        self.assertEqual(response.status_code, 200)
+        self.assertEqual(response.json()['user']['displayName'], 'Solstjerne')
+
+    def test_database_enforces_unique_selected_names_but_allows_unnamed_accounts(self):
+        User.objects.create_user()
+        User.objects.create_user()
+        User.objects.create_user(display_name='Månestjerne')
+        with self.assertRaises(IntegrityError), transaction.atomic():
+            User.objects.create_user(display_name='månestjerne')
 
     def test_invalid_state_cancel_replay_and_redirect(self):
         self.assertEqual(self.client.post('/_allauth/browser/v1/auth/provider/redirect', {'provider': 'google'}).status_code, 403)

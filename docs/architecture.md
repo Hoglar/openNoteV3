@@ -15,13 +15,17 @@ Backend er en modulær monolitt med implementerte moduler for `accounts`,
 ## Backend og videre drift
 
 - django-allauth håndterer Google/GitHub, tilpasset dataminimeringen i ADR 001.
-- Egen brukermodell lagrer UUID og selvvalgt visningsnavn uten e-postfelt.
+- Egen brukermodell lagrer UUID og selvvalgt, permanent brukernavn uten e-postfelt.
+  En unik PostgreSQL-indeks på `lower(display_name)` reserverer valgte navn;
+  tomme navn er tillatt før første navnevalg. Profil-API-et låser kontoraden
+  under navnevalg, slik at samtidige forespørsler ikke kan endre valgt navn.
+  Feltet `display_name` og API-feltene beholdes for kompatibilitet.
   Provider-tilpasninger fjerner ekstra profildata før allauth gjør databaseoppslag
   og oppdatering. Kun innloggingsstart og callback-ruter eksponeres fra allauth.
   Serverøkt og profil-API er beskrevet i [Spec 003](specs/003-auth.md).
 - Backend håndhever eierskap og validering, og bruker serverlagrede økter.
 - Separate frontend- og backend-bygg eksponeres på samme HTTPS-origin via
-  Caddy i det forberedte produksjonsoppsettet, med reserverte API-/innloggingsruter.
+  Caddy i produksjonsoppsettet, med reserverte API-/innloggingsruter.
   Lokalt gjør Vite denne videresendingen til Django på port 8000.
 - Én PostgreSQL-database lagrer innhold, relasjoner og økter. Vi starter uten
   egen grafdatabase, kø eller cachetjeneste.
@@ -30,7 +34,7 @@ Backend er en modulær monolitt med implementerte moduler for `accounts`,
   `backend/requirements.txt`; `.env` og virtuelle miljøer er ignorert av Git.
 - Startbudsjettet er maksimalt 140 NOK per måned inkludert mva og nødvendig
   drift, uten eksisterende domene. Egen drift på én VPS med app og database
-  er valgt for starten. Leverandør er ikke valgt. Oppsett og vedlikehold skal
+  er valgt for starten. Første versjon kjører hos One.com. Oppsett og vedlikehold skal
   dokumenteres, inkludert backup utenfor serveren og testet gjenoppretting.
   Se [hostingvurderingen](hosting.md). Kapasitet økes etter målt behov og innenfor
   avtalt budsjett.
@@ -42,10 +46,18 @@ HTTPS-header bare ved eksplisitt aktivering i produksjon. To Gunicorn-prosesser
 med to tråder hver er en startkonfigurasjon, ikke et målt kapasitetsløfte.
 
 Bildene bygges utenfor VPS-en med samme versjonstag. Manuell utrulling etter
-grønn CI beholder kontrollen uten registry-/serverkoblinger før leverandørvalg.
+grønn CI beholder kontrollen uten automatisk utrulling fra GitHub.
 Appen stoppes kort mens backup og migrasjoner kjøres; null nedetid er ikke et krav.
 Kode kan bare tilbakeføres når databasestrukturen fortsatt passer. Dump og separat
-gjenopprettingstest er forberedt; ekstern backup og faktisk serverdrift gjenstår.
+gjenopprettingstest er kjørt på VPS-en. Første versjon er tilgjengelig på
+`opennote.no` med Google aktivert for testnettverket. Brukeren har bekreftet
+ekte Google-innlogging. Permanente brukernavn er foreløpig implementert lokalt.
+Ekstern backup og øvrige krav før
+offentlig registrering gjenstår.
+Under egen OAuth-testing begrenser Caddy innloggingsrutene etter tilkoblingens
+IP-adresse via `LOGIN_ALLOWED_IPS`. Dette er en midlertidig nettverksavgrensning,
+ikke en kontotillatelsesliste. Caddy-konfigurasjonen monteres skrivebeskyttet fra
+`deploy/Caddyfile`, slik at driftskonfigurasjon kan oppdateres uten nye appbilder.
 Se [Spec 006](specs/006-production.md) og [driftsveiledningen](deployment.md).
 
 ## Frontend
@@ -64,9 +76,10 @@ nettverksfeil vises på innloggingssiden. Skjulte knapper er aldri tilgangskontr
 ## ADR-er
 
 - [ADR 001 — Innlogging og dataminimering](adr/001-innlogging-og-dataminimering.md)
-  vedtar Google/GitHub-innlogging, selvvalgt visningsnavn og minst mulig
+  vedtar Google/GitHub-innlogging, selvvalgt brukernavn og minst mulig
   lagret profildata. Ekte Google-innlogging lokalt er bekreftet av brukeren;
-  GitHub, produksjonsinnlogging og personvernavklaringer før offentlig drift gjenstår.
+  Google på serveren er også bekreftet. GitHub og personvernavklaringer før
+  offentlig drift gjenstår.
 - [ADR 002 — Eierskap og sletting av stjerner](adr/002-eierskap-og-sletting-av-stjerner.md)
   skiller sletting av originalen fra fjerning i eget kart. Lånte forekomster
   forsvinner ved sletting av originalen; selvstendige nabostjerner består.
@@ -74,7 +87,8 @@ nettverksfeil vises på innloggingssiden. Skjulte knapper er aldri tilgangskontr
 - [ADR 003 — Backend, database og driftsretning](adr/003-backend-database-og-drift.md)
   velger Django, Django REST Framework, django-allauth og PostgreSQL, med
   sikkerhet, lite driftsarbeid og forutsigbare kostnader som prioriteringer.
-  Lokalt backend-grunnlag er implementert. Produksjonsdrift gjenstår.
+  Backend er implementert og første serverversjon kjører med Google-innlogging
+  for testnettverket. Ekstern backup og krav før offentlig åpning gjenstår.
 
 ## Innholdsmodulene
 
@@ -85,7 +99,7 @@ nettverksfeil vises på innloggingssiden. Skjulte knapper er aldri tilgangskontr
   koordinater og aktiv-status), `Connection` (brukerens forbindelser) og
   `Practice` (egen øving). En stjerne kan brukes i mange kart uten kopiering.
 - `common` inneholder felles API-validering, forfattervisning, paginering og
-  lesetilgang/eierskapskontroll. Innlogging og visningsnavn kreves for skriving.
+  lesetilgang/eierskapskontroll. Innlogging og brukernavn kreves for skriving.
   Øving kontrolleres mot innlogget bruker, ikke eieren av den lånte stjernen.
   JSON-parseren begrenser forespørsler til 512 kB og avviser tegn som databasen
   ikke kan lagre; innholdsfeltene har egne, strengere grenser.
@@ -128,6 +142,9 @@ utrulling bygges på verifiserte endringer uten å blande drift inn i testene.
 En separat, manuelt startet **Production check** prøver containerkjeden med
 lokale testsertifikater og syntetiske data, inkludert backup/gjenoppretting.
 Den trenger ingen server, OAuth-nøkler eller publiseringstilgang.
+Et vellykket løp beholder de samme testede bildene, tagget med commit-ID,
+sammen med en Git-kildekopi og sjekksummer i ett døgn. Disse kan overføres
+til VPS-en ved manuell utrulling uten at utviklingsmaskinen må bygge på nytt.
 
 ## Videre produktretning
 

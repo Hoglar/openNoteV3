@@ -1,34 +1,126 @@
 # Klargjøring og drift på én VPS
 
-Brukeren har bekreftet serverkjøp. Ubuntu 26.04.1 LTS, brukeren `administrator`
-med full passordfri sudo og ny SSH-innlogging med nøkkel uten passordfallback
-er bekreftet gjennom brukerens terminalutdata og innloggingstest 2026-11-22.
-Brukeren rapporterer at SSH-endringene (nøkkelinnlogging, deaktivert passord og
-direkte root-innlogging) fungerer, og at ny innlogging etter systemoppdatering
-og omstart lykkes. UFW er aktiv og starter ved oppstart, med innkommende
-standardpolicy `deny`, utgående `allow` og TCP 22/80/443 tillatt for IPv4/IPv6.
-Brukeren har bekreftet ny SSH-innlogging etter aktivering. Leverandørens
-brannmur og Docker-porteksponering er ennå ikke kontrollert. Docker har kjørt
-`hello-world` på serveren (amd64), og Compose v5.8.0 er bekreftet gjennom
-brukerens terminalutdata. Appens containerkjede og faktisk utrulling gjenstår.
+Første utrulling er kontrollert 2026-11-23 på https://opennote.no. Google er
+aktivert for testnettverket; GitHub er deaktivert. Innloggingsstart er kontrollert,
+og brukeren har bekreftet ekte Google-innlogging etter rettingen av CSRF-feilen.
+Google-oppsett og egen innloggingstest tas før backup på hjemmeserveren.
+Ekstern backup og øvrige lanseringskrav nedenfor gjenstår før ordinær bruk.
+
+- One.com-VPS: Ubuntu 26.04.1 LTS, amd64, Docker Engine 29.10.0 og Compose 5.8.0.
+- Appmappe: `/home/administrator/opennote`. Aktiv versjon er
+  `b4da1885ab57fe47476bf5b67a35e4aa860c5d8b`, også lagret i `.release-commit`.
+- Brukeren bekreftet grønn CI og Production check for versjonen. Bilder ble
+  bygget på Debian 13/amd64 og overført sammen med `git archive`-kildekopien.
+  Arkivene ligger under `~/opennote-incoming/<versjon>/`; SHA256 er kontrollert.
+- SSH bruker nøkkel og `administrator` med passordfri sudo. SSH-passord og
+  direkte root-innlogging er deaktivert. UFW tillater TCP 22/80/443 for IPv4/IPv6;
+  standardpolicy er deny inn/rutet og allow ut. Leverandørbrannmuren er ikke kontrollert.
+- Caddy publiserer TCP 80/443. Backend og PostgreSQL har ingen publiserte porter.
+  Offentlig HTTPS og helsesjekken fungerer; backend og database er healthy.
+- `.env.production` er opprettet direkte på serveren, eies av `administrator`
+  og har modus 600. Tre uavhengige hemmeligheter er generert uten loggutskrift.
+  Kjør driftskommandoene nedenfor med `sudo -n bash` på denne serveren.
+
 Lokal utvikling bruker fortsatt
 `compose.yaml`; serveroppsettet bruker `compose.production.yaml` gjennom
 `scripts/production.sh`. [Spec 006](specs/006-production.md) beskriver omfanget.
 
-## Kontroll før hosting
+## Google på opennote.no — klar for egen innloggingstest
 
-Når workflowen er pushet til standardgrenen: velg
+Produksjonsnøkler er lagt inn i serverens `.env.production`. Lokal utvikling
+beholder sine egne nøkler og innstillinger. Ved nytt oppsett brukes et separat
+Google Cloud-prosjekt for produksjon.
+I Google Auth Platform settes Branding til openNote, Audience til External og
+Data Access til bare `openid`. Testing kan beholdes under klargjøringen.
+
+Opprett **Clients → Create client → Web application**, navn `openNote production`.
+Authorized redirect URI er nøyaktig
+`https://opennote.no/accounts/google/login/callback/`.
+Authorized JavaScript origins trengs ikke for vår serverstyrte flyt.
+Last ned klientens JSON ved opprettelsen og oppbevar den privat, for eksempel
+i Git-ignorert `.local/google-production.json` med filmodus 600. Ikke del innholdet
+i chat eller legg det i Git. Verdiene overføres til de eksisterende Google-feltene
+i serverens `.env.production`, uten å endre utviklingsnøklene.
+
+Caddy begrenser nå `/accounts` og `/_allauth`, inkludert underruter, til den
+offentlige IP-adressen observert fra utviklingsmaskinens SSH-tilkobling.
+`LOGIN_ALLOWED_IPS` i serverens private miljøfil angir tillatte adresser/CIDR-er
+adskilt med mellomrom. Adressen lagres ikke i Git. Andre adresser får 403,
+uavhengig av `X-Forwarded-For`. Offentlig lesing og eksisterende økter berøres ikke.
+Alle på samme nettverksadresse kan logge inn; dette avgrenser ikke Google-kontoer.
+Ved VPN, nytt nettverk eller endret offentlig IP må innstillingen oppdateres og
+web-containeren gjenskapes med `sudo -n bash scripts/production.sh up -d --no-deps --force-recreate web`.
+En vanlig container-restart laster ikke nye miljøvariabler.
+
+Googles Testing-status/testbrukerliste er ikke en sperre for `openid` alene.
+Offentlig registrering åpnes senere eksplisitt med `LOGIN_ALLOWED_IPS='0.0.0.0/0 ::/0'`,
+når lanseringskravene er håndtert. Ikke bruk denne verdien for å omgå et testproblem.
+
+Google-start er kontrollert med riktig HTTPS-callback, `openid`, state og PKCE.
+Nettverksavvisning, falske IP-headere og mobil-/desktopvisning er kontrollert.
+En feil i referrer-policy ga først CSRF-403 ved ekte nettleserklikk, selv om
+kontrollen med manuelt satt Origin bestod. Frontend bruker nå `same-origin`,
+mens API/OAuth-svar beholder `no-referrer`. Faktisk skjemainnsending er kontrollert
+i Chromium ved 1440/360 piksler med ekte CSRF, cookie og videresending; forespørselen
+til Google fanges av testen, så ingen Google-konto brukes. Testen ligger i
+`scripts/login-browser-check.mjs` og er lagt til Production check med syntetiske nøkler.
+Ekte Google-retur er bekreftet av brukeren. Manuell kontroll av navnevalg, økt ved oppfriskning,
+utlogging og gjeninnlogging til samme konto gjenstår. GitHub forblir deaktivert.
+
+Neste appversjon innfører permanente, unike brukernavn etter Spec 003.
+Endringen er testet lokalt, men ikke rullet ut. Den inkluderer migrasjon
+`accounts.0002_unique_username` og krever nye appbilder etter grønn CI.
+Vanlig utrullingsrutine med backup og migrasjoner brukes.
+
+Appbildene beholder taggen `b4da1885ab57fe47476bf5b67a35e4aa860c5d8b`.
+Driftskonfigurasjonen (`compose.production.yaml` og `deploy/Caddyfile`) er oppdatert
+separat etter validering; Caddyfile monteres skrivebeskyttet fra servermappen.
+Disse endringene må beholdes ved neste utrulling. Tidligere konfigurasjon ligger
+privat i `.local/google-setup/` på serveren. Ved tilbakeføring må Google først
+deaktiveres i backend; ikke fjern nettverksbegrensningen mens Google er aktiv.
+
+Kilder: [Google om webklienter](https://developers.google.com/identity/protocols/oauth2/web-server#creatingcred),
+[Google om Testing-unntaket](https://support.google.com/cloud/answer/15549945?hl=en).
+
+## Kontroll før utrulling
+
+Appadressen er `https://opennote.no`, med DNS hos Domeneshop.
+Direkte oppslag mot `ns1.hyp.net` 2026-11-23 bekrefter A `185.117.250.140`
+og ingen AAAA-peker for rotdomenet etter brukerens endring. Andre DNS-cacher
+kan fortsatt ha gamle verdier. MX/TXT og andre navn endres ikke som del av
+oppsettet. `www` og VPS-ens IPv6 er ikke konfigurert for appen.
+
+For versjonen som skal rulles ut: velg
 **Actions → Production check → Run workflow**. Den bygger
 containerne, kjører migrasjoner, kontrollerer HTTPS med et lokalt testsertifikat,
 tester databasebrukeren og prøver backup/gjenoppretting. Ingen secrets eller
 server kreves. Vanlig **CI** må også være grønn før en versjon skal brukes.
 Testworkflowens oppryddingskommandoer må aldri kjøres mot produksjonsdata.
 
+Etter vellykket Production check finnes artefakten `opennote-release-<commit>`
+i ett døgn. Den inneholder de testede linux/amd64-appbildene, `source.tar.gz`,
+`COMMIT` og `SHA256SUMS`. Last ned fra riktig kjøring, kontroller at kjøringens
+commit og `COMMIT` stemmer, og kjør `sha256sum -c SHA256SUMS` før overføring og
+på serveren etterpå. Ingen produksjonsnøkler følger med. Dette er et alternativ
+til lokal Docker-bygging; serverutrulling er fortsatt manuell etter begge grønne kontroller.
+
 ## Konfigurasjon og bygg
 
 Krever Docker Engine med Compose v2.24+ og Bash. Bygg på en utviklings-/byggemaskin
 med samme CPU-arkitektur som VPS-en, eller bygg eksplisitt for VPS-ens plattform.
 Bruk et rent, committet checkout som har bestått CI. Bygg utenfor VPS-en sparer minne.
+
+For bygg alene trengs ingen produksjonshemmeligheter. En ren kildekopi kan
+hentes med `git archive` fra den testede commiten. Med `release` satt til
+commit-ID og `source_dir` til denne kopien, bygg begge Dockerfilene direkte:
+
+```sh
+sudo docker build --pull -f "$source_dir/deploy/backend.Dockerfile" -t "opennote-backend:$release" "$source_dir"
+sudo docker build --pull -f "$source_dir/deploy/web.Dockerfile" -t "opennote-web:$release" "$source_dir"
+```
+
+Dette er et alternativ til Compose-bygg nedenfor. Produksjonsfilen trengs
+ved oppstart på VPS-en; ikke opprett ekte produksjonsnøkler bare for å bygge.
 
 ```sh
 umask 077
@@ -39,6 +131,8 @@ chmod 600 .env.production
 Fyll filen uten å dele innholdet i chat, logger eller Git:
 
 - `SITE_DOMAIN`: ett vertsnavn, uten protokoll, port, sti eller wildcard.
+- `LOGIN_ALLOWED_IPS`: eksplisitte IP-adresser/CIDR-er for innlogging, se ovenfor.
+  Manglende eller tom verdi stopper Compose. Eksempelfilen tillater bare loopback.
 - `OPENNOTE_RELEASE`: commit-ID eller annen unik versjon. Begge bilder bruker
   samme tag. Gjenbruk aldri en tag til endrede bilder.
 - Tre forskjellige hemmeligheter: Django-nøkkel, databaseadministratorens
@@ -63,7 +157,7 @@ databaser. Node/Python-basebilder følger sin hoved-/underversjon ved nybygg;
 byggene er ikke bitidentiske. Caddy/PostgreSQL er låst til konkrete versjoner.
 Behold forrige versjons bilder til den nye er verifisert.
 
-## Første utrulling — når serveren er valgt
+## Første utrulling
 
 1. Bekreft total innen 140 NOK inkl. nødvendige sikkerhetskopier og mva.
    Installer støttet Linux og Docker etter
@@ -80,6 +174,21 @@ docker image load --input /sti/til/VERSJON.tar.gz
 bash scripts/production.sh pull db
 bash scripts/release.sh
 ```
+
+Ved utpakking av vårt eget kontrollerte Git-arkiv må filmodusene bevares:
+`tar -xzf source.tar.gz -C APPMAPPE --no-same-owner --same-permissions`.
+`deploy/init-db.sh` skal ha modus 755, slik at PostgreSQL-brukeren i containeren
+kan lese/kjøre den. En restriktiv `umask` under utpakking fjernet dette ved
+første forsøk. Rettigheten ble gjenopprettet, og initialiseringen ble fullført
+etter kontroll av at approlle og apptabeller manglet. Ingen datavolumer ble slettet.
+
+Ved første utrulling bestod 33 migrasjoner og Django-produksjonskontrollen.
+En ny dump etter migrasjonene ble gjenopprettet i en separat, midlertidig database.
+Dette tester lokal gjenoppretting av en tom appdatabase; ekstern backup er fortsatt
+ikke konfigurert. Offentlig HTTPS, HTTP-videresending, frontendruter, statiske
+filer, sikre CSRF-cookies og deaktivert innlogging er kontrollert fra utsiden.
+En nettleserkontroll ved 1440 og 360 piksler bekrefter startsiden, navigasjon
+til Notater/Easy Work og deaktiverte innloggingsknapper uten JavaScript-feil.
 
 Bare Caddy publiserer porter. Appens databaserolle er ikke administrator.
 Oppstarts-SQL kjører bare på tomt databasevolum. **Passordendring i miljøfilen
@@ -127,7 +236,7 @@ Gamle filer slettes ikke automatisk. Gjenopprettingstesten bruker egen container
 uten nettverk/publiserte porter og sletter bare sitt midlertidige volum etterpå.
 Kjør store tester på separat maskin med nok disk. Bruk bare egne, betrodde dumper.
 
-**Før ekte brukerdata:** velg rimelig lagring utenfor VPS-en, krypter kopiene,
+**Før ordinær bruk med brukerdata:** velg rimelig lagring utenfor VPS-en, krypter kopiene,
 sett daglig kjøring, avklar oppbevaring/sletting og prøv gjenoppretting fra ekstern
 kopi. Oppbevar gjenopprettingsnøkler separat fra serveren. Dette er planlagt;
 en lokal dump og backup før oppdatering oppfyller ikke alene backupkravet.

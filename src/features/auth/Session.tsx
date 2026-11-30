@@ -16,7 +16,11 @@ const SessionContext = createContext<Session | null>(null);
 async function readResponse(response: Response) {
   if (!response.ok) {
     if (response.status === 403) throw new Error('Økten er utløpt eller forespørselen ble avvist. Last siden på nytt og prøv igjen.');
-    if (response.status === 400) throw new Error('Bruk 2–40 tegn i visningsnavnet, uten kontrolltegn.');
+    if (response.status === 409) {
+      const detail = await response.json().catch(() => null);
+      throw new Error(typeof detail?.error === 'string' ? detail.error : 'Brukernavnet kunne ikke lagres. Last siden på nytt.');
+    }
+    if (response.status === 400) throw new Error('Bruk 2–40 tegn i brukernavnet, uten kontrolltegn.');
     throw new Error('Tjenesten svarer ikke som forventet. Prøv igjen.');
   }
   return response.json();

@@ -19,8 +19,10 @@ export function LoginPage() {
         <p role="alert">{error}</p>
         <button className="primary-button" onClick={() => void refresh()}>Prøv igjen</button>
       </> : user ? <>
-        <h2>{user.needsDisplayName ? 'Velg visningsnavn' : `Innlogget som ${user.displayName}`}</h2>
-        <p>Visningsnavnet er offentlig. Du kan bruke et pseudonym og endre det senere.</p>
+        <h2>{user.needsDisplayName ? 'Velg brukernavn' : `Innlogget som ${user.displayName}`}</h2>
+        {user.needsDisplayName ? <>
+        <p>Velg et unikt, offentlig brukernavn på 2–40 tegn. Du kan bruke et pseudonym.</p>
+        <p id="username-warning">Brukernavnet er permanent og kan ikke endres etter at du har lagret det.</p>
         <form className="auth-form" onSubmit={async event => {
           event.preventDefault();
           setSaving(true);
@@ -29,15 +31,16 @@ export function LoginPage() {
           catch (cause) { setSaveError(cause instanceof Error ? cause.message : 'Kunne ikke lagre navnet.'); }
           finally { setSaving(false); }
         }}>
-          <label htmlFor="display-name">Visningsnavn</label>
+          <label htmlFor="display-name">Brukernavn</label>
           <input id="display-name" value={name} onChange={event => setName(event.target.value)}
-            minLength={2} maxLength={40} required autoComplete="nickname" disabled={saving} />
+            minLength={2} maxLength={40} required autoComplete="username" aria-describedby="username-warning" disabled={saving} />
           {saveError && <p role="alert">{saveError}</p>}
-          <button className="primary-button" disabled={saving}>{saving ? 'Lagrer …' : 'Lagre visningsnavn'}</button>
+          <button className="primary-button" disabled={saving}>{saving ? 'Lagrer …' : 'Velg permanent brukernavn'}</button>
         </form>
+        </> : <p>Brukernavnet ditt er permanent og vises på innholdet du deler.</p>}
       </> : <>
         <h2>Fortsett med en konto du allerede har.</h2>
-        <p>Bruk Google eller GitHub. Etter første innlogging velger du et offentlig visningsnavn.</p>
+        <p>Bruk Google eller GitHub. Etter første innlogging velger du et permanent, offentlig brukernavn.</p>
         <p className="muted">Bruk samme leverandør hver gang. Google og GitHub oppretter separate kontoer.</p>
         {params.has('error') && <p role="alert">Innloggingen ble avbrutt eller mislyktes. Prøv igjen.</p>}
         <div className="provider-buttons">

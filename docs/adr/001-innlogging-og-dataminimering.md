@@ -2,8 +2,8 @@
 
 Dato: 2026-11-06
 Status: Vedtatt 2026-11-06. Lokalt implementert etter Spec 003.
-Ekte Google-innlogging lokalt er bekreftet av brukeren. GitHub, produksjonsinnlogging
-og personvernavklaringer før offentlig drift gjenstår.
+Ekte Google-innlogging lokalt og på serveren er bekreftet av brukeren.
+GitHub og personvernavklaringer før offentlig drift gjenstår.
 
 ## Kontekst
 
@@ -29,7 +29,9 @@ ikke visningsnavn eller GitHub-brukernavn, som kan endres.
 [GitHub](https://docs.github.com/en/apps/oauth-apps/building-oauth-apps/authorizing-oauth-apps).
 
 Backend verifiserer innloggingen og oppretter en egen økt. Brukeren velger et
-offentlig visningsnavn, gjerne et pseudonym. Profilnavn og profilbilde fra
+offentlig brukernavn, gjerne et pseudonym. Avklart 2026-11-23: navnet er unikt
+uten hensyn til store/små bokstaver og velges én gang. Redigerbart visningsnavn
+erstattes av permanent brukernavn etter Spec 003. Profilnavn og profilbilde fra
 leverandøren publiseres ikke automatisk.
 
 ## Hvilke data vi beholder
@@ -38,7 +40,7 @@ leverandøren publiseres ikke automatisk.
 | --- | --- |
 | Intern bruker-ID | Eierskap til innhold og personlig progresjon. |
 | Leverandør + stabil ekstern bruker-ID | Gjenkjenne brukeren ved neste innlogging; holdes utenfor offentlige API-svar. |
-| Selvvalgt offentlig visningsnavn | Vise forfatter på notater, kommentarer og stjerner. |
+| Selvvalgt offentlig brukernavn | Vise forfatter på notater, kommentarer og stjerner. |
 | Nødvendige kontotidspunkter | For eksempel opprettelsestid, med dokumentert formål. |
 | Begrensede øktdata med utløp | Holde brukeren innlogget og kunne avslutte økter. |
 | Brukerens innhold og nødvendig øvingshistorikk | Levere Notater og Easy Work; avgrenses i funksjonenes specs. |

@@ -45,6 +45,7 @@ assert 'no-cache' in headers['Cache-Control']
 assert headers['X-Frame-Options'] == 'DENY'
 assert headers['X-Content-Type-Options'] == 'nosniff'
 assert headers['Strict-Transport-Security']
+assert headers['Referrer-Policy'] == 'same-origin'
 for path in ('/notes', '/easy-work', '/login'):
     assert request(path)[2] == home, path
 asset = re.search(rb'src="(/assets/[^\"]+\.js)"', home).group(1).decode()
@@ -58,6 +59,7 @@ for path in ('/api/missing/', '/accounts/missing/', '/_allauth/missing/'):
 # A forged client header must be overwritten by Caddy, avoiding redirect loops.
 status, headers, body = request('/api/auth/session/', headers={'X-Forwarded-Proto': 'http'})
 assert status == 200 and 'no-store' in headers['Cache-Control']
+assert headers['Referrer-Policy'] == 'no-referrer'
 session = json.loads(body)
 assert session['user'] is None and not any(p['enabled'] for p in session['providers'])
 csrf_cookie = next(c for c in jar if c.name == 'csrftoken')

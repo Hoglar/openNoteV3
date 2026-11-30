@@ -13,25 +13,37 @@
 	header {
 		X-Content-Type-Options nosniff
 		X-Frame-Options DENY
-		Referrer-Policy no-referrer
 		Strict-Transport-Security "max-age=31536000"
 		-Server
 	}
-	@backend path /api /api/* /accounts /accounts/* /_allauth /_allauth/*
-	handle @backend {
-		reverse_proxy backend:8000 {
-			header_up X-Forwarded-Proto {scheme}
-			header_up -X-Forwarded-Ssl
-			header_up -X-Forwarded-Protocol
+	# Match the actual connection address, never a client-supplied forwarding header.
+	@loginOutsideAllowedNetwork {
+		path /accounts /accounts/* /_allauth /_allauth/*
+		not remote_ip {$LOGIN_ALLOWED_IPS:127.0.0.1 ::1}
+	}
+	route {
+		respond @loginOutsideAllowedNetwork "Innlogging er forelopig begrenset til testnettverket." 403
+		@backend path /api /api/* /accounts /accounts/* /_allauth /_allauth/*
+		handle @backend {
+			# OAuth callback URLs must never be forwarded as referrers.
+			header >Referrer-Policy no-referrer
+			reverse_proxy backend:8000 {
+				header_up X-Forwarded-Proto {scheme}
+				header_up -X-Forwarded-Ssl
+				header_up -X-Forwarded-Protocol
+			}
 		}
-	}
-	handle /assets/* {
-		header Cache-Control "public, max-age=31536000, immutable"
-		file_server
-	}
-	handle {
-		header Cache-Control "no-cache"
-		try_files {path} /index.html
-		file_server
+		handle /assets/* {
+			header Referrer-Policy same-origin
+			header Cache-Control "public, max-age=31536000, immutable"
+			file_server
+		}
+		handle {
+			# Same-origin form posts need a real Origin/Referer for Django CSRF checks.
+			header Referrer-Policy same-origin
+			header Cache-Control "no-cache"
+			try_files {path} /index.html
+			file_server
+		}
 	}
 }

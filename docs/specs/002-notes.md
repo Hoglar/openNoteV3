@@ -96,7 +96,7 @@ og finne innhold etter tema.
   Markdown kan limes direkte inn i editoren.
 
 [Spec 004](004-easy-work.md) beskriver stjerner og kart. Backend håndhever
-innlogging, valgt visningsnavn og eierskap; skjulte knapper er ikke tilgangskontroll.
+innlogging, valgt brukernavn og eierskap; skjulte knapper er ikke tilgangskontroll.
 
 ## Verifikasjon av lokal leveranse
 

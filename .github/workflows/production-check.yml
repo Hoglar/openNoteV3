@@ -1,6 +1,6 @@
 name: Production check
 
-# Explicit, bounded test run. No credentials, registry uploads or deployments.
+# Explicit test/build run. No production credentials, registry uploads or deployments.
 on:
   workflow_dispatch:
 
@@ -28,6 +28,7 @@ jobs:
           umask 077
           cat > .env.production <<'ENV'
           SITE_DOMAIN=localhost
+          LOGIN_ALLOWED_IPS='0.0.0.0/0 ::/0'
           OPENNOTE_RELEASE=ci-test
           DJANGO_SECRET_KEY=opennote-smoke-only-not-a-real-secret-at-least-50-characters-000000000
           POSTGRES_ADMIN_PASSWORD=smoke-admin-only
@@ -43,6 +44,27 @@ jobs:
         run: bash scripts/release.sh
       - name: Kontroller HTTPS og appen gjennom proxyen
         run: python3 scripts/production-smoke.py
+      - name: Klargjør nettleserkontroll
+        uses: actions/setup-node@249970729cb0ef3589644e2896645e5dc5ba9c38 # v6
+        with:
+          node-version: '22'
+          cache: npm
+      - name: Installer testnettleser
+        run: |
+          npm ci
+          npx playwright install --with-deps chromium
+      - name: Prøv ekte nettleserskjema gjennom HTTPS og CSRF
+        run: |
+          GOOGLE_CLIENT_ID=synthetic.apps.googleusercontent.com GOOGLE_CLIENT_SECRET=synthetic-only bash scripts/production.sh up -d --no-deps --wait backend
+          node scripts/login-browser-check.mjs
+          bash scripts/production.sh up -d --no-deps --wait backend
+          python3 scripts/production-smoke.py
+      - name: Kontroller nettverksbegrenset innlogging
+        run: |
+          LOGIN_ALLOWED_IPS=192.0.2.1 bash scripts/production.sh up -d --no-deps --force-recreate web
+          python3 scripts/login-access-check.py
+          bash scripts/production.sh up -d --no-deps --force-recreate web
+          python3 scripts/production-smoke.py
       - name: Kontroller databaserolle og lag syntetisk innhold
         run: |
           bash scripts/production.sh exec -T backend python manage.py shell <<'PY'
@@ -64,6 +86,24 @@ jobs:
           bash scripts/release.sh
           python3 scripts/production-smoke.py
           bash scripts/production.sh exec -T backend python manage.py shell -c "from notes.models import Note; assert Note.objects.filter(body='Syntetisk kontrollinnhold').count() == 1"
+      - name: Pakk den testede versjonen for manuell utrulling
+        run: |
+          mkdir -p release
+          docker tag opennote-backend:ci-test "opennote-backend:$GITHUB_SHA"
+          docker tag opennote-web:ci-test "opennote-web:$GITHUB_SHA"
+          docker image save "opennote-backend:$GITHUB_SHA" "opennote-web:$GITHUB_SHA" | gzip > release/images.tar.gz
+          git archive --format=tar.gz --output=release/source.tar.gz "$GITHUB_SHA"
+          printf '%s\n' "$GITHUB_SHA" > release/COMMIT
+          cd release
+          sha256sum images.tar.gz source.tar.gz COMMIT > SHA256SUMS
+      - name: Behold testede bilder og kildekopi i ett døgn
+        uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6
+        with:
+          name: opennote-release-${{ github.sha }}
+          path: release/
+          retention-days: 1
+          compression-level: 0
+          if-no-files-found: error
       - name: Rydd bare den midlertidige teststakken
         if: ${{ always() }}
         run: bash scripts/production.sh down --volumes --remove-orphans

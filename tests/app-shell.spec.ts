@@ -96,13 +96,14 @@ test('unconfigured providers and network retry are clear', async ({ page }) => {
   await expect(page.getByRole('button', { name: 'Fortsett med Google' })).toBeDisabled();
 });
 
-test('new user chooses a display name with validation feedback', async ({ page }) => {
+test('new user chooses a permanent username with validation feedback', async ({ page }) => {
   await page.route('**/api/auth/session/', route => route.fulfill({ json: {
     ...anonymousSession, user: { id: 'test-id', displayName: '', needsDisplayName: true },
   } }));
-  let failSave = true;
+  let failure: 'validation' | 'taken' | null = 'validation';
   await page.route('**/api/auth/profile/', async route => {
-    if (failSave) await route.fulfill({ status: 400, json: {} });
+    if (failure === 'validation') await route.fulfill({ status: 400, json: {} });
+    else if (failure === 'taken') await route.fulfill({ status: 409, json: { error: 'Brukernavnet er opptatt. Velg et annet.' } });
     else {
       expect(route.request().postDataJSON()).toEqual({ displayName: 'Månestjerne' });
       expect(route.request().headers()['x-csrftoken']).toBe('test-csrf');
@@ -110,14 +111,30 @@ test('new user chooses a display name with validation feedback', async ({ page }
     }
   });
   await page.goto('/login');
-  await expect(page.getByRole('heading', { name: 'Velg visningsnavn' })).toBeVisible();
-  await page.getByLabel('Visningsnavn', { exact: true }).fill('Månestjerne');
-  await page.getByRole('button', { name: 'Lagre visningsnavn' }).click();
+  await expect(page.getByRole('heading', { name: 'Velg brukernavn' })).toBeVisible();
+  await expect(page.getByText('Brukernavnet er permanent og kan ikke endres etter at du har lagret det.')).toBeVisible();
+  await page.getByLabel('Brukernavn', { exact: true }).fill('Månestjerne');
+  await page.getByRole('button', { name: 'Velg permanent brukernavn' }).click();
   await expect(page.getByRole('alert')).toContainText('2–40 tegn');
-  failSave = false;
-  await page.getByRole('button', { name: 'Lagre visningsnavn' }).click();
+  failure = 'taken';
+  await page.getByRole('button', { name: 'Velg permanent brukernavn' }).click();
+  await expect(page.getByRole('alert')).toContainText('Brukernavnet er opptatt');
+  await expect(page.getByLabel('Brukernavn', { exact: true })).toHaveValue('Månestjerne');
+  failure = null;
+  await page.getByRole('button', { name: 'Velg permanent brukernavn' }).click();
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('button', { name: 'Logg ut' })).toBeVisible();
+});
+
+test('existing username is shown without an edit form', async ({ page }) => {
+  await page.route('**/api/auth/session/', route => route.fulfill({ json: {
+    ...anonymousSession, user: { id: 'test-id', displayName: 'Månestjerne', needsDisplayName: false },
+  } }));
+  await page.goto('/login');
+  await expect(page.getByRole('heading', { name: 'Innlogget som Månestjerne' })).toBeVisible();
+  await expect(page.getByText('Brukernavnet ditt er permanent og vises på innholdet du deler.')).toBeVisible();
+  await expect(page.getByRole('textbox')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Velg permanent brukernavn' })).toHaveCount(0);
 });
 
 test('provider login posts CSRF and a fixed callback', async ({ page }) => {

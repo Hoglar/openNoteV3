@@ -1,16 +1,16 @@
 # Spec 006 — Forberedelse til serverdrift
 
-Status: Oppsett og verktøy er implementert og kontrollert delvis lokalt.
-Brukeren har bekreftet serverkjøp. Full Docker-kjøring av appen og faktisk appdrift
-gjenstår. Brukeren har bekreftet Ubuntu 26.04.1 LTS, sudo-tilgang og
-SSH-nøkkelinnlogging. Brukeren rapporterer også vellykket SSH-innstramming og
-innlogging etter oppdatering/omstart. UFW med TCP 22/80/443 for IPv4/IPv6 og
-ny SSH-innlogging er bekreftet. Docker `hello-world` på serveren og Compose
-v5.8.0 er bekreftet. Leverandørbrannmur, appens containerkjede og utrulling gjenstår.
+Status: Første versjon kjører på https://opennote.no fra 2026-11-23,
+med offentlig HTTPS. Google er aktivert for testnettverket; GitHub er deaktivert.
+Brukeren har bekreftet grønn CI og Production check for appversjonen i GitHub.
+Serveroppsett, migrasjoner, helsesjekk og lokal backup/gjenoppretting er
+kontrollert. Google-videresending og nettverksbegrensning er kontrollert.
+Brukeren har bekreftet ekte Google-innlogging/retur etter CSRF-rettingen.
+Ekstern backup på hjemmeserveren gjenstår.
 
 ## Formål
 
-Gjør oppsett, oppdatering og gjenoppretting repeterbart før vi velger hosting.
+Gjør oppsett, oppdatering og gjenoppretting repeterbart før og under serverdrift.
 Behold én VPS og kostnadsrammen i ADR 003. Lokal utvikling skal fortsatt fungere
 med sitt eksisterende oppsett.
 
@@ -28,6 +28,12 @@ med sitt eksisterende oppsett.
 - Hemmeligheter ligger i en separat, Git-ignorert produksjonsfil og tas ikke
   med i containerbygg. Appens databasebruker er ikke superbruker og kan ikke
   opprette databaser eller roller.
+- Innlogging under egen testing begrenses til eksplisitte IP-adresser/nettverk
+  med `LOGIN_ALLOWED_IPS`. Caddy avviser andre adresser på `/accounts` og
+  `/_allauth`, inkludert underruter, før backend. Forfalskede videresendingsheadere
+  gir ikke tilgang. Innstillingen må settes ved oppstart; tom verdi avvises.
+  Dette avgrenser nye innlogginger, ikke Google-identitet eller eksisterende økter.
+  Offentlig lesing av innhold er fortsatt tilgjengelig.
 - Frontend og backend pakkes utenfor VPS-en med samme versjonstag. Utrulling
   er manuell etter grønn CI. Ingen automatisk publisering eller betalt tjeneste.
 - Oppdateringsrutinen stopper skriving, tar databasebackup, kjører migrasjoner,
@@ -37,7 +43,10 @@ med sitt eksisterende oppsett.
   ufullstendige arkiver. Et eget verktøy prøver gjenoppretting i en midlertidig
   database uten publiserte porter, adskilt fra utvikling og produksjon.
 - En manuelt startet GitHub-workflow bygger og kontrollerer hele containerkjeden
-  med syntetiske data, inkludert backup/gjenoppretting. Den endrer ingen server.
+  med syntetiske data, inkludert backup/gjenoppretting. Ved suksess beholdes
+  de testede appbildene med commit-tagger, en Git-kildekopi og SHA256-sjekksummer
+  som et nedlastbart bygg i ett døgn. Den endrer ingen server og har ingen
+  produksjonshemmeligheter. Vanlig CI må også være grønn før manuell utrulling.
 
 ## Akseptansekriterier
 
@@ -50,13 +59,18 @@ med sitt eksisterende oppsett.
    er dekket av kontrollverktøyet. Feil gjør workflowen rød.
 6. Driftsveiledningen beskriver første oppsett, oppdatering, tilbakeføring,
    backup og vedlikehold, med tydelig skille mellom ferdige verktøy og utestet drift.
+7. Andre nettverk avvises fra innloggingsrutene også med forfalskede IP-headere,
+   mens offentlig lesing fungerer. Tillatt nettverk kan starte Google-innlogging.
 
 ## Avgrensning
 
-Leverandør, domene, produksjonsnøkler, brannmur og faktisk utrulling gjenstår.
+GitHub-nøkler for produksjon og kontroll av leverandørbrannmur gjenstår.
 Planlagt backup utenfor serveren, automatisering/oppbevaring, overvåking og
-gjenoppretting på valgt server må etableres før ekte brukerdata. En lokal dump
-alene oppfyller ikke backupkravet. Offentlig åpning krever også misbruksvern,
+gjenoppretting på valgt server må etableres før ordinær bruk med brukerdata.
+Eierens innloggingstest tas først med nettverksavgrensning. Andre på samme
+offentlige IP kan også logge inn; bytte av nettverk/IP krever oppdatert innstilling.
+Googles Testing-status alene begrenser ikke `openid`-innlogging.
+En lokal dump alene oppfyller ikke backupkravet. Offentlig registrering krever også misbruksvern,
 kontosletting og personvernavklaringene i ADR 001/003. Ingen garanti om kapasitet
 eller tilgjengelighet gis før måling på serveren.
 
@@ -76,7 +90,29 @@ eller tilgjengelighet gis før måling på serveren.
   CSRF bestod. Testsertifikatet ble ikke installert som systembetrodd.
 - Oppstarts-SQL, migrasjoner med begrenset approlle og faktisk dump/gjenoppretting
   av et testnotat består i isolert PostgreSQL 17.11. Appens data ble ikke brukt.
-- Docker mangler i arbeidsmiljøet. Containerbygg, Compose-utrulling og de
-  Docker-baserte backupskriptene er derfor ikke kjørt her. Kjør **Production check**
-  etter push før første utrulling. Det er ikke en test av offentlig DNS, ekte
-  OAuth eller backup utenfor serveren.
+- Brukeren har 2026-11-22 bekreftet
+  grønn **CI** og **Production check** i GitHub etter rettingen av dialogtesten.
+  Production check dekker containerbygg, HTTPS med testsertifikat, migrasjoner,
+  oppdatering og dump/gjenoppretting med syntetiske data. Kjøreloggene er ikke
+  kontrollert separat av agenten.
+- Første versjon på VPS-en er kontrollert 2026-11-23: sjekksummer, 33 migrasjoner,
+  Django-produksjonskontroll, begrenset databaserolle, private backend-/databaseporter,
+  HTTP til HTTPS, gyldig offentlig sertifikat, frontendruter, statiske filer,
+  sikre CSRF-cookies og deaktivert innlogging. Databasebackup er gjenopprettet
+  i en separat midlertidig container. Ekte OAuth og ekstern backup er ikke testet.
+- Nettleserkontroll av den publiserte siden ved 1440/360 piksler bekrefter
+  startsiden, Notater/Easy Work og deaktiverte innloggingsknapper uten sidefeil.
+- Etter Google-oppsett samme dag: Caddy/Compose og Django-produksjonskontroll
+  består. Google er aktiv, GitHub deaktivert. Riktig callback, `openid`, state
+  og PKCE er kontrollert fra testnettverket. Avvisning utenfra og av falske
+  IP-headere er kontrollert. HTTPS, offentlige ruter og nettleservisning ved
+  1440/360 piksler består. Brukeren har senere bekreftet ekte Google-retur
+  etter CSRF-rettingen nedenfor.
+- Production check er utvidet med nettverksbegrensningstesten; den oppdaterte
+  GitHub-workflowen er ikke kjørt ennå. Appbildene er uendret; Caddy/Compose
+  ble oppdatert som driftskonfigurasjon og kontrollert på serveren.
+- Feilen med CSRF-403 ved faktisk nettleserklikk er rettet i Caddys referrer-policy:
+  frontend bruker `same-origin`, API/OAuth bruker `no-referrer`. Ekte skjemainnsending
+  i Chromium på desktop/mobil passerer nå CSRF og videresendes til Google.
+  En tilsvarende test med syntetiske nøkler er lagt til Production check;
+  den oppdaterte GitHub-workflowen er fortsatt ikke kjørt.

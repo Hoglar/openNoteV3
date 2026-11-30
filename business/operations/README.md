@@ -12,10 +12,13 @@ drift. Den operative veiledningen ligger fortsatt i `docs/deployment.md`.
 
 ## Neste mulige oppgaver
 
-- Følge opp containerkontrollen før første utrulling.
+- Beholde grønn CI og Production check for hver versjon som skal rulles ut;
+  brukeren har bekreftet begge grønne før første utrulling.
 - Planlegge ekstern backup, oppbevaring og kontroll av gjenoppretting.
-- Tilpasse og verifisere oppsett, overvåking og vedlikehold på valgt server.
+- Etablere overvåking/vedlikehold og kontrollere leverandørbrannmuren.
 
-Forslag om One.com og hjemmeserver som backupmål er vurdert sammen med
-[økonomien](../finance/onecom-cloud-server-s.md). Det er foreløpig et forslag,
-ikke konfigurert eller testet drift.
+Første versjon kjører hos One.com med Google aktivert for testnettverket.
+Brukeren har bekreftet ekte Google-innlogging etter CSRF-rettingen. HTTPS og lokal
+backup/gjenoppretting er kontrollert; se driftsveiledningen. Hjemmeserver som
+eksternt backupmål er fortsatt planlagt, ikke konfigurert eller testet.
+[Økonomivurderingen](../finance/onecom-cloud-server-s.md) er grunnlaget før kjøpet.

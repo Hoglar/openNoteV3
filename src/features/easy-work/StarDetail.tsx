@@ -23,7 +23,7 @@ export function StarDetail() {
         const url = URL.createObjectURL(blob); const anchor = document.createElement('a'); anchor.href = url; anchor.download = 'stjerne.json'; anchor.click(); setTimeout(() => URL.revokeObjectURL(url), 1000);
       }}>Eksporter stjerne</button>
     </div>
-    {!canWrite && <p className="callout"><Link to="/login">{user ? 'Velg visningsnavn' : 'Logg inn'}</Link> for å legge stjernen i ditt kart og registrere øving.</p>}
+    {!canWrite && <p className="callout"><Link to="/login">{user ? 'Velg brukernavn' : 'Logg inn'}</Link> for å legge stjernen i ditt kart og registrere øving.</p>}
     {user && <Feedback resource={sky} />}{mutation.error && <p className="error-box" role="alert">{mutation.error}</p>}
     <section className="reading-content"><h2>Teori</h2><Markdown text={star.theory} /></section>
     <Exercises key={`${star.id}-${user?.id || 'guest'}`} star={star} canPractice={canWrite && inMap} />

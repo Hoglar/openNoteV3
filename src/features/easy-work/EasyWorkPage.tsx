@@ -71,7 +71,7 @@ function StarLibrary() {
 function MapOwners({ onSelect }: { onSelect: (id: string) => void }) {
   const [query, setQuery] = useState(''); const [page, setPage] = useState(1);
   const resource = useResource<Page<Author>>(`/api/map-owners/?q=${encodeURIComponent(query)}&page=${page}`);
-  return <><label>Søk etter visningsnavn<input type="search" value={query} onChange={e => { setQuery(e.target.value); setPage(1); }} /></label><Feedback resource={resource} />
+  return <><label>Søk etter brukernavn<input type="search" value={query} onChange={e => { setQuery(e.target.value); setPage(1); }} /></label><Feedback resource={resource} />
     {resource.data && <><div className="library-list">{resource.data.results.map(owner => <button className="library-item" key={owner.id} onClick={() => onSelect(owner.id)}>{owner.displayName}<span aria-hidden="true">↗</span></button>)}</div>
       {!resource.data.count && <p className="muted">Ingen kart funnet.</p>}<Pagination data={resource.data} page={page} onPage={setPage} /></>}
   </>;

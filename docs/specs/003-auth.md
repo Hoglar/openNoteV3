@@ -2,6 +2,10 @@
 
 Status: Implementert lokalt. Brukeren har bekreftet vellykket ekte Google-innlogging
 og retur til appen. GitHub krever fortsatt egne leverandørnøkler. ADR 001 og 003 gjelder.
+Google er også konfigurert på `opennote.no`; brukeren har bekreftet ekte innlogging.
+Oppfriskning og gjentatt innlogging på serveren gjenstår å bekrefte. Under testen er
+innloggingsrutene begrenset til testnettverket etter Spec 006.
+Unike, permanente brukernavn er implementert lokalt, men ikke rullet ut på serveren.
 
 [Oppsett og kontrolliste](../google-login-local.md) beskriver registrering og
 testing. Manuell bekreftelse av oppfriskning, utlogging og gjentatt innlogging
@@ -20,9 +24,13 @@ grunnlaget i Spec 002 og 004. Ingen hosting eller betalte tjenester opprettes.
 - OAuth startes med CSRF-beskyttet POST, med `state` og PKCE via allauth.
   Returen går alltid til `/login`; ingen vilkårlig videresendingsadresse støttes.
 - Første godkjente leverandørinnlogging oppretter en lokal konto. Brukeren velger
-  deretter et offentlig visningsnavn på 2–40 tegn. Navnet trimmes, kan endres og
-  trenger ikke være unikt. Kontrolltegn tillates ikke. Identitet følger intern
-  ID, aldri visningsnavn. En konto uten visningsnavn er ikke klar for publisering.
+  deretter et offentlig, permanent brukernavn på 2–40 tegn. Navnet trimmes;
+  kontrolltegn tillates ikke. Brukernavnet må være unikt uten hensyn til store/små
+  bokstaver. Det velges én gang, med tydelig beskjed før lagring om at det låses.
+  Etterpå vises navnet uten redigeringsfelt. Backend avviser endringer også ved
+  direkte API-kall. Gjentatt lagring av nøyaktig samme navn er ufarlig.
+  Identitet og eierskap følger intern ID. Konto uten brukernavn kan ikke publisere.
+  Navnet brukes på notater, kommentarer, stjerner og kart; eget visningsnavn inngår ikke.
 - Google og GitHub gir separate kontoer. Kontokobling, passord, e-postinnlogging,
   passkeys og gjenoppretting uten leverandøren inngår ikke i denne leveransen.
 - Brukeren identifiseres med leverandør og stabil ID. Ingen e-post, profilnavn,
@@ -42,7 +50,10 @@ grunnlaget i Spec 002 og 004. Ingen hosting eller betalte tjenester opprettes.
 - `GET /api/health/`: sjekker databaseforbindelse; 200 eller 503 uten feildetaljer.
 - `GET /api/auth/session/`: konto eller null, tilgjengelige leverandører og
   CSRF-token. Svar skal ikke mellomlagres.
-- `POST /api/auth/profile/`: innlogget bruker endrer bare eget visningsnavn.
+- `POST /api/auth/profile/`: innlogget bruker velger eget brukernavn én gang.
+  Opptatt navn eller forsøk på navnebytte gir 409 med forståelig melding.
+  Eksisterende API-felter `displayName`/`needsDisplayName` beholdes for kompatibilitet,
+  men representerer nå brukernavn og behov for å velge det.
 - `POST /api/auth/logout/`: avslutter økten, også trygt når allerede utlogget.
 - `POST /_allauth/browser/v1/auth/provider/redirect`: starter valgt leverandør.
 - `/accounts/google/login/callback/` og `/accounts/github/login/callback/`
@@ -58,9 +69,11 @@ grunnlaget i Spec 002 og 004. Ingen hosting eller betalte tjenester opprettes.
 3. Første og gjentatt innlogging testes med leverandørsvar som inneholder
    ekstra persondata; bare tillatte felter blir liggende i database/økt.
 4. CSRF mangler/er feil, ugyldig OAuth-state og ukjent leverandør avvises.
-5. Profilendring uten innlogging avvises; andre brukeres navn kan ikke endres.
+5. Navnevalg uten innlogging avvises; valgt navn kan ikke endres. Samtidige
+   forespørsler kan verken ta samme navn for to kontoer eller overskrive et valgt navn.
 6. Økt varer over sideoppfriskning; utlogging ugyldiggjør gammel serverøkt.
-7. Visningsnavn valideres i backend, og frontend viser validerings- og nettverksfeil.
+7. Brukernavn valideres i backend og unikhet håndheves av databasen.
+   Frontend forklarer at navnet låses og viser feil for opptatt navn og nettverksfeil.
 8. Innloggingssiden og menyen kontrolleres på mobil og desktop, inkludert
    manglende konfigurasjon, navnevalg, bevart økt og feil ved utlogging.
 
@@ -72,6 +85,13 @@ backup og gjenoppretting må settes opp. Personvern, kontosletting, innsyn og
 misbruksvern for offentlig registrering må være avklart før offentlig åpning.
 
 ## Verifikasjon av lokal leveranse
+
+- Brukernavn, 2026-11-24: produksjonsbygg og 26 nettlesertester består.
+  Alle 29 backend-tester består mot PostgreSQL, inkludert låst navn, unikhet
+  på tvers av store/små bokstaver og samtidige navnevalg. Migrasjonen brukes
+  ved opprettelse av testdatabasen; ingen modellendringer mangler migrasjon.
+  `accounts.0002_unique_username` er også kjørt på lokal utviklingsdatabase.
+  Ingen egen overgangslogikk for tidligere visningsnavn er innført.
 
 - Django-systemkontroll, migrasjoner og sju backend-tester mot PostgreSQL 17.11
   består. Testene dekker begge leverandørers callback-flyt med erstattede eksterne

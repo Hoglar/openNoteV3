@@ -57,7 +57,7 @@ Behold Google-prosjektet i testmodus under lokal utvikling; se veiledningen over
 Nøklene skal aldri settes i `VITE_*` eller deles i chat/Git.
 
 Appen ber om Google `openid` og ingen ekstra GitHub-scopes. Etter første
-innlogging velger brukeren et visningsnavn. Profilnavn og e-post importeres ikke.
+innlogging velger brukeren et brukernavn. Profilnavn og e-post importeres ikke.
 Innlogging kan testes uten nøklene med backend-testene, som erstatter svarene
 fra eksterne leverandører. Brukeren har bekreftet ekte Google-innlogging lokalt.
 GitHub og innlogging på produksjonsdomenet er ennå ikke verifisert.
@@ -68,7 +68,7 @@ Kjør `backend/.venv/bin/python backend/manage.py migrate` etter oppdateringen.
 Åpne **Notater** for å skrive Markdown med matte, etiketter og kommentarer.
 Lagring gjør innholdet offentlig umiddelbart. **Easy Work** starter med et tomt
 kart; opprett en stjerne med teori og oppgaver, eller lån en fra biblioteket.
-Alle kart er lesbare uten konto. Skriving krever Google/GitHub og valgt visningsnavn.
+Alle kart er lesbare uten konto. Skriving krever Google/GitHub og valgt brukernavn.
 
 Stjerneeditoren tilbyr [en nedlastbar JSON-mal](public/templates/star-v1.json).
 Den inneholder `version: 1`, `title`, `theory` og `exercises` med `id`, `prompt`

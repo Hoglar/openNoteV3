@@ -6,7 +6,7 @@ Status: Første funksjonelle, lokale versjon. Produksjonsdrift er ikke inkludert
 
 Et offentlig kunnskapskart for enkel repetisjon i alle fag. Hver stjerne har
 tittel, teori i Markdown og inntil 50 oppgaver med stabile ID-er, Markdown-tekst
-og valgfri fasit. Alle kan lese. Innlogging og valgt visningsnavn kreves for å
+og valgfri fasit. Alle kan lese. Innlogging og valgt brukernavn kreves for å
 skrive. Bare originalens eier kan redigere eller slette den.
 
 Innhold kan skrives i appen eller importeres som en versjonert JSON-fil med

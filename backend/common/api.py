@@ -3,7 +3,7 @@ from rest_framework.pagination import PageNumberPagination
 
 
 class PublicReadOwnerWrite(permissions.BasePermission):
-    message = 'Logg inn og velg visningsnavn før du lagrer innhold.'
+    message = 'Logg inn og velg brukernavn før du lagrer innhold.'
 
     def has_permission(self, request, view):
         return request.method in permissions.SAFE_METHODS or (
