@@ -5,7 +5,7 @@ og retur til appen. GitHub krever fortsatt egne leverandørnøkler. ADR 001 og 0
 Google er også konfigurert på `opennote.no`; brukeren har bekreftet ekte innlogging.
 Oppfriskning og gjentatt innlogging på serveren gjenstår å bekrefte. Under testen er
 innloggingsrutene begrenset til testnettverket etter Spec 006.
-Unike, permanente brukernavn er implementert lokalt, men ikke rullet ut på serveren.
+Unike, permanente brukernavn er rullet ut på serveren 2026-11-30 i `a5bad60`.
 
 [Oppsett og kontrolliste](../google-login-local.md) beskriver registrering og
 testing. Manuell bekreftelse av oppfriskning, utlogging og gjentatt innlogging

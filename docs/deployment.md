@@ -8,9 +8,11 @@ Ekstern backup og øvrige lanseringskrav nedenfor gjenstår før ordinær bruk.
 
 - One.com-VPS: Ubuntu 26.04.1 LTS, amd64, Docker Engine 29.10.0 og Compose 5.8.0.
 - Appmappe: `/home/administrator/opennote`. Aktiv versjon er
-  `b4da1885ab57fe47476bf5b67a35e4aa860c5d8b`, også lagret i `.release-commit`.
-- Brukeren bekreftet grønn CI og Production check for versjonen. Bilder ble
-  bygget på Debian 13/amd64 og overført sammen med `git archive`-kildekopien.
+  `a5bad6041ac2fdf13469bf66eb3989075491f7da`, rullet ut 2026-11-30 og lagret i `.release-commit`.
+- [CI](https://github.com/Hoglar/openNoteV3/actions/runs/46470299067) og
+  [Production check](https://github.com/Hoglar/openNoteV3/actions/runs/46470326273)
+  er kontrollert grønne. Testede linux/amd64-bilder ble hentet fra GitHub sammen
+  med kildekopien. Kildeinnholdet er sammenlignet med den testede commiten.
   Arkivene ligger under `~/opennote-incoming/<versjon>/`; SHA256 er kontrollert.
 - SSH bruker nøkkel og `administrator` med passordfri sudo. SSH-passord og
   direkte root-innlogging er deaktivert. UFW tillater TCP 22/80/443 for IPv4/IPv6;
@@ -67,17 +69,18 @@ til Google fanges av testen, så ingen Google-konto brukes. Testen ligger i
 Ekte Google-retur er bekreftet av brukeren. Manuell kontroll av navnevalg, økt ved oppfriskning,
 utlogging og gjeninnlogging til samme konto gjenstår. GitHub forblir deaktivert.
 
-Neste appversjon innfører permanente, unike brukernavn etter Spec 003.
-Endringen er testet lokalt, men ikke rullet ut. Den inkluderer migrasjon
-`accounts.0002_unique_username` og krever nye appbilder etter grønn CI.
-Vanlig utrullingsrutine med backup og migrasjoner brukes.
+Versjon `a5bad60` innfører permanente, unike brukernavn etter Spec 003.
+Den er rullet ut 2026-11-30 med databasebackup før `accounts.0002_unique_username`.
+Etter oppdateringen er HTTPS, offentlige ruter, Google-start i Chromium på
+desktop/mobil og nettverksbegrensningen kontrollert. Ny databasebackup er
+gjenopprettet i en separat container med 34 migrasjoner. Ekte Google-retur var
+bekreftet før oppdateringen; den er ikke gjentatt med brukerens konto av agenten.
 
-Appbildene beholder taggen `b4da1885ab57fe47476bf5b67a35e4aa860c5d8b`.
-Driftskonfigurasjonen (`compose.production.yaml` og `deploy/Caddyfile`) er oppdatert
-separat etter validering; Caddyfile monteres skrivebeskyttet fra servermappen.
-Disse endringene må beholdes ved neste utrulling. Tidligere konfigurasjon ligger
-privat i `.local/google-setup/` på serveren. Ved tilbakeføring må Google først
-deaktiveres i backend; ikke fjern nettverksbegrensningen mens Google er aktiv.
+Tidligere appbilder med taggen `b4da1885ab57fe47476bf5b67a35e4aa860c5d8b` er beholdt.
+Kildekopi og privat miljøfil fra før oppdateringen ligger i
+`.local/deployments/a5bad6041ac2fdf13469bf66eb3989075491f7da/` på serveren.
+Gjeldende Caddy-konfigurasjon monteres skrivebeskyttet og inngår i den nye versjonen.
+Ved tilbakeføring må nettverksbegrensningen bevares, eller Google deaktiveres først.
 
 Kilder: [Google om webklienter](https://developers.google.com/identity/protocols/oauth2/web-server#creatingcred),
 [Google om Testing-unntaket](https://support.google.com/cloud/answer/15549945?hl=en).

@@ -2,7 +2,8 @@
 
 Status: Første versjon kjører på https://opennote.no fra 2026-11-23,
 med offentlig HTTPS. Google er aktivert for testnettverket; GitHub er deaktivert.
-Brukeren har bekreftet grønn CI og Production check for appversjonen i GitHub.
+Aktiv appversjon er `a5bad60`, rullet ut 2026-11-30 etter kontrollert grønn CI
+og Production check i GitHub. Den inkluderer permanente, unike brukernavn.
 Serveroppsett, migrasjoner, helsesjekk og lokal backup/gjenoppretting er
 kontrollert. Google-videresending og nettverksbegrensning er kontrollert.
 Brukeren har bekreftet ekte Google-innlogging/retur etter CSRF-rettingen.
@@ -108,11 +109,16 @@ eller tilgjengelighet gis før måling på serveren.
   IP-headere er kontrollert. HTTPS, offentlige ruter og nettleservisning ved
   1440/360 piksler består. Brukeren har senere bekreftet ekte Google-retur
   etter CSRF-rettingen nedenfor.
-- Production check er utvidet med nettverksbegrensningstesten; den oppdaterte
-  GitHub-workflowen er ikke kjørt ennå. Appbildene er uendret; Caddy/Compose
-  ble oppdatert som driftskonfigurasjon og kontrollert på serveren.
+- Production check er utvidet med nettverksbegrensningstesten. Første Google-oppsett
+  brukte uendrede appbilder med oppdatert Caddy/Compose; dette inngår nå i `a5bad60`.
 - Feilen med CSRF-403 ved faktisk nettleserklikk er rettet i Caddys referrer-policy:
   frontend bruker `same-origin`, API/OAuth bruker `no-referrer`. Ekte skjemainnsending
   i Chromium på desktop/mobil passerer nå CSRF og videresendes til Google.
-  En tilsvarende test med syntetiske nøkler er lagt til Production check;
-  den oppdaterte GitHub-workflowen er fortsatt ikke kjørt.
+  En tilsvarende test med syntetiske nøkler består i Production check.
+- Utrulling 2026-11-30: [CI](https://github.com/Hoglar/openNoteV3/actions/runs/46470299067)
+  og [Production check](https://github.com/Hoglar/openNoteV3/actions/runs/46470326273)
+  er grønne for `a5bad60`. Testede bilder ble lastet ned, sjekksummer kontrollert
+  og kildekopi sammenlignet med commiten. Serverbackup ble tatt før
+  `accounts.0002_unique_username`. Helsesjekk, HTTPS, innloggingsstart på desktop/mobil
+  og nettverksavvisning består etter oppdatering. Ny backup er gjenopprettet i en
+  separat container med 34 migrasjoner. Ingen ny ekte Google-retur er utført av agenten.

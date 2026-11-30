@@ -51,7 +51,7 @@ Appen stoppes kort mens backup og migrasjoner kjøres; null nedetid er ikke et k
 Kode kan bare tilbakeføres når databasestrukturen fortsatt passer. Dump og separat
 gjenopprettingstest er kjørt på VPS-en. Første versjon er tilgjengelig på
 `opennote.no` med Google aktivert for testnettverket. Brukeren har bekreftet
-ekte Google-innlogging. Permanente brukernavn er foreløpig implementert lokalt.
+ekte Google-innlogging. Permanente brukernavn er rullet ut 2026-11-30.
 Ekstern backup og øvrige krav før
 offentlig registrering gjenstår.
 Under egen OAuth-testing begrenser Caddy innloggingsrutene etter tilkoblingens

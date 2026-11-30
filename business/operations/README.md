@@ -18,6 +18,8 @@ drift. Den operative veiledningen ligger fortsatt i `docs/deployment.md`.
 - Etablere overvåking/vedlikehold og kontrollere leverandørbrannmuren.
 
 Første versjon kjører hos One.com med Google aktivert for testnettverket.
+Versjon `a5bad60` med permanente brukernavn er rullet ut 2026-11-30 etter grønn
+CI og Production check. Backup, migrasjon og gjenoppretting er kontrollert.
 Brukeren har bekreftet ekte Google-innlogging etter CSRF-rettingen. HTTPS og lokal
 backup/gjenoppretting er kontrollert; se driftsveiledningen. Hjemmeserver som
 eksternt backupmål er fortsatt planlagt, ikke konfigurert eller testet.
