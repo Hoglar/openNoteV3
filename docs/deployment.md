@@ -8,9 +8,9 @@ Ekstern backup og øvrige lanseringskrav nedenfor gjenstår før ordinær bruk.
 
 - One.com-VPS: Ubuntu 26.04.1 LTS, amd64, Docker Engine 29.10.0 og Compose 5.8.0.
 - Appmappe: `/home/administrator/opennote`. Aktiv versjon er
-  `a5bad6041ac2fdf13469bf66eb3989075491f7da`, rullet ut 2026-11-30 og lagret i `.release-commit`.
-- [CI](https://github.com/Hoglar/openNoteV3/actions/runs/46470299067) og
-  [Production check](https://github.com/Hoglar/openNoteV3/actions/runs/46470326273)
+  `7e8aae9796c749ed1575049e523e388fd764f02d`, rullet ut 2026-12-06 og lagret i `.release-commit`.
+- [CI](https://github.com/Hoglar/openNoteV3/actions/runs/47677010194) og
+  [Production check](https://github.com/Hoglar/openNoteV3/actions/runs/47677021146)
   er kontrollert grønne. Testede linux/amd64-bilder ble hentet fra GitHub sammen
   med kildekopien. Kildeinnholdet er sammenlignet med den testede commiten.
   Arkivene ligger under `~/opennote-incoming/<versjon>/`; SHA256 er kontrollert.
@@ -81,6 +81,12 @@ Kildekopi og privat miljøfil fra før oppdateringen ligger i
 `.local/deployments/a5bad6041ac2fdf13469bf66eb3989075491f7da/` på serveren.
 Gjeldende Caddy-konfigurasjon monteres skrivebeskyttet og inngår i den nye versjonen.
 Ved tilbakeføring må nettverksbegrensningen bevares, eller Google deaktiveres først.
+
+Ved utrulling av `7e8aae9` 2026-12-06 krevdes ingen nye migrasjoner.
+Sikkerhetskopien tatt før oppstart ble gjenopprettet i en separat database.
+Etter oppstart ble Google-videresending kontrollert på mobil og desktop fra
+testnettverket. Utenfor testnettverket svarte innloggingsruten med HTTP 403.
+Kontomenyen, bekreftelsen og avbryt ble prøvd på nettstedet med simulert økt.
 
 Kilder: [Google om webklienter](https://developers.google.com/identity/protocols/oauth2/web-server#creatingcred),
 [Google om Testing-unntaket](https://support.google.com/cloud/answer/15549945?hl=en).

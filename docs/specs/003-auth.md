@@ -6,7 +6,8 @@ Google er også konfigurert på `opennote.no`; brukeren har bekreftet ekte innlo
 Oppfriskning og gjentatt innlogging på serveren gjenstår å bekrefte. Under testen er
 innloggingsrutene begrenset til testnettverket etter Spec 006.
 Unike, permanente brukernavn er rullet ut på serveren 2026-11-30 i `a5bad60`.
-Kontosletting er implementert og testet lokalt 2026-12-06. Testene dekker
+Kontosletting er rullet ut på `opennote.no` 2026-12-06 i `7e8aae9`.
+Kontomenyen og avbryt ble kontrollert på nettstedet med en simulert økt. Automatiske tester dekker
 avbrutt og bekreftet sletting, CSRF, økter og konsekvenser for andres innhold.
 
 [Oppsett og kontrolliste](../google-login-local.md) beskriver registrering og
