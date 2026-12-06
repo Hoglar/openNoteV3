@@ -24,6 +24,9 @@ Backend er en modulær monolitt med implementerte moduler for `accounts`,
   og oppdatering. Kun innloggingsstart og callback-ruter eksponeres fra allauth.
   Serverøkt og profil-API er beskrevet i [Spec 003](specs/003-auth.md).
 - Backend håndhever eierskap og validering, og bruker serverlagrede økter.
+- I neste versjon teller backend innloggingsforsøk og skrivende API-kall per
+  nettverksadresse i hver Gunicorn-prosess. Caddy setter adressen fra selve
+  tilkoblingen. Kortlivede tellere krever ingen ekstra tjeneste.
 - Separate frontend- og backend-bygg eksponeres på samme HTTPS-origin via
   Caddy i produksjonsoppsettet, med reserverte API-/innloggingsruter.
   Lokalt gjør Vite denne videresendingen til Django på port 8000.

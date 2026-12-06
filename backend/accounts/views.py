@@ -48,6 +48,19 @@ def sign_out(request):
     return JsonResponse({'user': None, 'csrfToken': get_token(request)})
 
 
+@api_view(['POST'])
+def delete_account(request):
+    # Bind confirmation to the account shown before a possible tab/session switch.
+    if request.data != {'confirmAccountId': str(request.user.pk)}:
+        return Response({'error': 'Åpne Min konto på nytt og bekreft slettingen.'}, status=400)
+    with transaction.atomic():
+        user = User.objects.select_for_update().filter(pk=request.user.pk).first()
+        logout(request)
+        if user is not None:
+            user.delete()
+    return Response({'user': None, 'csrfToken': get_token(request)})
+
+
 class ProfileSerializer(serializers.Serializer):
     displayName = serializers.CharField(min_length=2, max_length=40, trim_whitespace=True)
 

@@ -64,7 +64,8 @@ en foreldet stjerneversjon avvises med beskjed om å laste siden på nytt.
 Adaptiv lysstyrke, størrelse etter aktivitetsnivå, repetisjonsintervaller og
 naboeffekt er fortsatt ideer i [idénotatet](../ideas/easy-work-stjernehimmel.md).
 Første versjon bruker fast lysstyrke/størrelse og enkel registrering av øving.
-Ingen automatisk retting, kontosletting, sanntidssamarbeid eller privat innhold.
+Kontosletting følger Spec 003 og samme regler for slettede originalstjerner.
+Ingen automatisk retting, sanntidssamarbeid eller privat innhold.
 Google/GitHub må konfigureres for manuell skrivetesting; det finnes ingen demo-login.
 
 ## Verifikasjon av lokal leveranse

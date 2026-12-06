@@ -28,6 +28,7 @@ urlpatterns = [
     path('api/auth/session/', views.session),
     path('api/auth/profile/', views.profile),
     path('api/auth/logout/', views.sign_out),
+    path('api/auth/delete/', views.delete_account),
     path('_allauth/browser/v1/auth/provider/redirect',
          views.LoginRedirectView.as_api_view(client=Client.BROWSER)),
     path('accounts/google/login/callback/', views.configured_callback('google', google_callback), name='google_callback'),

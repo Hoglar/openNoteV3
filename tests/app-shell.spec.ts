@@ -206,3 +206,27 @@ test('responsive panels, centered ACTION, and keyboard navigation', async ({ pag
   expect(await sidebar.boundingBox()).toEqual(before);
   await expect(page.getByRole('link', { name: 'Logg inn', exact: true })).toBeInViewport();
 });
+
+test('account deletion explains shared effects and requires confirmation', async ({ page }) => {
+  await page.route('**/api/auth/session/', route => route.fulfill({ json: {
+    ...anonymousSession, user: { id: 'test-id', displayName: 'Månestjerne', needsDisplayName: false },
+  } }));
+  let requests = 0;
+  await page.route('**/api/auth/delete/', async route => {
+    requests++;
+    expect(route.request().postDataJSON()).toEqual({ confirmAccountId: 'test-id' });
+    expect(route.request().headers()['x-csrftoken']).toBe('test-csrf');
+    await route.fulfill({ json: { user: null, csrfToken: 'next-token' } });
+  });
+  await page.goto('/');
+  await page.getByRole('link', { name: 'Min konto' }).click();
+  await page.getByRole('button', { name: 'Slett konto …' }).click();
+  await expect(page.getByText(/Kommentarer fra andre på dine notater/)).toBeVisible();
+  await page.getByRole('button', { name: 'Avbryt' }).click();
+  expect(requests).toBe(0);
+  await page.getByRole('button', { name: 'Slett konto …' }).click();
+  await page.getByRole('button', { name: 'Slett kontoen permanent' }).click();
+  await expect(page.getByText('openNote-kontoen din er slettet.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Logg inn' })).toBeVisible();
+  expect(requests).toBe(1);
+});

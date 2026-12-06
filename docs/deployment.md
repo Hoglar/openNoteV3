@@ -239,10 +239,27 @@ Gamle filer slettes ikke automatisk. Gjenopprettingstesten bruker egen container
 uten nettverk/publiserte porter og sletter bare sitt midlertidige volum etterpå.
 Kjør store tester på separat maskin med nok disk. Bruk bare egne, betrodde dumper.
 
-**Før ordinær bruk med brukerdata:** velg rimelig lagring utenfor VPS-en, krypter kopiene,
-sett daglig kjøring, avklar oppbevaring/sletting og prøv gjenoppretting fra ekstern
-kopi. Oppbevar gjenopprettingsnøkler separat fra serveren. Dette er planlagt;
-en lokal dump og backup før oppdatering oppfyller ikke alene backupkravet.
+Hjemmeserveren skal hente én kryptert kopi daglig. Skriptene er klargjort
+lokalt. Installasjon, tidsstyring, feilvarsling og prøve fra hjemmeserveren gjenstår.
+
+1. Installer `scripts/export-backup.sh` sammen med backupskriptene på VPS-en.
+   Gi hjemmeserveren en egen SSH-nøkkel. Begrens den offentlige nøkkelens linje i
+   `administrator` sin `authorized_keys` med prefikset
+   `restrict,command="sudo -n /bin/bash /home/administrator/opennote/scripts/export-backup.sh"`.
+   Dette gir nøkkelen én operasjon som returnerer en kontrollert databasedump.
+2. Sett opp et SSH-alias på hjemmeserveren for denne nøkkelen med `IdentitiesOnly yes`.
+   Verifiser VPS-ens vertsnøkkel. Importer den offentlige GPG-nøkkelen til
+   backupbrukeren og kontroller fingeravtrykket. Oppbevar den private
+   dekrypteringsnøkkelen separat, tilgjengelig ved tap av begge serverne.
+3. Kjør `bash scripts/pull-backup.sh SSH-ALIAS FINGERAVTRYKK BACKUPMAPPE` fra
+   hjemmeserveren. Velg en privat mappe. Arkivet strømmes gjennom SSH til GPG.
+   Fullførte kopier eldre enn 30 dager ryddes etter vellykket henting. Prøv
+   først jobben manuelt, og sett deretter opp daglig kjøring og varsling ved feil.
+4. På en betrodd maskin med Docker og dekrypteringsnøkkelen, dekrypter en
+   hentet kopi i en privat midlertidig mappe med `umask 077` og
+   `gpg --output kopi.dump --decrypt ARKIV`. Kjør
+   `sudo bash scripts/restore-check.sh kopi.dump` og fjern klartekstkopien
+   etter kontrollen. Første prøve fra det faktiske backupmålet må fullføres før åpning.
 
 - Daglig: sjekk backup, helse og ledig disk. Slett utløpte økter med
   `bash scripts/production.sh exec -T backend python manage.py clearsessions`.
@@ -254,7 +271,7 @@ en lokal dump og backup før oppdatering oppfyller ikke alene backupkravet.
 - PostgreSQL-hovedoppgradering krever egen plan. Ikke bytt hovedversjon over
   eksisterende datavolum, og ikke bruk `down --volumes` i produksjon.
 
-Før offentlig registrering gjenstår også ratebegrensning, kontosletting,
+Før offentlig registrering gjenstår også utrulling og kontroll av ratebegrensning, kontosletting,
 personvern/avtaler og gjennomgang av OAuth etter ADR 001/003. Overvåking og
 ressursbehov må kontrolleres på valgt server. Serverkjøp alene åpner ikke appen.
 

@@ -41,5 +41,5 @@ Fjerning fra eget kart bevarer plassering og personlig øving, men fjerner
 forbindelsene. Gjeninnlegging bruker samme plassering. Sletting av originalen
 sletter også tilknyttet øving. Notater beholdes, men koblingen til stjernen fjernes.
 
-Kontosletting, sikkerhetskopier og lagringsfrister avklares separat. Denne
-beslutningen fastsetter ikke et produktløfte om håndtering av kontosletting.
+Ved sletting av eierkontoen gjelder de samme reglene for originalstjerner
+og lån. Kontoflyten beskrives i Spec 003, oppbevaring av kopier i Spec 006.

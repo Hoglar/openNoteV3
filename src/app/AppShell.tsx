@@ -44,6 +44,9 @@ export function AppShell() {
         </nav>
         <div className="session-nav">
           <div className="sidebar-divider" />
+          {user && <NavLink to="/login" className="nav-item" aria-label="Min konto">
+            <Icon name="account" /><span className="nav-tooltip" aria-hidden="true">Min konto</span>
+          </NavLink>}
           {user ? (
             <button className="nav-item session-control" aria-label="Logg ut" disabled={signingOut} onClick={async () => {
               setSigningOut(true);

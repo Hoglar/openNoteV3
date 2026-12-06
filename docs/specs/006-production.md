@@ -8,6 +8,10 @@ Serveroppsett, migrasjoner, helsesjekk og lokal backup/gjenoppretting er
 kontrollert. Google-videresending og nettverksbegrensning er kontrollert.
 Brukeren har bekreftet ekte Google-innlogging/retur etter CSRF-rettingen.
 Ekstern backup på hjemmeserveren gjenstår.
+Hentejobben skal daglig bruke en egen SSH-nøkkel med begrenset kommando,
+kryptere dumpen til eierens GPG-nøkkel og beholde ferdige eksterne kopier i
+30 dager. En avbrutt overføring skal ikke publisere en kopi eller rydde eldre
+kopier. Før åpning må jobben og gjenoppretting prøves fra selve hjemmeserveren.
 
 ## Formål
 

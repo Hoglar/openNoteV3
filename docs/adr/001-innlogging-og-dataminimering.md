@@ -133,7 +133,9 @@ Før tjenesten åpnes for andre, må vi konkretisere:
   Bare å fjerne forfatternavnet er ikke alltid tilstrekkelig anonymisering.
   [Rettigheter](https://www.datatilsynet.no/rettigheter-og-plikter/den-registrertes-rettigheter/).
   Sletting av enkeltstjerner er en separat beslutning i
-  [ADR 002](002-eierskap-og-sletting-av-stjerner.md); kontosletting er fortsatt åpen.
+  [ADR 002](002-eierskap-og-sletting-av-stjerner.md). Vedtatt 2026-12-06:
+  Brukeren kan bekrefte sletting av egen konto med tilknyttet innhold. Omfang
+  og konsekvenser for andre brukere er beskrevet i [Spec 003](../specs/003-auth.md).
 - Begrunnede frister og sletting for økter, øvingshistorikk, logger og sikkerhetskopier.
   Unngå logging av tokens, innhold og hele profiler. Behov for IP-adresser i
   sikkerhetslogger må vurderes og begrenses.
@@ -154,5 +156,5 @@ de faktiske leverandørene, databehandlingen og målgruppen.
 Innloggingsmetodene og prinsippene for dataminimering er vedtatt av brukeren.
 Django og django-allauth er valgt i ADR 003. Oppførsel og lokale kontroller
 er beskrevet i [Spec 003](../specs/003-auth.md). GitHub-innlogging,
-produksjonsdrift og håndtering av kontosletting og personvern må avklares
+produksjonskontroll av kontosletting og øvrige personvernrutiner gjenstår
 før offentlig åpning.

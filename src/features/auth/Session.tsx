@@ -9,6 +9,7 @@ type Session = SessionData & {
   error: string | null;
   refresh: () => Promise<void>;
   signOut: () => Promise<void>;
+  deleteAccount: (confirmedId: string) => Promise<void>;
   saveName: (displayName: string) => Promise<void>;
 };
 const SessionContext = createContext<Session | null>(null);
@@ -20,7 +21,10 @@ async function readResponse(response: Response) {
       const detail = await response.json().catch(() => null);
       throw new Error(typeof detail?.error === 'string' ? detail.error : 'Brukernavnet kunne ikke lagres. Last siden på nytt.');
     }
-    if (response.status === 400) throw new Error('Bruk 2–40 tegn i brukernavnet, uten kontrolltegn.');
+    if (response.status === 400) {
+      const detail = await response.json().catch(() => null);
+      throw new Error(typeof detail?.error === 'string' ? detail.error : 'Bruk 2–40 tegn i brukernavnet, uten kontrolltegn.');
+    }
     throw new Error('Tjenesten svarer ikke som forventet. Prøv igjen.');
   }
   return response.json();
@@ -75,7 +79,12 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     setData(current => ({ ...current, user: result.user }));
   }
 
-  return <SessionContext.Provider value={{ ...data, loading, error, refresh, signOut, saveName }}>
+  async function deleteAccount(confirmedId: string) {
+    const result = await post('/api/auth/delete/', { confirmAccountId: confirmedId });
+    setData(current => ({ ...current, user: null, csrfToken: result.csrfToken }));
+  }
+
+  return <SessionContext.Provider value={{ ...data, loading, error, refresh, signOut, saveName, deleteAccount }}>
     {children}
   </SessionContext.Provider>;
 }

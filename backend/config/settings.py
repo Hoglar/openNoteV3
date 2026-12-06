@@ -31,6 +31,7 @@ MIDDLEWARE = [
     'django.contrib.messages.middleware.MessageMiddleware',
     'allauth.account.middleware.AccountMiddleware',
     'accounts.middleware.PrivateAuthResponsesMiddleware',
+    'accounts.middleware.RateLimitMiddleware',
 ]
 ROOT_URLCONF = 'config.urls'
 WSGI_APPLICATION = 'config.wsgi.application'
@@ -77,6 +78,12 @@ SECURE_PROXY_SSL_HEADER = (
 SECURE_HSTS_SECONDS = 31536000 if not LOCAL else 0
 SECURE_CONTENT_TYPE_NOSNIFF = True
 X_FRAME_OPTIONS = 'DENY'
+RATE_LIMIT_ENABLED = not LOCAL
+CACHES = {
+    'default': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache'},
+    'rate_limit': {'BACKEND': 'django.core.cache.backends.locmem.LocMemCache',
+                   'LOCATION': 'rate_limits', 'OPTIONS': {'MAX_ENTRIES': 8192}},
+}
 DATA_UPLOAD_MAX_MEMORY_SIZE = 512 * 1024
 
 ACCOUNT_USER_MODEL_USERNAME_FIELD = None

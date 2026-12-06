@@ -25,7 +25,7 @@ funksjonene bygges gradvis.
   navnet i en liten etikett til høyre for ikonet, over arbeidsområdet. Etiketten
   forsvinner når peker/fokus flyttes bort. Menyen utvides ikke og innholdet flyttes ikke.
 - **Logg inn** ligger nederst når brukeren er utlogget. **Logg ut** vises på samme
-  plass når brukeren er innlogget.
+  plass når brukeren er innlogget, med **Min konto** rett over.
 - Appbytte oppdaterer URL og arbeidsområde uten full sideinnlasting. Menyen blir
   stående. Lange sider ruller i arbeidsområdet uten å flytte menyen.
 - Logoen øverst i menyen gir en vei tilbake til startsiden.

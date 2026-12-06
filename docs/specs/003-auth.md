@@ -6,6 +6,8 @@ Google er også konfigurert på `opennote.no`; brukeren har bekreftet ekte innlo
 Oppfriskning og gjentatt innlogging på serveren gjenstår å bekrefte. Under testen er
 innloggingsrutene begrenset til testnettverket etter Spec 006.
 Unike, permanente brukernavn er rullet ut på serveren 2026-11-30 i `a5bad60`.
+Kontosletting er implementert og testet lokalt 2026-12-06. Testene dekker
+avbrutt og bekreftet sletting, CSRF, økter og konsekvenser for andres innhold.
 
 [Oppsett og kontrolliste](../google-login-local.md) beskriver registrering og
 testing. Manuell bekreftelse av oppfriskning, utlogging og gjentatt innlogging
@@ -44,6 +46,14 @@ grunnlaget i Spec 002 og 004. Ingen hosting eller betalte tjenester opprettes.
 - Nettverksfeil gir en forståelig melding og mulighet til å prøve igjen.
   Avbrutt/feilet leverandørinnlogging gir ingen lokal innlogging.
 - Ingen ekte innlogging simuleres i appen. Tester kan bruke isolerte testkontoer.
+- Fra **Min konto** kan brukeren slette sin egen openNote-konto, også før
+  navnevalg. Før bekreftelsen vises konsekvensene og en mulighet til å avbryte.
+  Sletting omfatter leverandørkoblingen, egne notater, kommentarer, kart,
+  originale stjerner og øving. Kommentarer på slettede notater og andres lån
+  og øving på slettede originaler forsvinner også. Selvstendige notater og
+  stjerner hos andre består. Alle økter mister tilgang til kontoen.
+  Slettingen gjelder den aktive databasen. Eksisterende backupkopier følger
+  egen oppbevaringsrutine. En senere innlogging oppretter en ny konto.
 
 ## API og lokal kjøring
 
@@ -55,6 +65,8 @@ grunnlaget i Spec 002 og 004. Ingen hosting eller betalte tjenester opprettes.
   Eksisterende API-felter `displayName`/`needsDisplayName` beholdes for kompatibilitet,
   men representerer nå brukernavn og behov for å velge det.
 - `POST /api/auth/logout/`: avslutter økten, også trygt når allerede utlogget.
+- `POST /api/auth/delete/`: krever innlogging, CSRF og eksplisitt bekreftelse
+  for kontoen som vises. Slettingen skjer i én transaksjon.
 - `POST /_allauth/browser/v1/auth/provider/redirect`: starter valgt leverandør.
 - `/accounts/google/login/callback/` og `/accounts/github/login/callback/`
   håndteres av allauth. Andre allauth-kontofunksjoner eksponeres ikke.
@@ -78,6 +90,14 @@ grunnlaget i Spec 002 og 004. Ingen hosting eller betalte tjenester opprettes.
    manglende konfigurasjon, navnevalg, bevart økt og feil ved utlogging.
 
 ## Før offentlig drift
+
+Innloggingsstart og leverandørretur deler en grense på 20 forespørsler per
+kalenderminutt, tilkoblingsadresse og backendprosess. Skrivende API-kall har
+en egen grense på 60. Overskridelse gir HTTP 429 med sekunder til neste vindu
+i `Retry-After`. Offentlig lesing bruker ingen av disse kvotene. Caddy
+overskriver adresseheaderen før videresending til privat backend. Tellerne
+bruker nøklede adressehasher i prosessminne. Med to prosesser kan samlet
+kvote bli dobbelt så stor. Omstart eller full cache kan nullstille tellere.
 
 Live OAuth med begge leverandører og produksjons-HTTPS må testes separat.
 Rutine for sletting av utløpte økter (`clearsessions`), sikkerhetsoppdateringer,
