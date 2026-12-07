@@ -2,9 +2,9 @@
 
 Status: Første versjon kjører på https://opennote.no fra 2026-11-23,
 med offentlig HTTPS. Google er aktivert for testnettverket; GitHub er deaktivert.
-Aktiv appversjon er `7e8aae9`, rullet ut 2026-12-06 etter grønn CI og Production
-check i GitHub. Den inkluderer kontosletting, begrensning av forespørsler og
-skript for å hente en kryptert sikkerhetskopi til hjemmeserveren.
+Aktiv appversjon er `b31616e`, rullet ut 2026-12-07 etter grønn CI og Production
+check i GitHub. Det publiserte designet for Notes, Easy Work og innlogging er
+kontrollert i nettleser ved mobil- og desktopbredde.
 Serveroppsett, migrasjoner, helsesjekk og lokal backup/gjenoppretting er
 kontrollert. Google-videresending og nettverksbegrensning er kontrollert.
 Brukeren har bekreftet ekte Google-innlogging/retur etter CSRF-rettingen.

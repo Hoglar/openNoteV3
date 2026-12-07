@@ -1,6 +1,6 @@
 # Spec 004 — Easy Work
 
-Status: Første funksjonelle, lokale versjon. Produksjonsdrift er ikke inkludert.
+Status: Publisert på opennote.no. Produksjonsdrift er beskrevet i [Spec 006](006-production.md).
 
 ## Formål og innhold
 

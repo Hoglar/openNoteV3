@@ -22,7 +22,7 @@ grunnlaget i Spec 002 og 004. Ingen hosting eller betalte tjenester opprettes.
 
 ## Oppførsel
 
-Innlogging, navnevalg og den delte kontovisningen bruker engelsk i den lokale språkprøven.
+Innlogging, navnevalg og den delte kontovisningen bruker engelsk.
 
 - Alle kan fortsatt besøke sidene uten innlogging. `/login` tilbyr Google og
   GitHub. En ukonfigurert leverandør vises deaktivert med forklaring.

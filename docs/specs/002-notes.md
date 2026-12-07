@@ -1,6 +1,6 @@
 # Spec 002 — Notater
 
-Status: Første funksjonelle, lokale versjon. Innlogging følger Spec 003.
+Status: Publisert på opennote.no. Innlogging følger Spec 003.
 
 ## Formål
 
@@ -9,7 +9,7 @@ og finne innhold etter tema.
 
 ## Avklart oppførsel
 
-- I den lokale språkprøven er grensesnittet for notater på engelsk. Brukernes
+- Grensesnittet for notater er på engelsk. Brukernes
   innhold beholder sitt språk. I utviklingsvisningen kan man lese et engelsk
   eksempelnotat uten konto.
 

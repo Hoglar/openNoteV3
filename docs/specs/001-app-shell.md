@@ -11,7 +11,7 @@ funksjonene bygges gradvis.
 
 ## Utseende og oppførsel
 
-Den lokale språkprøven bruker engelske navn i sidemenyen, inkludert «Notes».
+Sidemenyen bruker engelske navn, inkludert «Notes».
 Easy Work bruker også engelsk i kartet, stjerneeditoren og øvingen.
 
 - Fast, vertikal venstremeny og ett stort arbeidsområde til høyre.
