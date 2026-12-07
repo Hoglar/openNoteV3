@@ -9,10 +9,16 @@ og finne innhold etter tema.
 
 ## Avklart oppførsel
 
+- I den lokale språkprøven er grensesnittet for notater på engelsk. Brukernes
+  innhold beholder sitt språk. I utviklingsvisningen kan man lese et engelsk
+  eksempelnotat uten konto.
+
 - Notater skrives direkte i Markdown, med forhåndsvisning av det formaterte
   innholdet. Brukeren kan skrive selv eller lime inn Markdown laget utenfor appen.
-- På større skjermer vises skrivefeltet til venstre og forhåndsvisningen til
-  høyre. På mobil bytter brukeren mellom «Skriv» og «Forhåndsvis».
+- Ved oppretting og redigering av notater starter store skjermer med skrivefelt
+  og forhåndsvisning side om side. «Hide preview» gir skrivefeltet hele
+  bredden. «Show preview» åpner delt visning igjen.
+  På mobil bytter brukeren mellom «Write» og «Preview».
 - Visningen støtter overskrifter, fet og kursiv tekst, lister, lenker, kodeblokker
   og matematikkformler med LaTeX-syntaks.
 - Første versjon har tekstbasert innhold, inkludert kode og matematikk, uten
@@ -22,7 +28,7 @@ og finne innhold etter tema.
   summer og likninger over flere linjer skal støttes i forhåndsvisning og lesing.
 - Alle kan lese notater og kommentarer uten konto. Innlogging kreves for å
   opprette innhold og kommentere. Bare eieren kan endre eller slette eget innhold.
-- Brukeren lagrer eksplisitt med «Lagre». Når lagringen lykkes, er notatet
+- Nye notater publiseres med «Publish note», og endringer lagres med «Save changes». Når lagringen lykkes, er notatet
   offentlig tilgjengelig. Det finnes ingen privat utkaststatus eller eget
   publiseringssteg.
 - Eieren kan åpne et lagret notat, redigere det og lagre på nytt. Andre ser
@@ -45,7 +51,7 @@ og finne innhold etter tema.
   tidspunkt. Svartråder inngår ikke i første versjon.
 - Kommentarer skrives i Markdown og vises formatert, med støtte for kode og
   matematikkformler som i notatene.
-- Hver kommentar har «Kopier Markdown», som kopierer den opprinnelige teksten
+- Hver kommentar har «Copy Markdown», som kopierer den opprinnelige teksten
   med formateringstegn, kode og formelsyntaks bevart.
 - Innloggede brukere kan legge til kommentarer. Forfatteren kan redigere og
   slette sine egne kommentarer. Alle kan lese og kopiere kommentarene.
@@ -54,17 +60,19 @@ og finne innhold etter tema.
 
 1. Markdown-tekst vises formatert i forhåndsvisningen, inkludert kode og matte.
 2. Brukeren kan endre teksten og se endringene i forhåndsvisningen.
-3. Bytte mellom skriving og forhåndsvisning på mobil bevarer teksten.
+3. Bytte av editorvisning bevarer ulagret Markdown på både stor skjerm og mobil.
+   Forhåndsvisningen viser den gjeldende teksten når den åpnes igjen.
 4. Ved senere redigering er den opprinnelige Markdown-teksten tilgjengelig.
 5. Et notat kan merkes med flere temaetiketter og finnes via hver av dem.
-6. Notatoversikten lar brukeren søke og filtrere på tema, også i kombinasjon.
+6. Søk og temafiltre kan kombineres. «Back to notes» gjenoppretter søk, filtre
+   og sidetall, også hvis leseren har oppfrisket notatet.
 7. Et notat kan opprettes og organiseres med etiketter uten kobling til en stjerne.
 8. Etter vellykket lagring kan notatet leses uten innlogging, uten et separat
    publiseringssteg.
 9. Eieren kan redigere et eksisterende notat. Ulagrede endringer erstatter ikke
    den offentlige versjonen; vellykket lagring gjør den oppdaterte versjonen tilgjengelig.
 10. Kommentarer vises under notatet med navn og tidspunkt, uten svartråder.
-11. Markdown, kode og matematikk vises formatert i kommentarer. «Kopier Markdown»
+11. Markdown, kode og matematikk vises formatert i kommentarer. «Copy Markdown»
     kopierer Markdown-kilden, slik at den kan limes inn og brukes videre.
 12. Kommentarforfatteren kan redigere og slette egne kommentarer; andre brukere
     har ikke denne tilgangen.
@@ -73,6 +81,10 @@ og finne innhold etter tema.
     over flere linjer, for eksempel uttrykk fra Fourier-rekker.
 14. Brede formelblokker kan leses på mobil, med lokal horisontal rulling ved
     behov, uten at hele siden blir bredere enn skjermen.
+15. Notatoversikten begynner med «Notes» og «New note» samlet over søkefeltene.
+    Notatsidene bruker én sidetittel uten overtekst.
+16. Brødtekst og inntastet tekst vises i minst 1 rem på mobil og desktop. Ved lesing av
+    et notat begrenses tekstbredden til 68 ch på store skjermer.
 
 ## Konkret oppførsel og avgrensning
 
@@ -82,7 +94,9 @@ og finne innhold etter tema.
   navn lagres med små bokstaver og duplikater fjernes. Maks ti etiketter,
   40 tegn per etikett. Tittel har maks 160 tegn, tekst 50 000 og kommentar 10 000.
 - Oversikter og kommentarer har paginering med 20 resultater per side.
-- Editor viser at lagring gjør innhold offentlig. Lagringsfeil bevarer teksten.
+- «Topics and links» samler valgfrie temaer og stjernekoblinger. Gruppen er lukket
+  for nye notater og åpen ved redigering når notatet allerede har temaer eller koblinger.
+- Ved publiseringsknappen står det at alle kan lese notatet. Lagringsfeil bevarer teksten.
   Ulagrede redigeringer varsles ved navigasjon og lukking av fanen så langt
   nettleseren støtter dette. Ingen lokal automatisk utkastlagring.
 - Et notat kan lenke til flere offentlige stjerner, også uten at de er i eget kart.

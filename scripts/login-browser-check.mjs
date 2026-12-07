@@ -18,7 +18,7 @@ try {
     }));
     const document = await page.goto(`${base}/login`);
     assert.equal(document.headers()['referrer-policy'], 'same-origin');
-    const button = page.getByRole('button', { name: 'Fortsett med Google' });
+    const button = page.getByRole('button', { name: 'Continue with Google' });
     await expect(button).toBeEnabled();
     const pending = page.waitForResponse(response =>
       response.url() === `${base}/_allauth/browser/v1/auth/provider/redirect`);

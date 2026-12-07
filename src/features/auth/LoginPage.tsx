@@ -1,59 +1,67 @@
 import { useEffect, useState } from 'react';
-import { useNavigate, useSearchParams } from 'react-router';
+import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { PlaceholderPage } from '../../shared/PlaceholderPage';
 import { useSession } from './Session';
 
-export function LoginPage() {
+export function LoginPage({ accountPage = false }: { accountPage?: boolean }) {
   const { user, providers, csrfToken, loading, error, refresh, saveName } = useSession();
   const [name, setName] = useState('');
   const [saving, setSaving] = useState(false);
   const [saveError, setSaveError] = useState<string | null>(null);
-  const [deleted, setDeleted] = useState(false);
+  const location = useLocation();
   const [params] = useSearchParams();
   const navigate = useNavigate();
 
   useEffect(() => { setName(user?.displayName ?? ''); }, [user?.displayName]);
 
+  if (!accountPage && !loading && !error && user && !user.needsDisplayName) {
+    return <Navigate to="/" replace />;
+  }
+
   return (
-    <PlaceholderPage eyebrow="Tilgang / Konto" title={user ? 'Min konto' : 'Logg inn'}>
-      {loading ? <p role="status">Henter innlogging …</p> : error ? <>
+    <PlaceholderPage eyebrow="Account" title={user ? (accountPage ? 'My account' : 'Choose a username') : 'Sign in'}>
+      {loading ? <p role="status">Checking sign-in…</p> : error ? <>
         <p role="alert">{error}</p>
-        <button className="primary-button" onClick={() => void refresh()}>Prøv igjen</button>
+        <button className="primary-button" onClick={() => void refresh()}>Try again</button>
       </> : user ? <>
-        <h2>{user.needsDisplayName ? 'Velg brukernavn' : `Innlogget som ${user.displayName}`}</h2>
+        {accountPage && <h2>{user.needsDisplayName ? 'Choose a username' : `Signed in as ${user.displayName}`}</h2>}
         {user.needsDisplayName ? <>
-        <p>Velg et unikt, offentlig brukernavn på 2–40 tegn. Du kan bruke et pseudonym.</p>
-        <p id="username-warning">Brukernavnet er permanent og kan ikke endres etter at du har lagret det.</p>
+        <p>Choose a unique public username (2–40 characters). You can use a pseudonym.</p>
+        <p id="username-warning">Your username is permanent once you save it.</p>
         <form className="auth-form" onSubmit={async event => {
           event.preventDefault();
           setSaving(true);
           setSaveError(null);
-          try { await saveName(name); navigate('/'); }
-          catch (cause) { setSaveError(cause instanceof Error ? cause.message : 'Kunne ikke lagre navnet.'); }
+          try {
+            await saveName(name);
+            if (accountPage) navigate('/', { replace: true });
+          }
+          catch (cause) { setSaveError(cause instanceof Error ? cause.message : 'Could not save your username.'); }
           finally { setSaving(false); }
         }}>
-          <label htmlFor="display-name">Brukernavn</label>
+          <label htmlFor="display-name">Username</label>
           <input id="display-name" value={name} onChange={event => setName(event.target.value)}
             minLength={2} maxLength={40} required autoComplete="username" aria-describedby="username-warning" disabled={saving} />
           {saveError && <p role="alert">{saveError}</p>}
-          <button className="primary-button" disabled={saving}>{saving ? 'Lagrer …' : 'Velg permanent brukernavn'}</button>
+          <button className="primary-button" disabled={saving}>{saving ? 'Saving…' : 'Save permanent username'}</button>
         </form>
-        </> : <p>Brukernavnet ditt er permanent og vises på innholdet du deler.</p>}
-        <DeleteAccount key={user.id} accountId={user.id} onDeleted={() => setDeleted(true)} />
+        </> : <p>Your username is permanent and appears on the content you share.</p>}
+        {accountPage && <DeleteAccount key={user.id} accountId={user.id}
+          onDeleted={() => navigate('/login', { replace: true, state: { accountDeleted: true } })} />}
       </> : <>
-        {deleted && <p role="status">openNote-kontoen din er slettet.</p>}
-        <h2>Fortsett med en konto du allerede har.</h2>
-        <p>Bruk Google eller GitHub. Etter første innlogging velger du et permanent, offentlig brukernavn.</p>
-        <p className="muted">Bruk samme leverandør hver gang. Google og GitHub oppretter separate kontoer.</p>
-        {params.has('error') && <p role="alert">Innloggingen ble avbrutt eller mislyktes. Prøv igjen.</p>}
+        {location.state?.accountDeleted && <p role="status">Your openNote account has been deleted.</p>}
+        <h2>Use an existing account</h2>
+        <p>Continue with Google or GitHub. The first time you sign in, you’ll choose a permanent public username.</p>
+        <p className="muted">Use the same provider each time. Google and GitHub create separate accounts.</p>
+        {params.has('error') && <p role="alert">Sign-in was cancelled or failed. Try again.</p>}
         <div className="provider-buttons">
           {providers.map(provider => <form key={provider.id} method="post" action="/_allauth/browser/v1/auth/provider/redirect">
             <input type="hidden" name="csrfmiddlewaretoken" value={csrfToken} />
             <input type="hidden" name="provider" value={provider.id} />
             <input type="hidden" name="process" value="login" />
             <input type="hidden" name="callback_url" value="/login" />
-            <button className="primary-button" disabled={!provider.enabled || !csrfToken}>Fortsett med {provider.name}</button>
-            {!provider.enabled && <p className="muted">{provider.name}-innlogging er ikke satt opp ennå.</p>}
+            <button className="primary-button" disabled={!provider.enabled || !csrfToken}>Continue with {provider.name}</button>
+            {!provider.enabled && <p className="muted">{provider.name} sign-in is not configured yet.</p>}
           </form>)}
         </div>
       </>}
@@ -66,20 +74,20 @@ function DeleteAccount({ accountId, onDeleted }: { accountId: string; onDeleted:
   const [confirming, setConfirming] = useState(false);
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
-  if (!confirming) return <button type="button" onClick={() => setConfirming(true)}>Slett konto …</button>;
-  return <section aria-label="Bekreft kontosletting">
-    <h3>Slette openNote-kontoen permanent?</h3>
-    <p>Dine notater, kommentarer, stjerner, kart og øvingshistorikk slettes. Kommentarer fra andre på dine notater slettes også.
-      Stjerner andre har lånt fra deg, forsvinner fra kartene deres sammen med øvingen på disse stjernene.</p>
-    <p>Dette kan ikke angres. Du blir logget ut.</p>
-    <button type="button" disabled={busy} onClick={() => { setConfirming(false); setError(''); }}>Avbryt</button>
+  if (!confirming) return <button type="button" onClick={() => setConfirming(true)}>Delete account…</button>;
+  return <section aria-label="Confirm account deletion">
+    <h3>Permanently delete your openNote account?</h3>
+    <p>Your notes, comments, stars, maps and practice history will be deleted, including other people’s comments on your notes.
+      Stars others borrowed from you will disappear from their maps along with their practice on those stars.</p>
+    <p>This cannot be undone. You will be signed out.</p>
+    <button type="button" disabled={busy} onClick={() => { setConfirming(false); setError(''); }}>Cancel</button>
     <button type="button" disabled={busy} onClick={async () => {
       setBusy(true);
       setError('');
       try { await deleteAccount(accountId); onDeleted(); }
-      catch (cause) { setError(cause instanceof Error ? cause.message : 'Kunne ikke slette kontoen.'); }
+      catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not delete your account.'); }
       finally { setBusy(false); }
-    }}>{busy ? 'Sletter …' : 'Slett kontoen permanent'}</button>
+    }}>{busy ? 'Deleting…' : 'Delete account permanently'}</button>
     {error && <p role="alert">{error}</p>}
   </section>;
 }

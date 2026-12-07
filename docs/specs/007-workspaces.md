@@ -9,9 +9,15 @@ prosjektroten er det overordnede arbeidsområdet for utvikling og produktvalg.
 
 ## Forventet arbeidsmåte
 
+- `design/` er arbeidsområdet for tilbakemeldinger på hele appens utforming.
+  [Designmandatet](../../design/AGENTS.md) gjelder både fra mappen og ved
+  designarbeid fra roten. Avtalte endringer gjennomføres i berørt spec og appkode.
 - `business/` inneholder `finance`, `legal`, `marketing`, `review`, `security`
   og `operations`. Hver mappe har en kort `AGENTS.md` og en README med grunnlag
   og mulige neste oppgaver. Vurderingsnotater opprettes ved behov.
+- [Driftsmappen](../../business/operations/README.md) er inngangen til publisering.
+  Der kan brukeren be om en oversikt over hva som er klart eller bestille
+  utrulling til nettstedet etter kontrollene i [Spec 006](006-production.md).
 - Rotens `AGENTS.md` er den felles arbeidsavtalen. `business/AGENTS.md` samler
   faglige arbeidsregler, og den enkelte fagmappe gir sitt mandat.
 - Fagarbeid skal undersøke relevante deler av hele prosjektet. Tilgang gis av
@@ -36,3 +42,5 @@ innebærer ikke at faglige kontroller er gjennomført eller at åpne spørsmål 
 5. Ingen konkurrerende kopier av specs, vedtak eller gjeldende budsjett opprettes.
 6. Lokale dokumentlenker og formatering kontrolleres. App-tester er ikke nødvendige
    for denne rene dokumentasjonsendringen.
+7. En designøkt med prosjektroten som skrivbart arbeidsområde kan følge en
+   tilbakemelding fra den aktuelle siden til implementasjon og nettleserkontroll.

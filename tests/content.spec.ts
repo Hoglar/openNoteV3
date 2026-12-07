@@ -71,50 +71,72 @@ async function fixture(page: BrowserPage, signedIn = true) {
 }
 
 async function editorPreview(page: BrowserPage, label: string, mobile: boolean) {
-  if (mobile) await page.getByRole('group', { name: `${label}: visning` }).getByRole('button', { name: 'Forhåndsvis', exact: true }).click();
+  if (mobile) await page.getByRole('group', { name: `${label}: view` }).getByRole('button', { name: 'Preview', exact: true }).click();
 }
 
 // Stateful API mocks exercise UI behavior; the corresponding business rules use PostgreSQL tests.
 test('write, preview, retry, edit and find a note; flat Markdown comments', async ({ page }, testInfo) => {
   const state = await fixture(page); const mobile = testInfo.project.name === 'mobile';
-  await page.goto('/notes'); await page.getByRole('link', { name: 'Nytt notat +' }).click();
-  await page.getByLabel('Tittel', { exact: true }).fill('Min Fourier-logg');
+  await page.goto('/notes'); await page.getByRole('link', { name: 'New note' }).click();
+  await page.getByLabel('Title', { exact: true }).fill('Min Fourier-logg');
   const markdown = '## Et lite steg\n\n$$\\int_0^\\pi \\sin(x)\\,dx = 2$$\n\n```js\nconst x = 2;\n```';
-  await page.getByLabel('Notattekst', { exact: true }).fill(markdown);
-  await editorPreview(page, 'Notattekst', mobile);
+  await page.getByLabel('Note text', { exact: true }).fill(markdown);
+  if (!mobile) {
+    const source = page.getByLabel('Note text', { exact: true });
+    const splitWidth = (await source.boundingBox())!.width;
+    await page.getByRole('button', { name: 'Hide preview' }).press('Enter');
+    await expect(page.locator('.editor-preview')).toBeHidden();
+    expect((await source.boundingBox())!.width).toBeGreaterThan(splitWidth);
+    await expect(source).toHaveValue(markdown);
+    await source.press('Control+End');
+    await source.press('Enter');
+    await source.pressSequentially('Ny linje');
+    await page.getByRole('button', { name: 'Show preview' }).press('Space');
+    await expect(page.locator('.editor-preview')).toContainText('Ny linje');
+    await source.fill(markdown);
+  }
+  await editorPreview(page, 'Note text', mobile);
   await expect(page.locator('.editor-preview .katex')).toBeVisible();
-  if (mobile) { await page.getByRole('group', { name: 'Notattekst: visning' }).getByRole('button', { name: 'Skriv', exact: true }).click(); await expect(page.getByLabel('Notattekst', { exact: true })).toHaveValue(markdown); }
-  await page.getByLabel('Temaetiketter').fill('matematikk, fourier');
-  await page.getByRole('button', { name: 'Finn stjerner', exact: true }).click();
+  if (mobile) { await page.getByRole('group', { name: 'Note text: view' }).getByRole('button', { name: 'Write', exact: true }).click(); await expect(page.getByLabel('Note text', { exact: true })).toHaveValue(markdown); }
+  await expect(page.getByLabel('Topics', { exact: true })).toBeHidden();
+  await page.getByText('Topics and links', { exact: true }).press('Enter');
+  await page.getByLabel('Topics', { exact: true }).fill('matematikk, fourier');
+  await page.getByRole('button', { name: 'Find stars', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Integrasjon' }).check();
-  state.failSave(true); await page.getByRole('button', { name: 'Lagre notat', exact: true }).click();
-  await expect(page.getByRole('alert')).toContainText('Prøv igjen'); await expect(page.getByLabel('Notattekst', { exact: true })).toHaveValue(markdown);
-  state.failSave(false); await page.getByRole('button', { name: 'Lagre notat', exact: true }).click();
+  state.failSave(true); await page.getByRole('button', { name: 'Publish note', exact: true }).click();
+  await expect(page.getByRole('alert')).toContainText('Try again'); await expect(page.getByLabel('Note text', { exact: true })).toHaveValue(markdown);
+  state.failSave(false); await page.getByRole('button', { name: 'Publish note', exact: true }).click();
   await expect(page).toHaveURL('/notes/note-1'); await expect(page.getByRole('heading', { name: 'Min Fourier-logg' })).toBeVisible();
   await expect(page.getByRole('link', { name: '✦ Integrasjon' })).toBeVisible();
-  await page.getByLabel('Ny kommentar', { exact: true }).fill('**Enig**: $x^2$'); await page.getByRole('button', { name: 'Legg til kommentar' }).click();
+  await page.getByLabel('New comment', { exact: true }).fill('**Enig**: $x^2$'); await page.getByRole('button', { name: 'Add comment' }).click();
   await expect(page.locator('.comment .katex')).toBeVisible();
-  await page.getByRole('button', { name: 'Rediger kommentar', exact: true }).click();
-  await page.getByLabel('Rediger kommentar', { exact: true }).fill('Oppdatert kommentar'); await page.getByRole('button', { name: 'Lagre kommentar', exact: true }).click();
+  await page.getByRole('button', { name: 'Edit comment', exact: true }).click();
+  await page.getByLabel('Edit comment', { exact: true }).fill('Oppdatert kommentar'); await page.getByRole('button', { name: 'Save comment', exact: true }).click();
   await expect(page.locator('.comment')).toContainText('Oppdatert kommentar');
   await page.evaluate(() => { Object.defineProperty(navigator, 'clipboard', { value: { writeText: async (text: string) => { Reflect.set(window, '__copied', text); } }, configurable: true }); });
-  await page.locator('.comment').getByRole('button', { name: 'Kopier Markdown' }).click();
+  await page.locator('.comment').getByRole('button', { name: 'Copy Markdown' }).click();
   expect(await page.evaluate(() => Reflect.get(window, '__copied'))).toBe('Oppdatert kommentar');
-  await page.getByRole('link', { name: 'Rediger notat', exact: true }).click(); await expect(page.getByLabel('Notattekst', { exact: true })).toHaveValue(markdown);
-  await page.getByLabel('Tittel', { exact: true }).fill('Fourier – repetert'); await page.getByRole('button', { name: 'Lagre notat', exact: true }).click();
-  await page.getByRole('link', { name: '← Alle notater' }).click();
-  await page.getByLabel('Søk i notater').fill('repetert'); await page.getByLabel('Temaer', { exact: true }).fill('matematikk, fourier'); await page.getByRole('button', { name: 'Søk og filtrer' }).click();
+  await page.getByRole('link', { name: 'Edit note', exact: true }).click(); await expect(page.getByLabel('Note text', { exact: true })).toHaveValue(markdown);
+  await page.getByLabel('Title', { exact: true }).fill('Fourier – repetert'); await expect(page.getByLabel('Topics', { exact: true })).toHaveValue('matematikk, fourier'); await page.getByRole('button', { name: 'Save changes', exact: true }).click();
+  await page.getByRole('link', { name: '← Back to notes' }).click();
+  await page.getByLabel('Search notes').fill('repetert'); await page.getByLabel('Topics', { exact: true }).fill('matematikk, fourier'); await page.getByRole('button', { name: 'Search' }).click();
   await expect(page.getByRole('heading', { name: 'Fourier – repetert' })).toBeVisible();
   await page.reload(); await expect(page.getByRole('heading', { name: 'Fourier – repetert' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
+  const resultsUrl = page.url();
+  await page.getByRole('link', { name: 'Fourier – repetert' }).click();
+  await page.reload();
+  await page.getByRole('link', { name: '← Back to notes' }).click();
+  await expect(page).toHaveURL(resultsUrl);
+  await expect(page.getByLabel('Search notes')).toHaveValue('repetert');
   await page.screenshot({ path: testInfo.outputPath('notes.png') });
 });
 
 test('unsaved navigation can be cancelled and harmful Markdown stays inert', async ({ page }, testInfo) => {
   await fixture(page); await page.goto('/notes/new');
-  await page.getByLabel('Tittel', { exact: true }).fill('Trygg tekst');
-  await page.getByLabel('Notattekst', { exact: true }).fill('<script>window.pwned=true</script>\n\n![image](https://example.invalid/secret.png)\n\n[bad](javascript:alert(1))\n\n$\\href{javascript:alert(1)}{x}$\n\n$$\n\\begin{aligned}a&=b+c\\\\d&=e+f\\end{aligned}\n$$');
-  await editorPreview(page, 'Notattekst', testInfo.project.name === 'mobile');
+  await page.getByLabel('Title', { exact: true }).fill('Trygg tekst');
+  await page.getByLabel('Note text', { exact: true }).fill('<script>window.pwned=true</script>\n\n![image](https://example.invalid/secret.png)\n\n[bad](javascript:alert(1))\n\n$\\href{javascript:alert(1)}{x}$\n\n$$\n\\begin{aligned}a&=b+c\\\\d&=e+f\\end{aligned}\n$$');
+  await editorPreview(page, 'Note text', testInfo.project.name === 'mobile');
   await expect(page.locator('.editor-preview img, .editor-preview script, .editor-preview a[href^="javascript:"]')).toHaveCount(0);
   await expect(page.locator('.editor-preview .katex-display .katex')).toBeVisible();
   expect(await page.evaluate(() => Reflect.get(window, 'pwned'))).toBeUndefined();
@@ -124,16 +146,16 @@ test('unsaved navigation can be cancelled and harmful Markdown stays inert', asy
   await Promise.all([
     page.waitForEvent('dialog').then(async dialog => {
       expect(dialog.type()).toBe('confirm');
-      expect(dialog.message()).toBe('Du har ulagrede endringer. Vil du forkaste dem og forlate siden?');
+      expect(dialog.message()).toBe('Discard unsaved changes and leave this page?');
       await dialog.dismiss();
     }),
     easyWork.click(),
   ]);
-  await expect(page).toHaveURL('/notes/new'); await expect(page.getByLabel('Tittel', { exact: true })).toHaveValue('Trygg tekst');
+  await expect(page).toHaveURL('/notes/new'); await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Trygg tekst');
   await Promise.all([
     page.waitForEvent('dialog').then(async dialog => {
       expect(dialog.type()).toBe('confirm');
-      expect(dialog.message()).toBe('Du har ulagrede endringer. Vil du forkaste dem og forlate siden?');
+      expect(dialog.message()).toBe('Discard unsaved changes and leave this page?');
       await dialog.accept();
     }),
     easyWork.click(),
@@ -146,32 +168,43 @@ test('map selection, search and per-user exercise rounds', async ({ page }, test
   const star = page.getByRole('button', { name: 'Integrasjon', exact: true });
   await expect(page.locator('.constellations line')).toHaveCount(0);
   await star.focus(); await expect(page.locator('.constellations line')).toHaveCount(1);
-  await star.click(); await page.getByRole('link', { name: 'Åpne stjerne →' }).click();
+  await star.press('Enter');
+  const open = page.getByRole('link', { name: /Integrasjon.*Open star/ });
+  await expect(open).toBeInViewport({ ratio: 1 });
+  await page.keyboard.press('Tab');
+  await expect(open).toBeFocused();
+  await open.press('Enter');
+  await page.getByRole('link', { name: 'Practice', exact: true }).press('Enter');
+  await expect(page.getByRole('heading', { name: 'Practice', exact: true })).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Integrasjon', exact: true })).toBeVisible();
-  await expect(page.locator('.answer')).toHaveCount(0); await page.getByRole('button', { name: 'Vis fasit', exact: true }).click(); await expect(page.locator('.answer .katex')).toBeVisible();
-  await page.getByRole('button', { name: 'Gjort – neste' }).click();
-  await expect(page.locator('.exercise-card .eyebrow')).toContainText('Oppgave 2 av 2');
-  await page.getByRole('button', { name: 'Gjort – neste' }).click(); await expect(page.getByText('Alle oppgavene er gjort i denne runden. Godt jobbet!')).toBeVisible();
-  await page.reload(); await expect(page.getByText('2 fullføringer registrert')).toBeVisible(); await expect(page.getByRole('button', { name: 'Gjort – neste' })).toBeDisabled();
-  page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: 'Start ny runde' }).click(); await expect(page.getByRole('button', { name: 'Gjort – neste' })).toBeEnabled();
-  await page.getByRole('link', { name: '← Easy Work' }).click(); await page.getByLabel('Søk i dette kartet').fill('fourier');
-  await expect(page.locator('.search-results')).toContainText('1 treff'); await expect(page.locator('.sky-star.dimmed')).toHaveCount(1);
+  await expect(page.locator('.answer')).toHaveCount(0); await page.getByRole('button', { name: 'Show answer', exact: true }).click(); await expect(page.locator('.answer .katex')).toBeVisible();
+  await page.getByRole('button', { name: 'Complete and continue' }).click();
+  await expect(page.locator('.exercise-card .eyebrow')).toContainText('Exercise 2 of 2');
+  await page.getByRole('button', { name: 'Complete and continue' }).click(); await expect(page.getByText('You’ve completed every exercise in this round.')).toBeVisible();
+  await page.reload(); await expect(page.getByText('2 completions recorded')).toBeVisible(); await expect(page.getByRole('button', { name: 'Complete and continue' })).toBeDisabled();
+  page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: 'Start new round' }).click(); await expect(page.getByRole('button', { name: 'Complete and continue' })).toBeEnabled();
+  await page.getByRole('link', { name: '← Easy Work' }).click(); await page.getByLabel('Search this map').fill('fourier');
+  await expect(page.locator('.search-results')).toContainText('1 match'); await expect(page.locator('.sky-star.dimmed')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('sky.png') });
 });
 
 test('import a star template, preserve exercise IDs and edit the original', async ({ page }) => {
   const state = await fixture(page); await page.goto('/easy-work/new');
-  await page.getByText('Importer innhold laget utenfor appen').click();
-  await page.getByLabel('Importer stjernefil').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{') });
-  await expect(page.getByRole('alert')).toContainText('Ugyldig JSON');
-  await page.getByLabel('Importer stjernefil').setInputFiles('public/templates/star-v1.json');
-  await expect(page.getByLabel('Tittel', { exact: true })).toHaveValue('Integrasjon – små repetisjoner');
-  await page.getByRole('button', { name: 'Lagre stjerne', exact: true }).click();
+  await page.getByText('Import a star').click();
+  await page.getByLabel('Import star file').setInputFiles({ name: 'bad.json', mimeType: 'application/json', buffer: Buffer.from('{') });
+  await expect(page.getByRole('alert')).toContainText('Invalid JSON');
+  await page.getByLabel('Import star file').setInputFiles('public/templates/star-v1.json');
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Integrasjon – små repetisjoner');
+  await page.getByRole('button', { name: 'Save star', exact: true }).click();
   await expect(page).toHaveURL('/easy-work/stars/star-new');
   expect(state.stars.at(-1)?.exercises.map(e => e.id)).toEqual(['potens-01', 'potens-02']);
-  await page.getByRole('link', { name: 'Rediger stjerne', exact: true }).click();
-  await page.getByLabel('Tittel', { exact: true }).fill('Min første stjerne'); await page.getByRole('button', { name: 'Lagre stjerne', exact: true }).click();
+  const edit = page.getByRole('link', { name: 'Edit', exact: true });
+  await expect(edit).toBeHidden();
+  await page.getByText('More', { exact: true }).press('Enter');
+  await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
+  await edit.click();
+  await page.getByLabel('Title', { exact: true }).fill('Min første stjerne'); await page.getByRole('button', { name: 'Save star', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Min første stjerne' })).toBeVisible();
   expect(state.stars.at(-1)?.exercises[0].id).toBe('potens-01');
 });
@@ -179,8 +212,8 @@ test('import a star template, preserve exercise IDs and edit the original', asyn
 test('anonymous readers see content and errors, but no editing controls', async ({ page }) => {
   await fixture(page, false); await page.goto('/easy-work/stars/star-1');
   await expect(page.getByRole('heading', { name: 'Integrasjon', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Rediger stjerne' })).toHaveCount(0); await expect(page.getByRole('button', { name: 'Gjort – neste' })).toBeDisabled();
-  await page.goto('/notes/new'); await expect(page.getByLabel('Tittel', { exact: true })).toHaveCount(0); await expect(page.getByText('for å skrive og lagre.', { exact: false })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Edit' })).toHaveCount(0); await expect(page.getByRole('button', { name: 'Complete and continue' })).toBeDisabled();
+  await page.goto('/notes/new'); await expect(page.getByLabel('Title', { exact: true })).toHaveCount(0); await expect(page.getByText('to write and publish.', { exact: false })).toBeVisible();
   await page.route('**/api/stars/missing/', route => route.fulfill({ status: 404, json: {} }));
-  await page.goto('/easy-work/stars/missing'); await expect(page.getByRole('alert')).toContainText('kan ha blitt slettet');
+  await page.goto('/easy-work/stars/missing'); await expect(page.getByRole('alert')).toContainText('may have been deleted');
 });

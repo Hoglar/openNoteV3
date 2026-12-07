@@ -7,6 +7,8 @@ produktvalg og koordinering. Behold helheten her; utvikling flyttes ikke til en 
 
 - `business/` samler fagarbeid for økonomi, juss/personvern, markedsføring,
   kvalitetssjekk, sikkerhet og drift. Se [oversikten](business/README.md).
+- Ved arbeid med tilbakemeldinger på appens utforming, følg
+  [designmandatet](design/AGENTS.md), også når økten starter i roten.
 - Ved arbeid med et bestemt fagområde, les `business/AGENTS.md` og den aktuelle
   mappens `AGENTS.md`, også når sesjonen startet i prosjektroten. Les bare
   relevante fagmandater; vanlige utviklingsoppgaver krever ikke alle fagområdene.

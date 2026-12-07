@@ -125,6 +125,8 @@ har i tillegg en manuelt startet **Production check**; se driftsveiledningen und
 
 - [Arbeidsavtale for AI-agenter](AGENTS.md)
 - [Fagmapper: økonomi, juss, markedsføring, review, sikkerhet og drift](business/README.md)
+- [Designarbeid med tilbakemeldinger fra bruk av appen](design/AGENTS.md)
+- [Publiser en oppdatering av opennote.no fra driftsmappen](business/operations/README.md)
 - [Spec 001: applikasjonsramme](docs/specs/001-app-shell.md)
 - [Spec 002: Notater](docs/specs/002-notes.md)
 - [Spec 003: innlogging og lokal backend](docs/specs/003-auth.md)

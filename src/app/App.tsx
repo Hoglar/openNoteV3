@@ -15,8 +15,9 @@ export function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
-          <Route path="notes/*" element={<Suspense fallback={<p className="content-page" role="status">Åpner Notater …</p>}><NotesPage /></Suspense>} />
-          <Route path="easy-work/*" element={<Suspense fallback={<p className="content-page" role="status">Åpner Easy Work …</p>}><EasyWorkPage /></Suspense>} />
+          <Route path="notes/*" element={<Suspense fallback={<p className="content-page" role="status">Opening notes…</p>}><NotesPage /></Suspense>} />
+          <Route path="easy-work/*" element={<Suspense fallback={<p className="content-page" role="status">Opening Easy Work…</p>}><EasyWorkPage /></Suspense>} />
+          <Route path="account" element={<LoginPage accountPage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="*" element={
             <PlaceholderPage eyebrow="404 / Ukjent adresse" title="Siden finnes ikke">

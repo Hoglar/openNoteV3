@@ -11,6 +11,9 @@ funksjonene bygges gradvis.
 
 ## Utseende og oppførsel
 
+Den lokale språkprøven bruker engelske navn i sidemenyen, inkludert «Notes».
+Easy Work bruker også engelsk i kartet, stjerneeditoren og øvingen.
+
 - Fast, vertikal venstremeny og ett stort arbeidsområde til høyre.
 - Mørk, EVE-inspirert stil: mørke flater, tynne panelkanter og diskrete lysende
   aksenter. Ingen flyttbare eller skalerbare vinduer.
@@ -24,8 +27,8 @@ funksjonene bygges gradvis.
 - Kontrollene har tilgjengelige navn. Ved musepeker eller tastaturfokus vises
   navnet i en liten etikett til høyre for ikonet, over arbeidsområdet. Etiketten
   forsvinner når peker/fokus flyttes bort. Menyen utvides ikke og innholdet flyttes ikke.
-- **Logg inn** ligger nederst når brukeren er utlogget. **Logg ut** vises på samme
-  plass når brukeren er innlogget, med **Min konto** rett over.
+- **Sign in** ligger nederst når brukeren er utlogget. **Sign out** vises på samme
+  plass når brukeren er innlogget, med **My account** rett over.
 - Appbytte oppdaterer URL og arbeidsområde uten full sideinnlasting. Menyen blir
   stående. Lange sider ruller i arbeidsområdet uten å flytte menyen.
 - Logoen øverst i menyen gir en vei tilbake til startsiden.
@@ -41,9 +44,10 @@ og PostgreSQL brukes nå for kontoer og økter, beskrevet i [Spec 003](003-auth.
 | `/notes` | Notatoversikt, søk og temafiltrering etter Spec 002. |
 | `/easy-work` | Stjernekart og offentlig stjernebibliotek etter Spec 004. |
 | `/login` | Google/GitHub-innlogging, navnevalg og feiltilstander etter Spec 003. |
+| `/account` | My account, tilgjengelig fra menyen når brukeren er innlogget. |
 | Ukjent URL | «Siden finnes ikke» i arbeidsområdet med lenke til startsiden. |
 
-- Serverøkten avgjør om menyen viser Logg inn eller Logg ut.
+- Serverøkten avgjør om menyen viser Sign in eller Sign out.
 - Vellykket utlogging avslutter serverøkten og sender brukeren til `/`.
   Ved feil beholdes menytilstanden og brukeren får en feilmelding.
 - Gyldig innlogging bevares ved full sideinnlasting. Alle sider kan fortsatt

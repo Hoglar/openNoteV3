@@ -1,4 +1,5 @@
 import { useEffect, useState } from 'react';
+import { contentText, useContentText } from './contentLanguage';
 import { useSession } from '../features/auth/Session';
 
 export type Author = { id: string; displayName: string };
@@ -20,51 +21,53 @@ function describe(value: unknown): string {
   return '';
 }
 
-export async function api<T>(path: string, options: RequestInit = {}): Promise<T> {
+export async function api<T>(path: string, options: RequestInit = {}, copy = contentText.nb): Promise<T> {
   let response: Response;
   try { response = await fetch(path, { credentials: 'same-origin', cache: 'no-store', ...options }); }
   catch (cause) {
     if (cause instanceof DOMException && cause.name === 'AbortError') throw cause;
-    throw new Error('Kunne ikke kontakte serveren. Prøv igjen.');
+    throw new Error(copy.network);
   }
   if (!response.ok) {
-    if (response.status === 404) throw new Error('Innholdet finnes ikke. Det kan ha blitt slettet.');
-    if (response.status === 403) throw new Error('Du har ikke tilgang til denne handlingen. Kontroller innloggingen og prøv igjen.');
+    if (response.status === 404) throw new Error(copy.missing);
+    if (response.status === 403) throw new Error(copy.forbidden);
     const detail = await response.json().catch(() => null);
-    throw new Error(response.status === 400 ? describe(detail) || 'Kontroller feltene.' : 'Serveren kunne ikke fullføre. Prøv igjen.');
+    throw new Error(response.status === 400 ? describe(detail) || copy.invalid : copy.server);
   }
   return response.status === 204 ? undefined as T : response.json();
 }
 
 export function useResource<T>(path: string | null) {
+  const copy = useContentText();
   const [state, setState] = useState<{ path: string | null; data: T | null; error: string | null; loading: boolean }>({ path, data: null, error: null, loading: true });
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
     setState({ path, data: null, error: null, loading: !!path });
-    if (path) void api<T>(path, { signal: controller.signal }).then(data => {
+    if (path) void api<T>(path, { signal: controller.signal }, copy).then(data => {
       if (!controller.signal.aborted) setState({ path, data, error: null, loading: false });
     }).catch(cause => {
       if (!controller.signal.aborted) setState({ path, data: null, error: cause.message, loading: false });
     });
     return () => controller.abort();
-  }, [path, revision]);
+  }, [path, revision, copy]);
   return { ...(state.path === path ? state : { data: null, error: null, loading: !!path }), reload: () => setRevision(n => n + 1) };
 }
 
 export function useMutation() {
+  const copy = useContentText();
   const { csrfToken } = useSession();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
   async function send<T>(path: string, method: string, body?: unknown): Promise<T> {
-    return api<T>(path, { method, headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken }, body: body === undefined ? undefined : JSON.stringify(body) });
+    return api<T>(path, { method, headers: { 'Content-Type': 'application/json', 'X-CSRFToken': csrfToken }, body: body === undefined ? undefined : JSON.stringify(body) }, copy);
   }
   async function run(task: () => Promise<void>) {
     setBusy(true); setError(null);
-    try { await task(); } catch (cause) { setError(cause instanceof Error ? cause.message : 'Handlingen mislyktes. Prøv igjen.'); }
+    try { await task(); } catch (cause) { setError(cause instanceof Error ? cause.message : copy.failed); }
     finally { setBusy(false); }
   }
   return { busy, error, run, send };
 }
 
-export function dateLabel(value: string) { return new Date(value).toLocaleString('nb-NO', { dateStyle: 'medium', timeStyle: 'short' }); }
+export function dateLabel(value: string, locale = 'nb-NO') { return new Date(value).toLocaleString(locale, { dateStyle: 'medium', timeStyle: 'short' }); }

@@ -1,7 +1,13 @@
 # Driftsarbeid
 
-Mandat: [AGENTS.md](AGENTS.md). Her samler vi vurderinger og erfaringer fra
-drift. Den operative veiledningen ligger fortsatt i `docs/deployment.md`.
+Dette er prosjektets DevOps-mappe. Start en økt her med hele openNote som
+arbeidsområde, eller be om driftshjelp fra prosjektroten.
+
+> Publiser designendringene mine på opennote.no.
+
+Med den beskjeden følger økten [driftsmandatet](AGENTS.md) fra lokale endringer
+til kontroll på nettstedet. Hvis du bare vil se hva som er klart, kan du heller
+be om «Vis hva som vil bli publisert».
 
 ## Grunnlag
 
@@ -17,10 +23,5 @@ drift. Den operative veiledningen ligger fortsatt i `docs/deployment.md`.
 - Planlegge ekstern backup, oppbevaring og kontroll av gjenoppretting.
 - Etablere overvåking/vedlikehold og kontrollere leverandørbrannmuren.
 
-Første versjon kjører hos One.com med Google aktivert for testnettverket.
-Versjon `a5bad60` med permanente brukernavn er rullet ut 2026-11-30 etter grønn
-CI og Production check. Backup, migrasjon og gjenoppretting er kontrollert.
-Brukeren har bekreftet ekte Google-innlogging etter CSRF-rettingen. HTTPS og lokal
-backup/gjenoppretting er kontrollert; se driftsveiledningen. Hjemmeserver som
-eksternt backupmål er fortsatt planlagt, ikke konfigurert eller testet.
+Gjeldende versjon og verifisert driftsstatus står i [driftsveiledningen](../../docs/deployment.md).
 [Økonomivurderingen](../finance/onecom-cloud-server-s.md) er grunnlaget før kjøpet.

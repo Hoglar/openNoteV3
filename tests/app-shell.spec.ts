@@ -23,10 +23,10 @@ test('start page, client navigation and browser history', async ({ page }) => {
 
   // A full reload destroys this marker. It must survive client navigation.
   await page.evaluate(() => Reflect.set(window, '__navigationMarker', 'same-document'));
-  await page.getByRole('link', { name: 'Notater', exact: true }).click();
+  await page.getByRole('link', { name: 'Notes', exact: true }).click();
   await expect(page).toHaveURL('/notes');
-  await expect(page.getByRole('heading', { name: 'Notater', exact: true })).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Notater', exact: true })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Notes', exact: true })).toHaveAttribute('aria-current', 'page');
   await page.getByRole('link', { name: 'Easy Work', exact: true }).click();
   await expect(page).toHaveURL('/easy-work');
   await expect(page.getByRole('heading', { name: 'Easy Work', exact: true })).toBeVisible();
@@ -35,21 +35,21 @@ test('start page, client navigation and browser history', async ({ page }) => {
   await page.goForward();
   await expect(page).toHaveURL('/easy-work');
   expect(await page.evaluate(() => Reflect.get(window, '__navigationMarker'))).toBe('same-document');
-  await page.getByRole('link', { name: 'openNote – startside' }).click();
+  await page.getByRole('link', { name: 'openNote – home' }).click();
   await expect(main).toHaveText('ACTION');
 });
 
 test('public deep links, reload and unknown URL', async ({ page }) => {
-  for (const [path, title] of [['/notes', 'Notater'], ['/easy-work', 'Easy Work'], ['/login', 'Logg inn']]) {
+  for (const [path, title] of [['/notes', 'Notes'], ['/easy-work', 'Easy Work'], ['/login', 'Sign in']]) {
     await page.goto(path);
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     await page.reload();
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
-    await expect(page.getByRole('complementary').getByRole('link', { name: 'Logg inn', exact: true })).toBeVisible();
+    await expect(page.getByRole('complementary').getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
   }
   await page.goto('/does-not-exist');
   await expect(page.getByRole('heading', { name: 'Siden finnes ikke' })).toBeVisible();
-  await expect(page.getByRole('navigation', { name: 'Apper' })).toBeVisible();
+  await expect(page.getByRole('navigation', { name: 'Apps' })).toBeVisible();
   await page.getByRole('link', { name: 'Til startsiden' }).click();
   await expect(page).toHaveURL('/');
 });
@@ -68,32 +68,32 @@ test('server session survives reload; failed logout preserves state', async ({ p
     else { signedIn = false; await route.fulfill({ json: { user: null, csrfToken: 'new-csrf' } }); }
   });
   await page.goto('/');
-  await expect(page.getByRole('button', { name: 'Logg ut' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
   await page.getByRole('link', { name: 'Easy Work', exact: true }).click();
-  await expect(page.getByRole('button', { name: 'Logg ut' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
   await page.reload();
-  await expect(page.getByRole('button', { name: 'Logg ut' })).toBeVisible();
-  await page.getByRole('button', { name: 'Logg ut' }).click();
-  await expect(page.getByRole('alert')).toContainText('Prøv igjen');
-  await expect(page.getByRole('button', { name: 'Logg ut' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page.getByRole('alert')).toContainText('Try again');
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
   failLogout = false;
-  await page.getByRole('button', { name: 'Logg ut' }).click();
+  await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL('/');
-  await expect(page.getByRole('link', { name: 'Logg inn', exact: true })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
 });
 
 test('unconfigured providers and network retry are clear', async ({ page }) => {
   await page.goto('/login');
-  await expect(page.getByRole('button', { name: 'Fortsett med Google' })).toBeDisabled();
-  await expect(page.getByRole('button', { name: 'Fortsett med GitHub' })).toBeDisabled();
-  await expect(page.getByText('Google-innlogging er ikke satt opp ennå.')).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeDisabled();
+  await expect(page.getByRole('button', { name: 'Continue with GitHub' })).toBeDisabled();
+  await expect(page.getByText('Google sign-in is not configured yet.')).toBeVisible();
   await expect(page.locator('input[type="password"]')).toHaveCount(0);
   await page.route('**/api/auth/session/', route => route.fulfill({ status: 503, json: {} }));
   await page.reload();
-  await expect(page.getByRole('alert')).toContainText('Kunne ikke hente');
+  await expect(page.getByRole('alert')).toContainText('Could not check');
   await page.route('**/api/auth/session/', route => route.fulfill({ json: anonymousSession }));
-  await page.getByRole('button', { name: 'Prøv igjen' }).click();
-  await expect(page.getByRole('button', { name: 'Fortsett med Google' })).toBeDisabled();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('button', { name: 'Continue with Google' })).toBeDisabled();
 });
 
 test('new user chooses a permanent username with validation feedback', async ({ page }) => {
@@ -111,30 +111,35 @@ test('new user chooses a permanent username with validation feedback', async ({ 
     }
   });
   await page.goto('/login');
-  await expect(page.getByRole('heading', { name: 'Velg brukernavn' })).toBeVisible();
-  await expect(page.getByText('Brukernavnet er permanent og kan ikke endres etter at du har lagret det.')).toBeVisible();
-  await page.getByLabel('Brukernavn', { exact: true }).fill('Månestjerne');
-  await page.getByRole('button', { name: 'Velg permanent brukernavn' }).click();
-  await expect(page.getByRole('alert')).toContainText('2–40 tegn');
+  await expect(page.getByRole('heading', { name: 'Choose a username' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Delete account…' })).toHaveCount(0);
+  await expect(page.getByText('Your username is permanent once you save it.')).toBeVisible();
+  await page.getByLabel('Username', { exact: true }).fill('Månestjerne');
+  await page.getByRole('button', { name: 'Save permanent username' }).click();
+  await expect(page.getByRole('alert')).toContainText('2–40 characters');
   failure = 'taken';
-  await page.getByRole('button', { name: 'Velg permanent brukernavn' }).click();
-  await expect(page.getByRole('alert')).toContainText('Brukernavnet er opptatt');
-  await expect(page.getByLabel('Brukernavn', { exact: true })).toHaveValue('Månestjerne');
+  await page.getByRole('button', { name: 'Save permanent username' }).click();
+  await expect(page.getByRole('alert')).toContainText('That username is taken');
+  await expect(page.getByLabel('Username', { exact: true })).toHaveValue('Månestjerne');
   failure = null;
-  await page.getByRole('button', { name: 'Velg permanent brukernavn' }).click();
+  await page.getByRole('button', { name: 'Save permanent username' }).click();
   await expect(page).toHaveURL('/');
-  await expect(page.getByRole('button', { name: 'Logg ut' })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 });
 
-test('existing username is shown without an edit form', async ({ page }) => {
+test('returning user lands on ACTION and opens account settings from the menu', async ({ page }) => {
   await page.route('**/api/auth/session/', route => route.fulfill({ json: {
     ...anonymousSession, user: { id: 'test-id', displayName: 'Månestjerne', needsDisplayName: false },
   } }));
   await page.goto('/login');
-  await expect(page.getByRole('heading', { name: 'Innlogget som Månestjerne' })).toBeVisible();
-  await expect(page.getByText('Brukernavnet ditt er permanent og vises på innholdet du deler.')).toBeVisible();
+  await expect(page).toHaveURL('/');
+  await expect(page.getByRole('main')).toHaveText('ACTION');
+  await page.getByRole('link', { name: 'My account' }).press('Enter');
+  await expect(page).toHaveURL('/account');
+  await expect(page.getByRole('heading', { name: 'Signed in as Månestjerne' })).toBeVisible();
+  await expect(page.getByText('Your username is permanent and appears on the content you share.')).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveCount(0);
-  await expect(page.getByRole('button', { name: 'Velg permanent brukernavn' })).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Save permanent username' })).toHaveCount(0);
 });
 
 test('provider login posts CSRF and a fixed callback', async ({ page }) => {
@@ -148,8 +153,8 @@ test('provider login posts CSRF and a fixed callback', async ({ page }) => {
     await route.fulfill({ status: 302, headers: { location: '/login?error=provider' } });
   });
   await page.goto('/login');
-  await page.getByRole('button', { name: 'Fortsett med Google' }).click();
-  await expect(page.getByRole('alert')).toContainText('avbrutt eller mislyktes');
+  await page.getByRole('button', { name: 'Continue with Google' }).click();
+  await expect(page.getByRole('alert')).toContainText('cancelled or failed');
 });
 
 test('responsive panels, centered ACTION, and keyboard navigation', async ({ page }, testInfo) => {
@@ -167,7 +172,7 @@ test('responsive panels, centered ACTION, and keyboard navigation', async ({ pag
   await page.screenshot({ path: testInfo.outputPath('startside.png') });
 
   if (!mobile) {
-    for (const name of ['openNote – startside', 'Notater', 'Easy Work', 'Logg inn']) {
+    for (const name of ['openNote – home', 'Notes', 'Easy Work', 'Sign in']) {
       const item = page.getByRole('link', { name, exact: true });
       await expect(item.locator('.nav-tooltip')).toBeHidden();
       await item.hover();
@@ -179,11 +184,11 @@ test('responsive panels, centered ACTION, and keyboard navigation', async ({ pag
   }
 
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'Hopp til innhold' })).toBeFocused();
+  await expect(page.getByRole('link', { name: 'Skip to content' })).toBeFocused();
   await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: 'openNote – startside' })).toBeFocused();
+  await expect(page.getByRole('link', { name: 'openNote – home' })).toBeFocused();
   await page.keyboard.press('Tab');
-  const notes = page.getByRole('link', { name: 'Notater', exact: true });
+  const notes = page.getByRole('link', { name: 'Notes', exact: true });
   await expect(notes).toBeFocused();
   expect(await notes.evaluate(el => getComputedStyle(el).outlineStyle)).toBe('solid');
   await expect(notes.locator('.nav-tooltip')).toBeVisible();
@@ -204,7 +209,7 @@ test('responsive panels, centered ACTION, and keyboard navigation', async ({ pag
   });
   expect(await page.getByRole('main').evaluate(el => el.scrollTop)).toBe(500);
   expect(await sidebar.boundingBox()).toEqual(before);
-  await expect(page.getByRole('link', { name: 'Logg inn', exact: true })).toBeInViewport();
+  await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeInViewport();
 });
 
 test('account deletion explains shared effects and requires confirmation', async ({ page }) => {
@@ -219,14 +224,14 @@ test('account deletion explains shared effects and requires confirmation', async
     await route.fulfill({ json: { user: null, csrfToken: 'next-token' } });
   });
   await page.goto('/');
-  await page.getByRole('link', { name: 'Min konto' }).click();
-  await page.getByRole('button', { name: 'Slett konto …' }).click();
-  await expect(page.getByText(/Kommentarer fra andre på dine notater/)).toBeVisible();
-  await page.getByRole('button', { name: 'Avbryt' }).click();
+  await page.getByRole('link', { name: 'My account' }).click();
+  await page.getByRole('button', { name: 'Delete account…' }).click();
+  await expect(page.getByText(/other people’s comments on your notes/)).toBeVisible();
+  await page.getByRole('button', { name: 'Cancel' }).click();
   expect(requests).toBe(0);
-  await page.getByRole('button', { name: 'Slett konto …' }).click();
-  await page.getByRole('button', { name: 'Slett kontoen permanent' }).click();
-  await expect(page.getByText('openNote-kontoen din er slettet.')).toBeVisible();
-  await expect(page.getByRole('link', { name: 'Logg inn' })).toBeVisible();
+  await page.getByRole('button', { name: 'Delete account…' }).click();
+  await page.getByRole('button', { name: 'Delete account permanently' }).click();
+  await expect(page.getByText('Your openNote account has been deleted.')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
   expect(requests).toBe(1);
 });

@@ -22,10 +22,14 @@ grunnlaget i Spec 002 og 004. Ingen hosting eller betalte tjenester opprettes.
 
 ## Oppførsel
 
+Innlogging, navnevalg og den delte kontovisningen bruker engelsk i den lokale språkprøven.
+
 - Alle kan fortsatt besøke sidene uten innlogging. `/login` tilbyr Google og
   GitHub. En ukonfigurert leverandør vises deaktivert med forklaring.
 - OAuth startes med CSRF-beskyttet POST, med `state` og PKCE via allauth.
-  Returen går alltid til `/login`; ingen vilkårlig videresendingsadresse støttes.
+  Returen går alltid til `/login`. Med valgt brukernavn sendes brukeren videre til
+  startsiden (`/`) med ACTION. Ved første innlogging vises navnevalget, og
+  vellykket lagring åpner samme startside.
 - Første godkjente leverandørinnlogging oppretter en lokal konto. Brukeren velger
   deretter et offentlig, permanent brukernavn på 2–40 tegn. Navnet trimmes;
   kontrolltegn tillates ikke. Brukernavnet må være unikt uten hensyn til store/små
@@ -47,7 +51,7 @@ grunnlaget i Spec 002 og 004. Ingen hosting eller betalte tjenester opprettes.
 - Nettverksfeil gir en forståelig melding og mulighet til å prøve igjen.
   Avbrutt/feilet leverandørinnlogging gir ingen lokal innlogging.
 - Ingen ekte innlogging simuleres i appen. Tester kan bruke isolerte testkontoer.
-- Fra **Min konto** kan brukeren slette sin egen openNote-konto, også før
+- Fra **My account** (`/account`) kan brukeren slette sin egen openNote-konto, også før
   navnevalg. Før bekreftelsen vises konsekvensene og en mulighet til å avbryte.
   Sletting omfatter leverandørkoblingen, egne notater, kommentarer, kart,
   originale stjerner og øving. Kommentarer på slettede notater og andres lån
@@ -89,6 +93,8 @@ grunnlaget i Spec 002 og 004. Ingen hosting eller betalte tjenester opprettes.
    Frontend forklarer at navnet låses og viser feil for opptatt navn og nettverksfeil.
 8. Innloggingssiden og menyen kontrolleres på mobil og desktop, inkludert
    manglende konfigurasjon, navnevalg, bevart økt og feil ved utlogging.
+9. Første og gjentatt innlogging ender på ACTION etter fullført navnevalg.
+   «Delete account…» vises bare når brukeren åpner «My account».
 
 ## Før offentlig drift
 

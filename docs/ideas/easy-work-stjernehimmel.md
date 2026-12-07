@@ -4,6 +4,13 @@ Status: Kart, permanent plassering, lån, innholdsmal, notatkoblinger og enkel
 registrering av øving er konkretisert og implementert i
 [Spec 004](../specs/004-easy-work.md). Dette notatet beholder ideene som gjenstår.
 
+## Designinnspill — kartets plass og farger
+
+Den større kartflaten beholdes, også når kartet har få stjerner. Oppsettet følger [Spec 004](../specs/004-easy-work.md).
+
+EVE er fortsatt visuell referanse. Den tidligere blå paletten brukes inntil
+videre. Videre fargearbeid tas opp senere.
+
 ## Idé — aktivitet, repetisjon og lysstyrke
 
 Kartet kan også vise hvor mye og hvor ofte brukeren har jobbet med et tema,

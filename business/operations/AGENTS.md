@@ -15,3 +15,16 @@ oppdatering, overvåking og gjenoppretting av tjenesten.
   vurderinger og erfaringer, med lenker til oppskriften fremfor kopierte kommandoer.
 - Utfør bare driftsinngrep som inngår i brukerens bestilling. Håndter hemmeligheter
   gjennom miljøets oppsett, og dokumenter aldri verdiene i fagnotater.
+
+## Når brukeren ber om å publisere
+
+1. Finn endringene som hører til bestillingen med Git. Kontroller berørte
+   spesifikasjoner og kjør relevante tester fra prosjektroten. La annet pågående arbeid ligge.
+2. Commit og push de avtalte endringene. Start Production check. Følg både CI
+   og Production check for den samme commit-ID-en. Ved feil, rett årsaken og
+   kontroller den nye versjonen før utrulling.
+3. Følg [driftsveiledningen](../../docs/deployment.md) for å hente de testede
+   bildene, verifisere sjekksummene og rulle ut med backup. Bevar serverens
+   miljøfil, innloggingsbegrensning og datavolum ved en vanlig appoppdatering.
+4. Kontroller aktiv commit på serveren, HTTPS, helse og den endrede brukerflyten
+   på nettstedet. Rapporter versjon, lenker til kjøringene og eventuelle åpne punkter.

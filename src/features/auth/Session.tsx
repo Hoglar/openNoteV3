@@ -14,18 +14,24 @@ type Session = SessionData & {
 };
 const SessionContext = createContext<Session | null>(null);
 
+const accountErrors: Record<string, string> = {
+  'Brukernavnet er opptatt. Velg et annet.': 'That username is taken. Choose another.',
+  'Brukernavnet er permanent og kan ikke endres.': 'Your username is permanent.',
+  'Åpne Min konto på nytt og bekreft slettingen.': 'Reopen My account and confirm deletion.',
+};
+
 async function readResponse(response: Response) {
   if (!response.ok) {
-    if (response.status === 403) throw new Error('Økten er utløpt eller forespørselen ble avvist. Last siden på nytt og prøv igjen.');
+    if (response.status === 403) throw new Error('Your session expired or the request was rejected. Reload and try again.');
     if (response.status === 409) {
       const detail = await response.json().catch(() => null);
-      throw new Error(typeof detail?.error === 'string' ? detail.error : 'Brukernavnet kunne ikke lagres. Last siden på nytt.');
+      throw new Error(typeof detail?.error === 'string' ? (accountErrors[detail.error] ?? detail.error) : 'Could not save your username. Reload and try again.');
     }
     if (response.status === 400) {
       const detail = await response.json().catch(() => null);
-      throw new Error(typeof detail?.error === 'string' ? detail.error : 'Bruk 2–40 tegn i brukernavnet, uten kontrolltegn.');
+      throw new Error(typeof detail?.error === 'string' ? (accountErrors[detail.error] ?? detail.error) : 'Use 2–40 characters without control characters.');
     }
-    throw new Error('Tjenesten svarer ikke som forventet. Prøv igjen.');
+    throw new Error('The service could not complete the request. Try again.');
   }
   return response.json();
 }
@@ -43,7 +49,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
       const result: SessionData = await readResponse(response);
       if (!signal?.aborted) setData(result);
     } catch {
-      if (!signal?.aborted) setError('Kunne ikke hente innloggingen. Kontroller forbindelsen og prøv igjen.');
+      if (!signal?.aborted) setError('Could not check your sign-in. Check your connection and try again.');
     } finally {
       if (!signal?.aborted) setLoading(false);
     }
@@ -64,7 +70,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
         body: body ? JSON.stringify(body) : '{}',
       });
     } catch {
-      throw new Error('Kunne ikke kontakte serveren. Prøv igjen.');
+      throw new Error('Could not reach the server. Try again.');
     }
     return readResponse(response);
   }

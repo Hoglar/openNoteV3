@@ -19,30 +19,41 @@ hver oppgave/fasit 10 000 og alle oppgaver samlet 150 kB.
 
 ## Kart og lån
 
+- Kartet fyller bredden ved siden av menyen og mesteparten av høyden i første
+  skjermbilde, også når kartet er tomt. Kartnavn, søk og «New star» ligger
+  langs overkanten. En lenke ved underkanten leder til biblioteket nedenfor.
+- Himmelen er mørkeblå med cyan stjerneglød. Den aktive stjernen lyser
+  sterkere og forbindelsene vises i cyan. Kart og bibliotek deler én
+  sammenhengende bakgrunn når man ruller. Kart, stjerneside og editor bruker
+  engelske ledetekster.
+- Under kartet står søk i stjernebiblioteket og brukernavnsøk på samme høyde i
+  to like brede kolonner. På mobil følger brukernavnsøket etter biblioteket.
 - Hver bruker har ett kart, som starter tomt. Andres kart kan søkes opp og leses.
 - Nye stjerner får halvtilfeldige koordinater med forsøk på avstand til naboer.
   Koordinatene lagres i databasen og endres ikke ved omlasting eller nye stjerner.
 - Stjerner vises som lysende punkter. Peker eller tastaturfokus viser tittel og
-  forbindelser. Trykk/klikk velger stjernen og viser en lenke til innholdet.
+  forbindelser. Valg viser tittel og «Open star» ved punktet, innenfor synlig
+  område også på mobil. Fra valgt stjerne går Tab direkte til lenken.
   Tekstsøk viser treff i kartet og som tilgjengelige lenker i en liste.
 - Kartet kan rulles på små skjermer. Første versjon har inntil 200 aktive stjerner
   per kart; stor graf-layout og manuell flytting kommer eventuelt senere.
 - En offentlig stjerne kan legges i eget kart som en referanse, ikke en kopi.
   Eiers lagrede oppdateringer vises ved neste henting; ingen sanntidssynkronisering.
 - Brukeren kan koble to forskjellige stjerner i eget kart og fjerne forbindelser.
-- «Fjern fra mitt kart» fjerner bare egen forekomst og dens forbindelser.
+- «Remove from my map» fjerner bare egen forekomst og dens forbindelser.
   Plassering og egen øving beholdes ved gjeninnlegging; forbindelser må lages på nytt.
-- «Slett originalstjernen» krever bekreftelse og fjerner originalen fra alle kart,
+- «Delete original star» krever bekreftelse og fjerner originalen fra alle kart,
   med forbindelser og øvingsdata. Selvstendige naboer og notater beholdes;
   notatenes kobling til den slettede stjernen fjernes. Dette følger ADR 002.
 
 ## Øving
 
-Teori vises først, deretter én oppgave av gangen med forrige/neste, skjult fasit
-og «Gjort – neste». Registrering krever at stjernen finnes i eget kart.
+Når stjernen har oppgaver, leder «Practice» ved tittelen direkte til øvingen.
+«More» samler eksport og eierens redigeringslenke. Teori vises først, deretter én oppgave av gangen med forrige/neste, skjult fasit
+og «Complete and continue». Registrering krever at stjernen finnes i eget kart.
 Egen øving lagres på serveren og deles ikke som offentlig progresjon.
 Vi viser antall registrerte fullføringer og siste øving, uten å hevde mestring.
-Samme oppgave telles én gang per runde. «Start ny runde» nullstiller markeringene,
+Samme oppgave telles én gang per runde. «Start new round» nullstiller markeringene,
 men beholder antall og tidspunkt. Endret oppgave/fasit må gjøres på nytt;
 stabile ID-er gjør at uendrede oppgaver beholder markeringen. Registrering fra
 en foreldet stjerneversjon avvises med beskjed om å laste siden på nytt.
@@ -53,6 +64,7 @@ en foreldet stjerneversjon avvises med beskjed om å laste siden på nytt.
 2. Import/eksport følger malen, avviser feil og bevarer oppgave-ID-er ved redigering.
 3. Plassering overlever omlasting og gjeninnlegging. Lån viser originalens oppdateringer.
 4. Kart, søk, valg og forbindelser fungerer med mus, tastatur og mobil.
+   En valgt stjerne kan åpnes ved punktet, og «Practice» flytter fokus til øvingen.
 5. Backend avviser endring av andres innhold, kart og øving, også ved direkte API-kall.
 6. Original-sletting og kart-fjerning har forskjellig, testet effekt etter ADR 002.
 7. Én oppgave vises om gangen; fullføring, ny runde og siste øving lagres per bruker.
