@@ -9,6 +9,9 @@ Med den beskjeden følger økten [driftsmandatet](AGENTS.md) fra lokale endringe
 til kontroll på nettstedet. Hvis du bare vil se hva som er klart, kan du heller
 be om «Vis hva som vil bli publisert».
 
+Du kan også publisere siste push til `main` selv, med én terminalkommando.
+Se [publisering fra driftsmappen](../../docs/deployment.md#publiser-siste-push-til-main).
+
 ## Grunnlag
 
 - [Driftsveiledning](../../docs/deployment.md): oppsett, oppdatering og backup.
@@ -16,12 +19,22 @@ be om «Vis hva som vil bli publisert».
 - [ADR 003](../../docs/adr/003-backend-database-og-drift.md): driftsretning og budsjett.
 - [Hostingvurdering](../../docs/hosting.md): leverandørkandidater som må verifiseres ved valg.
 
-## Neste mulige oppgaver
+## Driftsvurdering 7. desember 2026
 
-- Beholde grønn CI og Production check for hver versjon som skal rulles ut;
-  brukeren har bekreftet begge grønne før første utrulling.
-- Planlegge ekstern backup, oppbevaring og kontroll av gjenoppretting.
-- Etablere overvåking/vedlikehold og kontrollere leverandørbrannmuren.
+Publisering fra `main` etter grønn CI og Production check passer for én utvikler
+i testfasen. Vurderingen bygger på lokale skript og dokumentert drift.
+
+1. Legg de to nye publiseringsskriptene i Git. Forhåndsvisningen er prøvd mot
+   VPS-en. Følg første fulle utrulling mens det passer med et kort avbrudd.
+   Ved feil etter stopp eller migrasjon kan tjenesten trenge manuell gjenoppretting.
+2. Før andre lagrer innhold de vil beholde, prøv hele veien fra daglig kryptert
+   backup på hjemmeserveren til et lesbart testnotat i en separat installasjon.
+   Kontroller også at produksjonsinnstillinger og nødvendige nøkler kan gjenopprettes
+   eller erstattes ved tap av VPS-en.
+3. Prioriter varsel ved utilgjengelig tjeneste, uteblitt backup og lite ledig disk.
+   Gamle versjonspakker, bilder og lokale dumper tar plass for hver utrulling.
+   Avtal hva som beholdes for tilbakeføring. Følg driftsveiledningens rutine
+   for sikkerhetsoppdateringer og kontroller leverandørbrannmuren før åpning.
 
 Gjeldende versjon og verifisert driftsstatus står i [driftsveiledningen](../../docs/deployment.md).
 [Økonomivurderingen](../finance/onecom-cloud-server-s.md) er grunnlaget før kjøpet.

@@ -41,7 +41,9 @@ med sitt eksisterende oppsett.
   Dette avgrenser nye innlogginger, ikke Google-identitet eller eksisterende økter.
   Offentlig lesing av innhold er fortsatt tilgjengelig.
 - Frontend og backend pakkes utenfor VPS-en med samme versjonstag. Utrulling
-  er manuell etter grønn CI. Ingen automatisk publisering eller betalt tjeneste.
+  startes av brukeren fra utviklingsmaskinen. Publiseringsskriptet bruker siste
+  pushede commit på `main` etter grønn CI og Production check for samme commit.
+  Brukeren kan forhåndsvise versjon og endringer. GitHub får ingen servertilgang.
 - Oppdateringsrutinen stopper skriving, tar databasebackup, kjører migrasjoner,
   starter valgt versjon og kontrollerer helse. Tilbakeføring av kode krever
   kompatibel databasestruktur; databasen rulles ikke automatisk tilbake.
@@ -67,6 +69,10 @@ med sitt eksisterende oppsett.
    backup og vedlikehold, med tydelig skille mellom ferdige verktøy og utestet drift.
 7. Andre nettverk avvises fra innloggingsrutene også med forfalskede IP-headere,
    mens offentlig lesing fungerer. Tillatt nettverk kan starte Google-innlogging.
+8. Publisering avviser feil kontrollstatus, feil commit og avvik i kildekopi eller
+   sjekksummer før serveroppdatering. Lokale arbeidsfiler inngår ikke. Etter
+   oppstart kontrolleres aktiv versjon, gjenoppretting av backup, offentlig
+   helse og innloggingsstart. Samme aktive versjon kan kontrolleres på nytt.
 
 ## Avgrensning
 
@@ -81,6 +87,9 @@ kontosletting og personvernavklaringene i ADR 001/003. Ingen garanti om kapasite
 eller tilgjengelighet gis før måling på serveren.
 
 ## Verifikasjon
+
+- Publiseringsskriptet er prøvd lokalt med en tidligere versjonspakke og simulerte
+  GitHub- og serverkall. Første gjennomkjøring med skriptet mot VPS-en gjenstår.
 
 - TypeScript/produksjonsbygg og alle 25 backend-tester består, inkludert
   eksplisitt proxy-tillit, sikre cookies, HTTPS-redirect og CSRF.

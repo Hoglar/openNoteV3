@@ -116,7 +116,7 @@ i ett døgn. Den inneholder de testede linux/amd64-appbildene, `source.tar.gz`,
 `COMMIT` og `SHA256SUMS`. Last ned fra riktig kjøring, kontroller at kjøringens
 commit og `COMMIT` stemmer, og kjør `sha256sum -c SHA256SUMS` før overføring og
 på serveren etterpå. Ingen produksjonsnøkler følger med. Dette er et alternativ
-til lokal Docker-bygging; serverutrulling er fortsatt manuell etter begge grønne kontroller.
+til lokal Docker-bygging; utrullingen startes fra utviklingsmaskinen etter begge grønne kontroller.
 
 ## Konfigurasjon og bygg
 
@@ -218,6 +218,41 @@ HTTPS eller valgt preload. Derfor stilnes Django-varslene `security.W005`/`W021`
 Øvrige produksjonskontroller kjøres med varsel som feil.
 
 ## Oppdatering og tilbakeføring
+
+### Publiser siste push til main
+
+Kjør fra `business/operations` på utviklingsmaskinen. Første kommando viser
+aktiv versjon, versjonen på GitHub og commitene mellom dem. Andre kommando
+starter publiseringen og kan gi et kort avbrudd.
+
+```sh
+python3 ../../scripts/publish.py --vis
+python3 ../../scripts/publish.py
+```
+
+Bruk en GitHub CLI-innlogging med tilgang til Actions, Git-tilgang til
+`origin` og en kjent SSH-vertsnøkkel med nøkkelinnlogging til
+`administrator@185.117.250.140`. Sett `OPENNOTE_SSH_HOST` hvis nøkkelen bruker
+et annet SSH-alias for samme VPS. Skriptet finner `gh` på PATH eller i
+prosjektets `.local/tools/github-cli/`. Nettleserkontrollen bruker prosjektets
+Node-avhengigheter, Playwright Chromium og det tillatte testnettverket.
+
+Skriptet venter på CI for siste push, starter Production check og viser lenker
+til begge kjøringene. Det sammenligner kildekopien med Git, kontrollerer SHA256
+lokalt og på serveren og oppdaterer med de testede bildene. Serverens miljøfil
+beholder innloggingsgrensen og hemmelighetene. Utrullingen tar backup før
+migrasjonene og prøver gjenoppretting i en separat database etter oppstart.
+Til slutt kontrolleres kjørende bildetagger, offentlig HTTPS, helse og
+Google-start på mobil og desktop. Prøv også brukerflyten du endret.
+
+Er samme versjon allerede aktiv, gjentas bare sluttkontrollene. Ved feil etter
+at serverfilene er begynt endret, peker `.local/publish-pending` i appmappen
+på kopiene fra før oppdateringen. Kontroller kjørende versjon, miljøfil,
+migrasjoner og backup etter veiledningen nedenfor. Fjern markøren først når
+serveren igjen har en kjent, kontrollert tilstand. Pakker, lokale
+serverbackuper og tilbakeføringsfiler bruker diskplass for hver utrulling.
+
+### Manuell oppdatering og tilbakeføring
 
 Etter grønn CI og Production check: bygg med ny tag utenfor VPS-en, overfør
 og last inn bildene. Noter gammel versjon og oppdater checkout og
