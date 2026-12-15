@@ -75,7 +75,7 @@ export function WriteGate({ children }: { children: ReactNode }) {
 export function Feedback({ resource }: { resource: { loading: boolean; error: string | null; reload: () => void } }) {
   const copy = useContentText();
   if (resource.loading) return <p role="status">{copy.loading}</p>;
-  if (resource.error) return <div className="error-box" role="alert">{resource.error} <button onClick={resource.reload}>{copy.retry}</button></div>;
+  if (resource.error) return <div className="error-box" role="alert">{resource.error} <button type="button" onClick={resource.reload}>{copy.retry}</button></div>;
   return null;
 }
 

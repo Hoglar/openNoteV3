@@ -1,10 +1,10 @@
 import { Fragment, useEffect, useRef, useState } from 'react';
-import type { ReactNode } from 'react';
 import { Link, Route, Routes, useSearchParams } from 'react-router';
 import { useSession } from '../auth/Session';
 import { useResource } from '../../shared/api';
 import type { Author, Page, Sky, StarSummary } from '../../shared/api';
 import { Feedback, Pagination, WriteGate } from '../../shared/Content';
+import { WorkHeader } from './WorkHeader';
 import { StarDetail } from './StarDetail';
 import { EditStar, StarEditor } from './StarEditor';
 
@@ -16,10 +16,6 @@ export function EasyWorkPage() {
     <Route path="stars/:id" element={<StarDetail />} />
     <Route path="*" element={<p>Page not found. <Link to="/easy-work">Back to Easy Work</Link></p>} />
   </Routes></section>;
-}
-
-export function WorkHeader({ title, children }: { title: string; children?: ReactNode }) {
-  return <header className="page-heading toolbar"><h1>{title}</h1>{children}</header>;
 }
 
 function MapPage() {

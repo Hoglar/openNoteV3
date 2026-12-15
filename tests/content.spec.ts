@@ -75,6 +75,33 @@ async function editorPreview(page: BrowserPage, label: string, mobile: boolean) 
 }
 
 // Stateful API mocks exercise UI behavior; the corresponding business rules use PostgreSQL tests.
+test('retrying the star picker preserves the note draft without publishing', async ({ page }) => {
+  const state = await fixture(page);
+  let searches = 0;
+  let publications = 0;
+  page.on('request', request => {
+    if (request.method() === 'POST' && new URL(request.url()).pathname === '/api/notes/') publications++;
+  });
+  await page.route('**/api/stars/?**', route => {
+    searches++;
+    if (searches === 1) return route.fulfill({ status: 503, json: { detail: 'Search unavailable' } });
+    return route.fallback();
+  });
+  await page.goto('/notes/new');
+  await page.getByLabel('Title', { exact: true }).fill('Private draft');
+  await page.getByLabel('Note text', { exact: true }).fill('Still writing');
+  await page.getByText('Topics and links', { exact: true }).press('Enter');
+  await page.getByRole('button', { name: 'Find stars' }).click();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.getByRole('checkbox', { name: 'Integrasjon' })).toBeVisible();
+  await expect(page).toHaveURL('/notes/new');
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Private draft');
+  await expect(page.getByLabel('Note text', { exact: true })).toHaveValue('Still writing');
+  expect(searches).toBe(2);
+  expect(publications).toBe(0);
+  expect(state.notes).toHaveLength(0);
+});
+
 test('write, preview, retry, edit and find a note; flat Markdown comments', async ({ page }, testInfo) => {
   const state = await fixture(page); const mobile = testInfo.project.name === 'mobile';
   await page.goto('/notes'); await page.getByRole('link', { name: 'New note' }).click();
@@ -207,6 +234,27 @@ test('import a star template, preserve exercise IDs and edit the original', asyn
   await page.getByLabel('Title', { exact: true }).fill('Min første stjerne'); await page.getByRole('button', { name: 'Save star', exact: true }).click();
   await expect(page.getByRole('heading', { name: 'Min første stjerne' })).toBeVisible();
   expect(state.stars.at(-1)?.exercises[0].id).toBe('potens-01');
+});
+
+test('star import measures the UTF-8 size of the exercise list', async ({ page }) => {
+  await fixture(page);
+  await page.goto('/easy-work/new');
+  await page.getByText('Import a star').click();
+  const exercises = Array.from({ length: 8 }, (_, i) => ({ id: String(i), prompt: 'å'.repeat(9000), answer: '' }));
+  const padding = 150_000 - Buffer.byteLength(JSON.stringify(exercises));
+  const file = (extra: number) => {
+    exercises[0].answer = 'x'.repeat(padding + extra);
+    return { name: 'size.json', mimeType: 'application/json', buffer: Buffer.from(JSON.stringify({
+      version: 1, title: 'Size check', theory: 'Theory', exercises,
+    })) };
+  };
+  const input = page.getByLabel('Import star file');
+  await input.setInputFiles(file(1));
+  await expect(page.getByRole('alert')).toContainText('150 kB');
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('');
+  await input.setInputFiles(file(0));
+  await expect(page.getByLabel('Title', { exact: true })).toHaveValue('Size check');
+  await expect(page.getByRole('alert')).toHaveCount(0);
 });
 
 test('anonymous readers see content and errors, but no editing controls', async ({ page }) => {

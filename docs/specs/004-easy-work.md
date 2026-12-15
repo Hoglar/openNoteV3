@@ -15,7 +15,8 @@ appen, for eksempel med AI. Import fyller editoren; eksplisitt lagring gjør
 innholdet offentlig. Eksport bruker samme format. Ingen AI kjøres i appen.
 Notater, teori, oppgaver og fasit bruker samme trygge Markdown-/mattevisning;
 HTML, bilder og vedlegg støttes ikke. Teori har maks 50 000 tegn, tittel 120,
-hver oppgave/fasit 10 000 og alle oppgaver samlet 150 kB.
+hver oppgave/fasit 10 000 tegn. Ved import og lagring kan oppgavelisten være
+inntil 150 000 byte som kompakt JSON i UTF-8, inkludert ID-er og feltnavn.
 
 ## Kart og lån
 

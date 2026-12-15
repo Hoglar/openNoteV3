@@ -1,8 +1,7 @@
 # openNote
 
 En læringsportal med React-frontend og Django/PostgreSQL-backend. Appens ramme
-og serverstyrt innlogging, Notater og Easy Work er implementert for lokal testing. Google/GitHub krever egne OAuth-nøkler;
-leverandørene vises deaktivert til de er konfigurert.
+og serverstyrt innlogging, Notater og Easy Work kjører på [opennote.no](https://opennote.no).
 
 ## Kjør lokalt
 
@@ -39,6 +38,16 @@ og overskriver aldri en eksisterende fil. Med separat PostgreSQL tilpasses
 `POSTGRES_*` i `.env`; databasen og brukeren må opprettes på forhånd.
 `docker compose stop` stopper databasen uten å fjerne data.
 
+Ved separat PostgreSQL-oppsett, bruk UTF-8 og for eksempel `C.UTF-8`
+som locale. Kjør denne spørringen i appens database før migrering. Begge
+kolonnene skal vise `true`. Med locale `C` behandler brukernavnindeksen
+«MÅNE» og «Måne» som ulike navn.
+
+```sql
+SELECT current_setting('server_encoding') = 'UTF8' AS utf8,
+       lower('ÆØÅ') = 'æøå' AS norske_bokstaver;
+```
+
 ## Google og GitHub lokalt
 
 Vi begynner med Google. Følg [stegvis oppsett av lokal Google-innlogging](docs/google-login-local.md).
@@ -60,7 +69,6 @@ Appen ber om Google `openid` og ingen ekstra GitHub-scopes. Etter første
 innlogging velger brukeren et brukernavn. Profilnavn og e-post importeres ikke.
 Innlogging kan testes uten nøklene med backend-testene, som erstatter svarene
 fra eksterne leverandører. Brukeren har bekreftet ekte Google-innlogging lokalt.
-GitHub og innlogging på produksjonsdomenet er ennå ikke verifisert.
 
 ## Prøv Notater og Easy Work
 
@@ -124,8 +132,8 @@ har i tillegg en manuelt startet **Production check**; se driftsveiledningen und
 ## Spesifikasjon og struktur
 
 - [Arbeidsavtale for AI-agenter](AGENTS.md)
-- [Fagmapper: økonomi, juss, markedsføring, review, sikkerhet og drift](business/README.md)
-- [Designarbeid med tilbakemeldinger fra bruk av appen](design/AGENTS.md)
+- [Oversikt over fagmappene](business/README.md)
+- [Designarbeid med tilbakemeldinger fra bruk av appen](business/design/README.md)
 - [Publiser en oppdatering av opennote.no fra driftsmappen](business/operations/README.md)
 - [Spec 001: applikasjonsramme](docs/specs/001-app-shell.md)
 - [Spec 002: Notater](docs/specs/002-notes.md)
@@ -156,13 +164,9 @@ samler faglige instrukser og vurderinger som kan bruke hele prosjektet som
 grunnlag. Du kan arbeide fra en fagmappe eller be om det aktuelle fagfokuset her
 i roten; [oversikten](business/README.md) forklarer begge arbeidsmåtene.
 
-## Hosting senere
+## Drift
 
-Et separat oppsett med Caddy, Gunicorn og PostgreSQL er forberedt i
-`compose.production.yaml`. Det bygger frontend utenfor VPS-en og samler appen
-under HTTPS med private backend-/databaseporter. `scripts/release.sh` håndterer
-manuell oppdatering med backup og migrasjoner; egne verktøy prøver gjenoppretting.
-
-Følg [driftsveiledningen](docs/deployment.md). Ingen server er valgt eller publisert.
-Domene, produksjonsnøkler, ekstern backup og kontroll på valgt server gjenstår,
-sammen med misbruksvern og personvernavklaringene før offentlig åpning.
+Google-innlogging på opennote.no er bekreftet fra testnettverket.
+Se [Spec 006](docs/specs/006-production.md) for aktiv versjon og status før
+offentlig åpning. Publisering og gjenoppretting er beskrevet i
+[driftsveiledningen](docs/deployment.md).

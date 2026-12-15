@@ -7,6 +7,7 @@ dokumentasjon på tvers av mapper.
 
 | Mappe | Fokus |
 | --- | --- |
+| [design](design/README.md) | Utforming av appen ut fra tilbakemeldinger fra bruk. |
 | [finance](finance/README.md) | Budsjett, kostnader og mulige inntekter. |
 | [legal](legal/README.md) | Juss, personvern, lisenser og avtaler. |
 | [marketing](marketing/README.md) | Målgruppe, budskap og plan for å nå brukere. |

@@ -90,6 +90,9 @@ Innlogging, navnevalg og den delte kontovisningen bruker engelsk.
    forespørsler kan verken ta samme navn for to kontoer eller overskrive et valgt navn.
 6. Økt varer over sideoppfriskning; utlogging ugyldiggjør gammel serverøkt.
 7. Brukernavn valideres i backend og unikhet håndheves av databasen.
+   PostgreSQL skal bruke UTF-8 og en locale som gjør blant annet Æ, Ø og Å
+   til små bokstaver med `lower()`. Separat databaseoppsett er testet med
+   `C.UTF-8`. Se [kontrollen før lokal oppstart](../../README.md#kjør-lokalt).
    Frontend forklarer at navnet låses og viser feil for opptatt navn og nettverksfeil.
 8. Innloggingssiden og menyen kontrolleres på mobil og desktop, inkludert
    manglende konfigurasjon, navnevalg, bevart økt og feil ved utlogging.

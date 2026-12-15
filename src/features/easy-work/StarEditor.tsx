@@ -4,7 +4,7 @@ import { useSession } from '../auth/Session';
 import { useMutation, useResource } from '../../shared/api';
 import type { Exercise, Star } from '../../shared/api';
 import { Feedback, MarkdownEditor, useUnsaved, WriteGate } from '../../shared/Content';
-import { WorkHeader } from './EasyWorkPage';
+import { WorkHeader } from './WorkHeader';
 
 type StarFile = { version: 1; title: string; theory: string; exercises: Exercise[] };
 export function parseStarFile(text: string): StarFile {
@@ -15,6 +15,8 @@ export function parseStarFile(text: string): StarFile {
     if (!exercise || typeof exercise !== 'object' || Object.keys(exercise).sort().join(',') !== 'answer,id,prompt' || typeof exercise.id !== 'string' || !/^[a-zA-Z0-9_-]{1,64}$/.test(exercise.id) || seen.has(exercise.id) || typeof exercise.prompt !== 'string' || !exercise.prompt.trim() || exercise.prompt.length > 10000 || typeof exercise.answer !== 'string' || exercise.answer.length > 10000) throw new Error('Invalid exercise. Use unique IDs and text fields for prompt and answer (up to 10,000 characters each).');
     seen.add(exercise.id);
   }
+  const exerciseBytes = new TextEncoder().encode(JSON.stringify(data.exercises)).byteLength;
+  if (exerciseBytes > 150_000) throw new Error('Exercises exceed the 150 kB limit.');
   return data;
 }
 

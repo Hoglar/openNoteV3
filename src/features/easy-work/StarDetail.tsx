@@ -4,7 +4,7 @@ import { useSession } from '../auth/Session';
 import { dateLabel, useMutation, useResource } from '../../shared/api';
 import type { Practice, Sky, Star } from '../../shared/api';
 import { Feedback, Markdown } from '../../shared/Content';
-import { WorkHeader } from './EasyWorkPage';
+import { WorkHeader } from './WorkHeader';
 
 export function StarDetail() {
   const { id } = useParams(); const { user } = useSession(); const navigate = useNavigate(); const mutation = useMutation();

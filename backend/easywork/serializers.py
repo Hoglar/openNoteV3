@@ -22,7 +22,11 @@ def validate_exercises(value):
             text = exercise[field]
             if not isinstance(text, str) or len(text) > 10000 or (field == 'prompt' and not text.strip()):
                 raise serializers.ValidationError('Oppgaver trenger tekst; oppgave og fasit kan ha høyst 10 000 tegn hver.')
-    if len(json.dumps(value).encode()) > 150000:
+    try:
+        encoded = json.dumps(value, ensure_ascii=False, separators=(',', ':')).encode('utf-8')
+    except UnicodeEncodeError:
+        raise serializers.ValidationError('Oppgavene må inneholde gyldig Unicode-tekst.')
+    if len(encoded) > 150_000:
         raise serializers.ValidationError('Oppgavene er for store (maks 150 kB).')
     return value
 

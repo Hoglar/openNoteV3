@@ -1,3 +1,4 @@
+import json
 from copy import deepcopy
 
 from django.test import TestCase, Client
@@ -25,6 +26,17 @@ class EasyWorkTests(TestCase):
     def borrow(self, star=None):
         self.client.force_authenticate(self.reader)
         return self.client.post('/api/map/', {'star': str((star or self.star).id)}, format='json')
+
+    def test_exercise_size_limit_counts_utf8_bytes(self):
+        exercises = [{'id': str(i), 'prompt': 'å' * 9000, 'answer': ''} for i in range(8)]
+        size = len(json.dumps(exercises, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))
+        exercises[0]['answer'] = 'x' * (150_000 - size)
+        url = f'/api/stars/{self.star.id}/'
+        self.assertEqual(self.client.patch(url, {'exercises': exercises}, format='json').status_code, 200)
+        exercises[0]['answer'] += 'x'
+        response = self.client.patch(url, {'exercises': exercises}, format='json')
+        self.assertEqual(response.status_code, 400)
+        self.assertIn('150 kB', str(response.data['exercises']))
 
     def complete(self, exercise='one'):
         self.star.refresh_from_db()
