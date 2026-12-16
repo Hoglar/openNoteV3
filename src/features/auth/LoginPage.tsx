@@ -20,7 +20,7 @@ export function LoginPage({ accountPage = false }: { accountPage?: boolean }) {
 
   return (
     <PlaceholderPage eyebrow="Account" title={user ? (accountPage ? 'My account' : 'Choose a username') : 'Sign in'}>
-      <p>Anyone can read your notes, comments, stars and maps. Your practice history is private.{' '}
+      <p>Anyone can read your notes, comments, stars and maps. Your Todo list and practice history are private.{' '}
         <Link className="text-link" to="/privacy">Privacy notice</Link>
       </p>
       {loading ? <p role="status">Checking sign-in…</p> : error ? <>
@@ -80,7 +80,7 @@ function DeleteAccount({ accountId, onDeleted }: { accountId: string; onDeleted:
   if (!confirming) return <button type="button" onClick={() => setConfirming(true)}>Delete account…</button>;
   return <section aria-label="Confirm account deletion">
     <h3>Permanently delete your openNote account?</h3>
-    <p>Your notes, comments, stars, maps and practice history will be deleted, including other people’s comments on your notes.
+    <p>Your tasks, notes, comments, stars, maps and practice history will be deleted, including other people’s comments on your notes.
       Stars others borrowed from you will disappear from their maps along with their practice on those stars.</p>
     <p>This cannot be undone. You will be signed out.</p>
     <button type="button" disabled={busy} onClick={() => { setConfirming(false); setError(''); }}>Cancel</button>

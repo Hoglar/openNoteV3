@@ -201,7 +201,7 @@ test('responsive panels, centered ACTION, and keyboard navigation', async ({ pag
   await page.screenshot({ path: testInfo.outputPath('startside.png') });
 
   if (!mobile) {
-    for (const name of ['openNote – home', 'Notes', 'Easy Work', 'Sign in']) {
+    for (const name of ['openNote – home', 'Notes', 'Easy Work', 'Todo', 'Sign in']) {
       const item = page.getByRole('link', { name, exact: true });
       await expect(item.locator('.nav-tooltip')).toBeHidden();
       await item.hover();

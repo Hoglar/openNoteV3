@@ -7,6 +7,7 @@ import { LoginPage } from '../features/auth/LoginPage';
 import { PrivacyPage } from '../features/auth/PrivacyPage';
 import { PlaceholderPage } from '../shared/PlaceholderPage';
 
+const TodoPage = lazy(() => import('../features/todo/TodoPage'));
 const NotesPage = lazy(() => import('../features/notes/NotesPage').then(module => ({ default: module.NotesPage })));
 const EasyWorkPage = lazy(() => import('../features/easy-work/EasyWorkPage').then(module => ({ default: module.EasyWorkPage })));
 
@@ -18,6 +19,7 @@ export function App() {
           <Route index element={<HomePage />} />
           <Route path="notes/*" element={<Suspense fallback={<p className="content-page" role="status">Opening notes…</p>}><NotesPage /></Suspense>} />
           <Route path="easy-work/*" element={<Suspense fallback={<p className="content-page" role="status">Opening Easy Work…</p>}><EasyWorkPage /></Suspense>} />
+          <Route path="todo" element={<Suspense fallback={<p className="content-page" role="status">Opening Todo…</p>}><TodoPage /></Suspense>} />
           <Route path="account" element={<LoginPage accountPage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="privacy" element={<PrivacyPage />} />

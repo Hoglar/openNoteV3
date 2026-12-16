@@ -10,7 +10,11 @@ Avveiningen er mer oppsett og koordinering enn med én samlet applikasjon.
 Begge bor i dette repositoryet. React ligger i `src/`, og Django med Django
 REST Framework ligger i `backend/`. PostgreSQL 17 brukes også i backend-testene.
 Backend er en modulær monolitt med implementerte moduler for `accounts`,
-`notes` og `easywork`. ADR 003 beskriver teknologivalg og driftsretning.
+`notes`, `easywork` og `todos`. ADR 003 beskriver teknologivalg og driftsretning.
+
+[Todo](specs/008-todo.md) har egne endepunkter som alltid filtrerer på
+innlogget eier. Offentlig lesetilgang for notater og stjerner gjelder ikke
+oppgaver. Todo lastes først når brukeren åpner modulen.
 
 ## Backend og videre drift
 

@@ -5,6 +5,7 @@ import { ContentLanguage } from '../shared/contentLanguage';
 import { Icon } from '../shared/Icon';
 
 const titles: Record<string, string> = {
+  '/todo': 'Todo',
   '/privacy': 'Privacy notice',
   '/': 'Home', '/notes': 'Notes', '/easy-work': 'Easy Work', '/login': 'Sign in', '/account': 'My account',
 };
@@ -44,6 +45,10 @@ export function AppShell() {
           <NavLink to="/easy-work" className="nav-item" aria-label="Easy Work">
             <Icon name="network" /><span className="nav-label">Easy Work</span>
             <span className="nav-tooltip" aria-hidden="true">Easy Work</span>
+          </NavLink>
+          <NavLink to="/todo" className="nav-item" aria-label="Todo">
+            <Icon name="todo" /><span className="nav-label">Todo</span>
+            <span className="nav-tooltip" aria-hidden="true">Todo</span>
           </NavLink>
         </nav>
         <div className="session-nav">

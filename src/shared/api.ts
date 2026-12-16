@@ -51,7 +51,10 @@ export function useResource<T>(path: string | null) {
     });
     return () => controller.abort();
   }, [path, revision, copy]);
-  return { ...(state.path === path ? state : { data: null, error: null, loading: !!path }), reload: () => setRevision(n => n + 1) };
+  function replaceData(data: T) {
+    setState(current => current.path === path ? { ...current, data } : current);
+  }
+  return { replaceData, ...(state.path === path ? state : { data: null, error: null, loading: !!path }), reload: () => setRevision(n => n + 1) };
 }
 
 export function useMutation() {

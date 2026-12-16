@@ -1,11 +1,11 @@
 # Spec 001 — Applikasjonsramme og startside
 
 Status: Implementert applikasjonsramme. Innlogging følger nå Spec 003;
-Notater og Easy Work følger Spec 002 og 004.
+Notater, Easy Work og Todo følger Spec 002, 004 og 008.
 
 ## Formål
 
-En klikkbar prototype av en læringsportal med **Notater** og **Easy Work**.
+En klikkbar prototype av en læringsportal med **Notater**, **Easy Work** og **Todo**.
 Rammen gjør det mulig å vurdere utseende, navigasjon og plassbruk mens
 funksjonene bygges gradvis.
 
@@ -29,6 +29,7 @@ Easy Work bruker også engelsk i kartet, stjerneeditoren og øvingen.
   forsvinner når peker/fokus flyttes bort. Menyen utvides ikke og innholdet flyttes ikke.
 - **Sign in** ligger nederst når brukeren er utlogget. **Sign out** vises på samme
   plass når brukeren er innlogget, med **My account** rett over.
+  På lave skjermer komprimeres menyen for å holde kontoknappene tilgjengelige.
 - Appbytte oppdaterer URL og arbeidsområde uten full sideinnlasting. Menyen blir
   stående. Lange sider ruller i arbeidsområdet uten å flytte menyen.
 - Logoen øverst i menyen gir en vei tilbake til startsiden.
@@ -43,6 +44,7 @@ og PostgreSQL brukes nå for kontoer og økter, beskrevet i [Spec 003](003-auth.
 | `/` | Bare ACTION i arbeidsområdet. |
 | `/notes` | Notatoversikt, søk og temafiltrering etter Spec 002. |
 | `/easy-work` | Stjernekart og offentlig stjernebibliotek etter Spec 004. |
+| `/todo` | Privat oppgaveliste eller lenke til innlogging etter Spec 008. |
 | `/login` | Google/GitHub-innlogging, navnevalg og feiltilstander etter Spec 003. |
 | `/account` | My account, tilgjengelig fra menyen når brukeren er innlogget. |
 | `/privacy` | Offentlig personverninformasjon på engelsk etter Spec 003. |
@@ -55,8 +57,8 @@ og PostgreSQL brukes nå for kontoer og økter, beskrevet i [Spec 003](003-auth.
   åpnes uten innlogging. Endringer i kontoer kontrolleres av backend.
 - Direkte lenker og nettleserens frem- og tilbakeknapper fungerer. Hosting må sende
   frontendruter til `index.html`.
-- Felles layout, sideinnhold og innlogging holdes adskilt. Notater og
-  Easy Work har egne funksjonsmapper.
+- Felles layout, sideinnhold og innlogging holdes adskilt. Notater,
+  Easy Work og Todo har egne funksjonsmapper.
 
 ## Akseptansekriterier
 

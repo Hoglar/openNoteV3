@@ -23,8 +23,9 @@ grunnlaget i Spec 002 og 004. Ingen hosting eller betalte tjenester opprettes.
 ## Oppførsel
 
 - «Privacy notice» åpner `/privacy` fra innlogging, navnevalg og «My account».
-  Før innlogging fremgår det at innhold og kart er offentlige og øving er privat.
+  Før innlogging fremgår det at notater, kommentarer, stjerner og kart er offentlige, mens Todo og øving er private.
   Siden forklarer databruk, synlighet, informasjonskapsler, sletting og rettigheter.
+  For Todo beskrives privat tilgang, oppgavetekst, opprettelsestid, prioritet, status og sletting.
   Den oppgir behandlingsansvarlig med navn og klikkbar e-postadresse.
   Erklæringen har oppdateringsdato uten utkastmerking. Offentlig beta gjelder appen.
   Forklar offentlig openNote-ID, privat leverandør-ID, Google, Gmail, One.com,
@@ -69,7 +70,7 @@ Innlogging, navnevalg og den delte kontovisningen bruker engelsk.
 - Ingen ekte innlogging simuleres i appen. Tester kan bruke isolerte testkontoer.
 - Fra **My account** (`/account`) kan brukeren slette sin egen openNote-konto, også før
   navnevalg. Før bekreftelsen vises konsekvensene og en mulighet til å avbryte.
-  Sletting omfatter leverandørkoblingen, egne notater, kommentarer, kart,
+  Sletting omfatter leverandørkoblingen, egne oppgaver, notater, kommentarer, kart,
   originale stjerner og øving. Kommentarer på slettede notater og andres lån
   og øving på slettede originaler forsvinner også. Selvstendige notater og
   stjerner hos andre består. Alle økter mister tilgang til kontoen.

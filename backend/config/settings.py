@@ -17,7 +17,7 @@ CSRF_TRUSTED_ORIGINS = [s for s in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS',
 INSTALLED_APPS = [
     'django.contrib.auth', 'django.contrib.contenttypes', 'django.contrib.sessions',
     'django.contrib.messages', 'django.contrib.staticfiles',
-    'rest_framework', 'accounts', 'notes', 'easywork', 'allauth', 'allauth.account',
+    'rest_framework', 'accounts', 'notes', 'easywork', 'todos', 'allauth', 'allauth.account',
     'allauth.socialaccount', 'allauth.socialaccount.providers.google',
     'allauth.socialaccount.providers.github', 'allauth.headless',
 ]

@@ -279,3 +279,12 @@ summary { cursor: pointer; line-height: 1.6; }
   .exercise-editor { padding: 12px; }
   .comment { padding: 14px; }
 }
+
+/* Keep all app and account shortcuts reachable in landscape on short screens. */
+@media (max-height: 440px) {
+  .sidebar { padding-block: 4px; }
+  .sidebar .nav-item { min-height: 36px; }
+  .sidebar .brand, .sidebar .sidebar-divider { margin-block: 2px; }
+  .sidebar .app-nav, .sidebar .session-nav { padding-block: 2px; gap: 0; }
+  .sidebar .session-control { margin-top: 0; }
+}
