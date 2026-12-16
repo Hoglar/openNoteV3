@@ -4,6 +4,7 @@ import { AppShell } from './AppShell';
 import { HomePage } from './HomePage';
 import { SessionProvider } from '../features/auth/Session';
 import { LoginPage } from '../features/auth/LoginPage';
+import { PrivacyPage } from '../features/auth/PrivacyPage';
 import { PlaceholderPage } from '../shared/PlaceholderPage';
 
 const NotesPage = lazy(() => import('../features/notes/NotesPage').then(module => ({ default: module.NotesPage })));
@@ -19,6 +20,7 @@ export function App() {
           <Route path="easy-work/*" element={<Suspense fallback={<p className="content-page" role="status">Opening Easy Work…</p>}><EasyWorkPage /></Suspense>} />
           <Route path="account" element={<LoginPage accountPage />} />
           <Route path="login" element={<LoginPage />} />
+          <Route path="privacy" element={<PrivacyPage />} />
           <Route path="*" element={
             <PlaceholderPage eyebrow="404 / Ukjent adresse" title="Siden finnes ikke">
               <p>Vi finner ikke siden du leter etter.</p>

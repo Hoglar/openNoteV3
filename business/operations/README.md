@@ -27,8 +27,8 @@ i testfasen. Vurderingen bygger på lokale skript og dokumentert drift.
 1. Legg de to nye publiseringsskriptene i Git. Forhåndsvisningen er prøvd mot
    VPS-en. Følg første fulle utrulling mens det passer med et kort avbrudd.
    Ved feil etter stopp eller migrasjon kan tjenesten trenge manuell gjenoppretting.
-2. Før andre lagrer innhold de vil beholde, prøv hele veien fra daglig kryptert
-   backup på hjemmeserveren til et lesbart testnotat i en separat installasjon.
+2. Før andre lagrer innhold de vil beholde, kontroller daglig VPS-backup
+   og prøv gjenoppretting av en manuelt hentet kopi i en separat installasjon.
    Kontroller også at produksjonsinnstillinger og nødvendige nøkler kan gjenopprettes
    eller erstattes ved tap av VPS-en.
 3. Prioriter varsel ved utilgjengelig tjeneste, uteblitt backup og lite ledig disk.

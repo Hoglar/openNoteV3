@@ -11,5 +11,6 @@ control_socket_disable = True
 secure_scheme_headers = {}
 forwarded_allow_ips = ''
 # OAuth callbacks contain short-lived codes in their URLs.
+loglevel = 'warning'
 accesslog = None
 errorlog = '-'

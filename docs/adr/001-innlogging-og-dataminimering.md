@@ -155,6 +155,6 @@ de faktiske leverandørene, databehandlingen og målgruppen.
 
 Innloggingsmetodene og prinsippene for dataminimering er vedtatt av brukeren.
 Django og django-allauth er valgt i ADR 003. Oppførsel og lokale kontroller
-er beskrevet i [Spec 003](../specs/003-auth.md). GitHub-innlogging,
-produksjonskontroll av kontosletting og øvrige personvernrutiner gjenstår
-før offentlig åpning.
+er beskrevet i [Spec 003](../specs/003-auth.md). Offentlig beta starter
+med Google. GitHub-innlogging er utsatt. Produksjonskontroll av kontosletting
+og øvrige personvernrutiner følges opp under betaen.

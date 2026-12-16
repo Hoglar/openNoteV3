@@ -5,6 +5,7 @@ import { ContentLanguage } from '../shared/contentLanguage';
 import { Icon } from '../shared/Icon';
 
 const titles: Record<string, string> = {
+  '/privacy': 'Privacy notice',
   '/': 'Home', '/notes': 'Notes', '/easy-work': 'Easy Work', '/login': 'Sign in', '/account': 'My account',
 };
 

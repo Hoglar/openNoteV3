@@ -39,6 +39,26 @@ test('start page, client navigation and browser history', async ({ page }) => {
   await expect(main).toHaveText('ACTION');
 });
 
+test('privacy notice is readable before sign-in and without session data', async ({ page }) => {
+  await page.goto('/login');
+  await page.getByRole('link', { name: 'Privacy notice' }).press('Enter');
+  await expect(page).toHaveURL('/privacy');
+  await expect(page).toHaveTitle('Privacy notice · openNote');
+  await page.route('**/api/auth/session/', route => route.abort());
+  await page.reload();
+  await expect(page.getByRole('heading', { name: 'Privacy notice' })).toBeVisible();
+  await expect(page.getByText(/openNote is in public beta/)).toBeVisible();
+  await expect(page.getByText(/Martin Høghaug Larsen operates openNote/)).toBeVisible();
+  await expect(page.getByRole('link', { name: 'martin.hoglar@gmail.com' })).toHaveAttribute('href', 'mailto:martin.hoglar@gmail.com');
+  await expect(page.getByRole('heading', { name: 'Deleting your data' })).toBeVisible();
+  await expect(page.getByText(/remove server backups after 30 days/)).toBeVisible();
+  await expect(page.getByText(/Older logs are replaced as log files fill up/)).toBeVisible();
+  await expect(page.getByText(/Inactivity does not automatically delete/)).toBeVisible();
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('link', { name: 'Back to sign in' }).click();
+  await expect(page).toHaveURL('/login');
+});
+
 test('public deep links, reload and unknown URL', async ({ page }) => {
   for (const [path, title] of [['/notes', 'Notes'], ['/easy-work', 'Easy Work'], ['/login', 'Sign in']]) {
     await page.goto(path);
@@ -140,6 +160,9 @@ test('returning user lands on ACTION and opens account settings from the menu', 
   await expect(page.getByText('Your username is permanent and appears on the content you share.')).toBeVisible();
   await expect(page.getByRole('textbox')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Save permanent username' })).toHaveCount(0);
+  await page.getByRole('link', { name: 'Privacy notice' }).click();
+  await page.getByRole('link', { name: 'Back to my account' }).click();
+  await expect(page).toHaveURL('/account');
 });
 
 test('provider login posts CSRF and a fixed callback', async ({ page }) => {

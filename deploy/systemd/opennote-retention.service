@@ -1,0 +1,8 @@
+[Unit]
+Description=Rydd utløpte openNote-økter
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/administrator/opennote
+ExecStart=/usr/bin/bash scripts/production.sh exec -T backend python manage.py clearsessions

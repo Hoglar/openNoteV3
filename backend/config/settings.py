@@ -147,3 +147,12 @@ LOGGING = {
     'handlers': {'discard': {'class': 'logging.NullHandler'}},
     'loggers': {'django.server': {'handlers': ['discard'], 'propagate': False}},
 }
+if not LOCAL:
+    LOGGING['formatters'] = {'summary': {'()': 'config.logging_format.ErrorSummary'}}
+    LOGGING['handlers']['errors'] = {
+        'class': 'logging.StreamHandler', 'formatter': 'summary', 'level': 'ERROR',
+    }
+    LOGGING['root'] = {'handlers': ['errors'], 'level': 'ERROR'}
+    # Replace preconfigured handlers in Django and the Gunicorn worker.
+    for name in ('django', 'gunicorn.error'):
+        LOGGING['loggers'][name] = {'handlers': [], 'level': 'ERROR', 'propagate': True}

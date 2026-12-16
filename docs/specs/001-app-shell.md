@@ -45,6 +45,7 @@ og PostgreSQL brukes nå for kontoer og økter, beskrevet i [Spec 003](003-auth.
 | `/easy-work` | Stjernekart og offentlig stjernebibliotek etter Spec 004. |
 | `/login` | Google/GitHub-innlogging, navnevalg og feiltilstander etter Spec 003. |
 | `/account` | My account, tilgjengelig fra menyen når brukeren er innlogget. |
+| `/privacy` | Offentlig personverninformasjon på engelsk etter Spec 003. |
 | Ukjent URL | «Siden finnes ikke» i arbeidsområdet med lenke til startsiden. |
 
 - Serverøkten avgjør om menyen viser Sign in eller Sign out.

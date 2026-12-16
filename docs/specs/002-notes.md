@@ -97,6 +97,7 @@ og finne innhold etter tema.
 - «Topics and links» samler valgfrie temaer og stjernekoblinger. Gruppen er lukket
   for nye notater og åpen ved redigering når notatet allerede har temaer eller koblinger.
 - Ved publiseringsknappen står det at alle kan lese notatet. Lagringsfeil bevarer teksten.
+  Enter i stjernesøket beholder utkastet uten å publisere eller lagre endringer.
   Ulagrede redigeringer varsles ved navigasjon og lukking av fanen så langt
   nettleseren støtter dette. Ingen lokal automatisk utkastlagring.
 - Et notat kan lenke til flere offentlige stjerner, også uten at de er i eget kart.

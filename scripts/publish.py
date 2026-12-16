@@ -185,12 +185,12 @@ def publish():
         if not re.fullmatch(rf"opennote-incoming/{commit}\.[A-Za-z0-9]+", remote):
             raise ValueError("Uventet mappe for overføring.")
         subprocess.run(["scp", *SSH_OPTIONS, *(directory / f for f in [*FILES, "SHA256SUMS", "removed"]),
-                        f"{server}:{remote}/"], check=True)
+                        ROOT / "scripts/publish-server.sh", f"{server}:{remote}/"], check=True)
         if main_commit() != commit:
             raise ValueError("main ble oppdatert under kontrollene. Start publiseringen på nytt.")
-        with (ROOT / "scripts/publish-server.sh").open("rb") as script:
-            subprocess.run(["ssh", *SSH_OPTIONS, server, f"bash -s -- {commit} {active} {remote}"],
-                           stdin=script, check=True)
+        # Run a file so Compose cannot consume the remaining shell commands on stdin.
+        subprocess.run(["ssh", *SSH_OPTIONS, server, f"bash {remote}/publish-server.sh {commit} {active} {remote}"],
+                       stdin=subprocess.DEVNULL, check=True)
     verify_live(server, commit)
 
 

@@ -42,6 +42,11 @@ jobs:
           bash scripts/production.sh run --rm --no-deps web caddy validate --config /etc/caddy/Caddyfile
       - name: Kjør produksjonskontroll og migrasjoner
         run: bash scripts/release.sh
+      - name: Test oppbevaring og rydd utløpte testøkter
+        run: |
+          python3 scripts/test_retention.py
+          python3 -I scripts/retention.py --local --apply
+          bash scripts/production.sh exec -T backend python manage.py clearsessions
       - name: Kontroller HTTPS og appen gjennom proxyen
         run: python3 scripts/production-smoke.py
       - name: Klargjør nettleserkontroll
@@ -72,6 +77,10 @@ jobs:
           from accounts.models import User
           from notes.models import Note
           with connection.cursor() as cursor:
+              cursor.execute('SHOW log_min_error_statement')
+              assert cursor.fetchone() == ('panic',)
+              cursor.execute('SHOW log_error_verbosity')
+              assert cursor.fetchone() == ('terse',)
               cursor.execute('SELECT rolsuper, rolcreatedb, rolcreaterole FROM pg_roles WHERE rolname = current_user')
               assert cursor.fetchone() == (False, False, False)
           user = User.objects.create_user(display_name='Backup-test')

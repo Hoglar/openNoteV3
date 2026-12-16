@@ -3,8 +3,8 @@
 Status: Implementert lokalt. Brukeren har bekreftet vellykket ekte Google-innlogging
 og retur til appen. GitHub krever fortsatt egne leverandørnøkler. ADR 001 og 003 gjelder.
 Google er også konfigurert på `opennote.no`; brukeren har bekreftet ekte innlogging.
-Oppfriskning og gjentatt innlogging på serveren gjenstår å bekrefte. Under testen er
-innloggingsrutene begrenset til testnettverket etter Spec 006.
+Oppfriskning og gjentatt innlogging på serveren gjenstår å bekrefte. Offentlig beta åpner
+Google-innlogging fra alle nettverk etter Spec 006. GitHub er utsatt.
 Unike, permanente brukernavn er rullet ut på serveren 2026-11-30 i `a5bad60`.
 Kontosletting er rullet ut på `opennote.no` 2026-12-06 i `7e8aae9`.
 Kontomenyen og avbryt ble kontrollert på nettstedet med en simulert økt. Automatiske tester dekker
@@ -21,6 +21,19 @@ Django og PostgreSQL for videre utvikling. Notater og Easy Work bygger på dette
 grunnlaget i Spec 002 og 004. Ingen hosting eller betalte tjenester opprettes.
 
 ## Oppførsel
+
+- «Privacy notice» åpner `/privacy` fra innlogging, navnevalg og «My account».
+  Før innlogging fremgår det at innhold og kart er offentlige og øving er privat.
+  Siden forklarer databruk, synlighet, informasjonskapsler, sletting og rettigheter.
+  Den oppgir behandlingsansvarlig med navn og klikkbar e-postadresse.
+  Den er merket som utkast i offentlig beta til behandlingsgrunnlag,
+  lagringstider og eventuelle overføringer utenfor EØS er avklart.
+  Forklar opprydding etter 30 døgn ved neste vellykkede daglige backup
+  på VPS-en eller manuelle nedlasting på den aktuelle maskinen, og planlagt
+  sletting 90 dager etter avsluttede henvendelser. Kontoer skal vurderes
+  manuelt etter to års inaktivitet. Ingen automatisk kontosletting.
+  Personvernsiden forklarer formålet med driftslogger og størrelsesbasert
+  rotasjon uten fast slettefrist.
 
 Innlogging, navnevalg og den delte kontovisningen bruker engelsk.
 
@@ -98,6 +111,8 @@ Innlogging, navnevalg og den delte kontovisningen bruker engelsk.
    manglende konfigurasjon, navnevalg, bevart økt og feil ved utlogging.
 9. Første og gjentatt innlogging ender på ACTION etter fullført navnevalg.
    «Delete account…» vises bare når brukeren åpner «My account».
+10. Personvernsiden kan åpnes med tastatur og lastes direkte uten innlogging.
+    Den er lesbar også når oppslag av brukerøkten feiler.
 
 ## Før offentlig drift
 
@@ -110,8 +125,8 @@ bruker nøklede adressehasher i prosessminne. Med to prosesser kan samlet
 kvote bli dobbelt så stor. Omstart eller full cache kan nullstille tellere.
 
 Live OAuth med begge leverandører og produksjons-HTTPS må testes separat.
-Rutine for sletting av utløpte økter (`clearsessions`), sikkerhetsoppdateringer,
-backup og gjenoppretting må settes opp. Personvern, kontosletting, innsyn og
+Opprydding i utløpte økter (`clearsessions`) og sikkerhetsoppdateringer må
+følges opp. Daglig VPS-backup og manuell henting er beskrevet i spec 006. Personvern, kontosletting, innsyn og
 misbruksvern for offentlig registrering må være avklart før offentlig åpning.
 
 ## Verifikasjon av lokal leveranse

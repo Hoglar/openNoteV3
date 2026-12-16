@@ -2,6 +2,31 @@
 
 Vurdert 7. desember 2026 i arbeidskopien med HEAD `464cf3f`, inkludert lokale dokumentasjonsendringer. Gjennomgangen dekker mappestrukturen og utvalgte flyter for notater, stjerner og brukernavn.
 
+## Ny gjennomgang 16. desember 2026
+
+Arbeidskopi med HEAD `d09687a`. Produksjonsbygget bestod.
+
+**Oppfølging 16. desember.** Funn 1 er rettet lokalt. Nettlesertesten bekrefter
+på mobil og desktop at Enter beholder utkastet i søket og publiserer fra
+«Publish note». For funn 2 bestod en separat engangstest med begrenset approlle
+fra Parrot-kopien. Den faste gjenopprettingstesten bruker fortsatt administratorrollen.
+
+1. **Rett før offentlig åpning.** Enter i «Search stars» sendte én
+   publiseringsforespørsel med et ferdig utfylt notatutkast, både ved 360 og
+   1440 piksler i Chromium med simulert API. Søkefeltet ligger i
+   notatskjemaet. La Enter i søkefeltet beholde utkastet og legg dette til
+   nettlesertesten for utilsiktet publisering. [Stjernesøk](../../src/features/easy-work/StarPicker.tsx#L12) og [notatskjema](../../src/features/notes/NotesPage.tsx#L72).
+2. **Prøv ved første eksterne backup.** Gjenopprettingstesten laster arkivet
+   inn som `postgres` og teller rader som samme rolle. Den kan bestå selv om
+   appbrukeren mangler tilgang til de gjenopprettede tabellene. Prøv også
+   lesing og skriving med appens begrensede rolle i testdatabasen. Dette
+   funnet bygger på lesing av [testskriptet](../../scripts/restore-check.sh#L30).
+3. **Ta ved vekst i kartene.** Den genererte SQL-spørringen for kartoversikten
+   henter full teori og alle oppgaver for hver stjerne. API-et bruker bare
+   oppgavene til å telle dem. Hent oppsummeringsfeltene og tell oppgavene
+   i databasen. Mål med et fylt kart før og etter. Produksjonslast er ikke målt.
+   [Kartoppslag](../../backend/easywork/views.py#L102) og [oppsummering](../../backend/easywork/serializers.py#L50).
+
 ## Prioriterte funn
 
 **Oppfølging 15. desember 2026.** Funn 1 og 2 er rettet i arbeidskopien.

@@ -102,6 +102,26 @@ test('retrying the star picker preserves the note draft without publishing', asy
   expect(state.notes).toHaveLength(0);
 });
 
+test('Enter in star search keeps the draft until explicit publication', async ({ page }) => {
+  const state = await fixture(page);
+  await page.goto('/notes/new');
+  await page.getByLabel('Title', { exact: true }).fill('My draft');
+  await page.getByLabel('Note text', { exact: true }).fill('Still writing');
+  await page.getByText('Topics and links', { exact: true }).press('Enter');
+  await page.getByRole('button', { name: 'Find stars' }).click();
+  const search = page.getByLabel('Search stars');
+  await search.fill('Fourier');
+  await expect(page.getByRole('checkbox', { name: /Fourier/ })).toBeVisible();
+  await search.press('Enter');
+  await expect(search).toBeFocused();
+  await page.getByRole('checkbox', { name: /Fourier/ }).check();
+  await expect(page.getByLabel('Note text', { exact: true })).toHaveValue('Still writing');
+  expect(state.notes).toHaveLength(0);
+  await page.getByRole('button', { name: 'Publish note' }).press('Enter');
+  await expect(page).toHaveURL('/notes/note-1');
+  expect(state.notes).toHaveLength(1);
+});
+
 test('write, preview, retry, edit and find a note; flat Markdown comments', async ({ page }, testInfo) => {
   const state = await fixture(page); const mobile = testInfo.project.name === 'mobile';
   await page.goto('/notes'); await page.getByRole('link', { name: 'New note' }).click();

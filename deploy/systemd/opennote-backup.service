@@ -1,0 +1,12 @@
+[Unit]
+Description=Daglig databasebackup for openNote
+Requires=docker.service
+After=docker.service
+
+[Service]
+Type=oneshot
+WorkingDirectory=/home/administrator/opennote
+UMask=0077
+TimeoutStartSec=1h
+ExecStart=/usr/bin/flock -w 1800 .local/publish.lock /usr/bin/bash scripts/backup.sh
+ExecStartPost=/usr/bin/python3 -I /usr/local/lib/opennote/retention.py --local .local/backups --apply

@@ -8,6 +8,30 @@ from django.test import Client, SimpleTestCase, TestCase, override_settings
 
 
 class ProductionSettingsTests(SimpleTestCase):
+    def test_production_error_summary_omits_request_and_exception_text(self):
+        code = """
+import django
+import logging
+django.setup()
+for name in ('django.request', 'gunicorn.error', 'allauth'):
+    logger = logging.getLogger(name)
+    logger.warning('private warning')
+    try:
+        raise ValueError('private note')
+    except ValueError:
+        logger.exception('GET /callback?code=secret')
+"""
+        result = subprocess.run(
+            [sys.executable, '-c', code], check=True, capture_output=True, text=True,
+            cwd=Path(__file__).resolve().parents[2],
+            env={'PYTHON_DOTENV_DISABLED': '1', 'DJANGO_SETTINGS_MODULE': 'config.settings',
+                 'DJANGO_ENV': 'production', 'DJANGO_SECRET_KEY': 'isolated-settings-check-' * 4},
+        )
+        self.assertEqual(result.stdout, '')
+        self.assertEqual(len(result.stderr.splitlines()), 3)
+        for line in result.stderr.splitlines():
+            self.assertRegex(line, r'^ERROR <string>:[0-9]+ ValueError$')
+
     def test_proxy_trust_is_explicit_and_only_for_production(self):
         # Import fresh settings without reading real credentials or development .env.
         env = {**os.environ, 'PYTHON_DOTENV_DISABLED': '1',

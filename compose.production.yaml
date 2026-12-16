@@ -2,12 +2,14 @@
 x-logging: &logging
   driver: local
   options:
-    max-size: "10m"
-    max-file: "3"
+    max-size: "1m"
+    max-file: "2"
 
 services:
   db:
     image: postgres:17.11-bookworm
+    # Avoid printing failing queries, bound values and constraint details.
+    command: [postgres, -c, log_min_error_statement=panic, -c, log_error_verbosity=terse]
     restart: unless-stopped
     environment:
       POSTGRES_DB: opennote

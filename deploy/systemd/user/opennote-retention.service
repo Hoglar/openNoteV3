@@ -1,0 +1,6 @@
+[Unit]
+Description=Rydd krypterte openNote-kopier
+
+[Service]
+Type=oneshot
+ExecStart=/usr/bin/python3 -I %h/.local/share/opennote-backup/retention.py --archives %h/.local/share/opennote-backup/archives --apply

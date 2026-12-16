@@ -1,19 +1,20 @@
 # Klargjøring og drift på én VPS
 
 Første utrulling er kontrollert 2026-11-23 på https://opennote.no. Google er
-aktivert for testnettverket; GitHub er deaktivert. Innloggingsstart er kontrollert,
+valgt for offentlig beta. GitHub er deaktivert. Innloggingsstart er kontrollert,
 og brukeren har bekreftet ekte Google-innlogging etter rettingen av CSRF-feilen.
-Google-oppsett og egen innloggingstest tas før backup på hjemmeserveren.
-Ekstern backup og øvrige lanseringskrav nedenfor gjenstår før ordinær bruk.
+Daglig databasebackup er aktiv på VPS-en. Eksterne kopier hentes manuelt.
+Varsling og
+øvrige lanseringskrav nedenfor gjenstår før ordinær bruk.
 
 - One.com-VPS: Ubuntu 26.04.1 LTS, amd64, Docker Engine 29.10.0 og Compose 5.8.0.
-- Appmappe: `/home/administrator/opennote`. Aktiv versjon er
-  `b31616e75658dc7d838d5a5889d939e107c7ea26`, rullet ut 2026-12-07 og lagret i `.release-commit`.
-- [CI](https://github.com/Hoglar/openNoteV3/actions/runs/47869758696) og
-  [Production check](https://github.com/Hoglar/openNoteV3/actions/runs/47869882763)
+- Appmappe: `/home/administrator/opennote`. Siste versjon før åpning var
+  `d09687aa7b6b3d665a8b78a5adde652012d338a3`, rullet ut 2026-12-15 og lagret i `.release-commit`.
+- [CI](https://github.com/Hoglar/openNoteV3/actions/runs/49547458950) og
+  [Production check](https://github.com/Hoglar/openNoteV3/actions/runs/49547790208)
   er kontrollert grønne. Testede linux/amd64-bilder ble hentet fra GitHub sammen
   med kildekopien. Kildeinnholdet er sammenlignet med den testede commiten.
-  Arkivene ligger under `~/opennote-incoming/<versjon>/`; SHA256 er kontrollert.
+  Arkivene ligger under `~/opennote-incoming/<versjon>.<suffiks>/`; SHA256 er kontrollert.
 - SSH bruker nøkkel og `administrator` med passordfri sudo. SSH-passord og
   direkte root-innlogging er deaktivert. UFW tillater TCP 22/80/443 for IPv4/IPv6;
   standardpolicy er deny inn/rutet og allow ut. Leverandørbrannmuren er ikke kontrollert.
@@ -27,7 +28,7 @@ Lokal utvikling bruker fortsatt
 `compose.yaml`; serveroppsettet bruker `compose.production.yaml` gjennom
 `scripts/production.sh`. [Spec 006](specs/006-production.md) beskriver omfanget.
 
-## Google på opennote.no — klar for egen innloggingstest
+## Google på opennote.no i offentlig beta
 
 Produksjonsnøkler er lagt inn i serverens `.env.production`. Lokal utvikling
 beholder sine egne nøkler og innstillinger. Ved nytt oppsett brukes et separat
@@ -44,7 +45,7 @@ i Git-ignorert `.local/google-production.json` med filmodus 600. Ikke del innhol
 i chat eller legg det i Git. Verdiene overføres til de eksisterende Google-feltene
 i serverens `.env.production`, uten å endre utviklingsnøklene.
 
-Caddy begrenser nå `/accounts` og `/_allauth`, inkludert underruter, til den
+Ved avgrenset test begrenser Caddy `/accounts` og `/_allauth`, inkludert underruter, til den
 offentlige IP-adressen observert fra utviklingsmaskinens SSH-tilkobling.
 `LOGIN_ALLOWED_IPS` i serverens private miljøfil angir tillatte adresser/CIDR-er
 adskilt med mellomrom. Adressen lagres ikke i Git. Andre adresser får 403,
@@ -55,8 +56,10 @@ web-containeren gjenskapes med `sudo -n bash scripts/production.sh up -d --no-de
 En vanlig container-restart laster ikke nye miljøvariabler.
 
 Googles Testing-status/testbrukerliste er ikke en sperre for `openid` alene.
-Offentlig registrering åpnes senere eksplisitt med `LOGIN_ALLOWED_IPS='0.0.0.0/0 ::/0'`,
-når lanseringskravene er håndtert. Ikke bruk denne verdien for å omgå et testproblem.
+Offentlig beta bruker `LOGIN_ALLOWED_IPS='0.0.0.0/0 ::/0'`. Gjenskap bare web
+etter endring, og kontroller Google-start også utenfor det gamle testnettverket.
+Ved tilbakeføring, sett tidligere liste tilbake i miljøfilen og gjenskap web.
+Behold øvrige innstillinger og gjeldende versjon.
 
 Google-start er kontrollert med riktig HTTPS-callback, `openid`, state og PKCE.
 Nettverksavvisning, falske IP-headere og mobil-/desktopvisning er kontrollert.
@@ -212,7 +215,10 @@ Ikke del `compose config` uten `--quiet`, ettersom utdata kan inneholde hemmelig
 Kontroller HTTPS, `/api/health/`, direkte frontendlenker, Google-innlogging,
 lagring, oppfriskning og utlogging. Backend-porten må aldri eksponeres offentlig:
 den stoler eksplisitt på HTTPS-headeren som Caddy overskriver. Tilgangslogger
-med OAuth-URL-er er av. Driftslogger roteres.
+er av. Caddy og Gunicorn bruker varselnivå. Appfeil oppsummeres med teknisk
+feilsted og eventuell feiltype. PostgreSQL bruker korte feil uten vanlig
+SQL-utskrift. Også korte databasefeil kan inneholde verdier. Behandle logger privat.
+Docker roterer etter størrelse (to filer à 1 MB per container) uten fast tidsfrist.
 HSTS gjelder bare appens vertsnavn; vi har ikke bundet andre underdomener til
 HTTPS eller valgt preload. Derfor stilnes Django-varslene `security.W005`/`W021`.
 Øvrige produksjonskontroller kjøres med varsel som feil.
@@ -281,35 +287,74 @@ bash scripts/restore-check.sh "$backup"
 Backup bruker PostgreSQLs konsistente snapshot, en midlertidig fil og deretter
 `.dump` ved suksess. Mappe får modus 700 og fil 600. Dumpen inneholder også
 konto-/øktdata, er ikke kryptert av skriptet og skal behandles privat.
-Gamle filer slettes ikke automatisk. Gjenopprettingstesten bruker egen container
+Daglig backup rydder også eldre utrullingskopier. Gjenopprettingstesten bruker egen container
 uten nettverk/publiserte porter og sletter bare sitt midlertidige volum etterpå.
 Kjør store tester på separat maskin med nok disk. Bruk bare egne, betrodde dumper.
 
-Hjemmeserveren skal hente én kryptert kopi daglig. Skriptene er klargjort
-lokalt. Installasjon, tidsstyring, feilvarsling og prøve fra hjemmeserveren gjenstår.
+16. desember 2026 hentet Parrot én kryptert kopi til
+`~/.local/share/opennote-backup/archives/`. Henteskriptet på Parrot bruker
+egen `ssh_config` i mappen over arkivene. VPS-tilgangen for hentenøkkelen ble
+deaktivert etter testen. Ingen daglig henting på Parrot er nødvendig.
 
-1. Installer `scripts/export-backup.sh` sammen med backupskriptene på VPS-en.
-   Gi hjemmeserveren en egen SSH-nøkkel. Begrens den offentlige nøkkelens linje i
-   `administrator` sin `authorized_keys` med prefikset
-   `restrict,command="sudo -n /bin/bash /home/administrator/opennote/scripts/export-backup.sh"`.
-   Dette gir nøkkelen én operasjon som returnerer en kontrollert databasedump.
-2. Sett opp et SSH-alias på hjemmeserveren for denne nøkkelen med `IdentitiesOnly yes`.
-   Verifiser VPS-ens vertsnøkkel. Importer den offentlige GPG-nøkkelen til
-   backupbrukeren og kontroller fingeravtrykket. Oppbevar den private
-   dekrypteringsnøkkelen separat, tilgjengelig ved tap av begge serverne.
-3. Kjør `bash scripts/pull-backup.sh SSH-ALIAS FINGERAVTRYKK BACKUPMAPPE` fra
-   hjemmeserveren. Velg en privat mappe. Arkivet strømmes gjennom SSH til GPG.
-   Fullførte kopier eldre enn 30 dager ryddes etter vellykket henting. Prøv
-   først jobben manuelt, og sett deretter opp daglig kjøring og varsling ved feil.
-4. På en betrodd maskin med Docker og dekrypteringsnøkkelen, dekrypter en
-   hentet kopi i en privat midlertidig mappe med `umask 077` og
-   `gpg --output kopi.dump --decrypt ARKIV`. Kjør
-   `sudo bash scripts/restore-check.sh kopi.dump` og fjern klartekstkopien
-   etter kontrollen. Første prøve fra det faktiske backupmålet må fullføres før åpning.
+Den private dekrypteringsnøkkelen ligger uten passord i den private mappen
+`~/.local/share/opennote-backup/gnupg/` på utviklingsmaskinen. En separat
+sikkerhetskopi av nøkkelen gjenstår. Kopien fra Parrot ble dekryptert og
+gjenopprettet som begrenset approlle i en isolert PostgreSQL 17-database på
+utviklingsmaskinen. Lesing, skriving og tilbakerulling bestod før testbasen ble fjernet.
 
-- Daglig: sjekk backup, helse og ledig disk. Slett utløpte økter med
+### Manuell nedlasting
+
+Fra prosjektroten på utviklingsmaskinen, med kjent SSH-vert, administratornøkkel
+og én mottakernøkkel i openNotes GPG-nøkkelring, kjør
+
+```sh
+bash scripts/pull-backup.sh
+```
+
+Kommandoen henter en ny dump via SSH. Den venter på publiseringslåsen i opptil
+to minutter og krypterer lokalt i `~/.local/share/opennote-backup/archives/`.
+Den skriver filstien ved suksess. Eldre krypterte arkiver fra denne mappen
+ryddes etter vellykket henting når de er minst 30 døgn gamle. Kontroller
+andre kopier separat, særlig engangskopien på Parrot. Parrot kan være avslått.
+Ta gjerne en kopi ukentlig og før større endringer. Ved tap av VPS-en kan
+alle endringer etter siste nedlasting gå tapt. Oppbevar også dekrypteringsnøkkelen
+trygt på et separat medium. Kopi og nøkkel på samme PC er sårbare ved tap av PC-en.
+
+På en betrodd maskin med Docker, dekrypter i en privat midlertidig mappe med
+`umask 077` og `gpg --homedir ~/.local/share/opennote-backup/gnupg --output kopi.dump --decrypt ARKIV`.
+Kjør `sudo bash scripts/restore-check.sh kopi.dump` og fjern klartekstkopien etterpå.
+
+### Daglig backup på VPS-en
+
+Aktivert 16. desember 2026. Første manuelle kjøring av tjenesten og gjenoppretting
+i separat database bestod. Timeren kjører kl. 03 UTC (04 vinter, 05 sommer i
+Norge) og tar igjen en uteblitt kjøring etter oppstart. Den venter inntil 30
+minutter på publiseringslåsen. Etter vellykket dump og kontroll av arkivlisten
+ryddes ferdige VPS-dumper eldre enn eller lik 30 døgn. Ved feil beholdes
+tidligere kopier. Følg opp feil og plassbruk. Kopiene ligger på samme disk som
+databasen og omfatter ikke miljøfilen, nøkler eller serverens konfigurasjon.
+
+Fra `/home/administrator/opennote` på VPS-en ved oppsett eller endring av
+tjenestefilene, forhåndsvis oppryddingen først. Systemfilene oppdateres separat
+fra vanlige utrullinger. Ved helt ny installasjon må `.local/publish.lock`
+opprettes som administrator før første kjøring slik at publisering kan ta låsen.
+
+```sh
+sudo python3 -I scripts/retention.py --local
+sudo install -D -m 644 scripts/retention.py /usr/local/lib/opennote/retention.py
+sudo install -m 644 deploy/systemd/opennote-backup.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now opennote-backup.timer
+systemctl list-timers opennote-backup.timer
+sudo journalctl -u opennote-backup.service -n 15
+```
+
+Start en prøve med `sudo systemctl start opennote-backup.service`.
+Stans fremtidige kjøringer med `sudo systemctl disable --now opennote-backup.timer`.
+
+- Daglig: sjekk backup, helse og ledig disk. Uten aktiv timer ryddes utløpte økter med
   `bash scripts/production.sh exec -T backend python manage.py clearsessions`.
-  Automatiser med cron/systemd på valgt server, med varsling ved feil.
+  Følg opp feil i timerjobbene. Automatisk varsling gjenstår.
 - Ukentlig: vurder sikkerhetsoppdateringer og logger. Test nye bilder før
   utrulling; håndter kritiske sikkerhetsoppdateringer raskt.
 - Månedlig: prøv ekstern gjenoppretting og kontroller faktura mot budsjettet.
@@ -317,7 +362,7 @@ lokalt. Installasjon, tidsstyring, feilvarsling og prøve fra hjemmeserveren gje
 - PostgreSQL-hovedoppgradering krever egen plan. Ikke bytt hovedversjon over
   eksisterende datavolum, og ikke bruk `down --volumes` i produksjon.
 
-Før offentlig registrering gjenstår også utrulling og kontroll av ratebegrensning, kontosletting,
+Følg opp den offentlige betaen med kontroll av ratebegrensning, kontosletting,
 personvern/avtaler og gjennomgang av OAuth etter ADR 001/003. Overvåking og
 ressursbehov må kontrolleres på valgt server. Serverkjøp alene åpner ikke appen.
 
@@ -325,3 +370,41 @@ Grunnlag: [Djangos produksjonskontroll](https://docs.djangoproject.com/en/5.2/ho
 [proxy-krav](https://docs.djangoproject.com/en/5.2/ref/settings/#secure-proxy-ssl-header),
 [Caddys SPA-mønster](https://caddyserver.com/docs/caddyfile/patterns#single-page-apps-spas)
 og [Compose-oppstartsrekkefølge](https://docs.docker.com/compose/how-tos/startup-order/).
+
+
+## Daglig opprydding (klargjort, ikke aktivert)
+
+En separat timer for utløpte Django-økter er klargjort for VPS-en. Den kjører
+kl. 04.15 lokal tid og tar igjen en uteblitt kjøring ved oppstart.
+
+```sh
+sudo install -m 644 deploy/systemd/opennote-retention.{service,timer} /etc/systemd/system/
+sudo systemctl daemon-reload
+sudo systemctl enable --now opennote-retention.timer
+sudo systemctl list-timers opennote-retention.timer
+```
+
+Valgfri opprydding på Parrot som backupbrukeren. Denne kan slette siste
+kopi etter 30 døgn uten å hente en ny. Forhåndsvis
+og kontroller at kun ferdige, krypterte arkiver er med.
+
+```sh
+base="$HOME/.local/share/opennote-backup"
+python3 -I scripts/retention.py --archives "$base/archives"
+install -m 600 scripts/retention.py "$base/"
+mkdir -p ~/.config/systemd/user
+install -m 644 deploy/systemd/user/opennote-retention.service deploy/systemd/opennote-retention.timer ~/.config/systemd/user/
+systemctl --user daemon-reload
+systemctl --user enable --now opennote-retention.timer
+systemctl --user list-timers opennote-retention.timer
+```
+
+Kontroller siste resultat med `systemctl status opennote-retention.service`.
+Stans videre kjøringer med `sudo systemctl disable --now opennote-retention.timer`.
+På Parrot bruk `systemctl --user` uten sudo for begge. Stans timeren før
+tilbakeføring til en utgave uten skriptet. Slettede arkiver kan ikke angres.
+Ved reell gjenoppretting hold appen stengt til gamle økter er ugyldiggjort
+og slettinger etter kopitidspunktet er avklart og gjentatt. Dette er manuelt.
+
+Ikke slett filer direkte i Dockers datamappe. Gjennomgå inaktive
+kontoer etter to år og rydd avsluttede e-postsaker innen 90 dager manuelt.

@@ -3,6 +3,7 @@
 	skip_install_trust
 	# HTTP error logs can include request URLs with OAuth codes.
 	log default {
+		level WARN
 		exclude http.log.error
 	}
 }

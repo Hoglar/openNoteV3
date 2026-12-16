@@ -1,0 +1,9 @@
+[Unit]
+Description=Daglig databasebackup for openNote kl. 03 UTC
+
+[Timer]
+OnCalendar=*-*-* 03:00:00 UTC
+Persistent=true
+
+[Install]
+WantedBy=timers.target

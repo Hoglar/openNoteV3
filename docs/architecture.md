@@ -53,11 +53,12 @@ grønn CI beholder kontrollen uten automatisk utrulling fra GitHub.
 Appen stoppes kort mens backup og migrasjoner kjøres; null nedetid er ikke et krav.
 Kode kan bare tilbakeføres når databasestrukturen fortsatt passer. Dump og separat
 gjenopprettingstest er kjørt på VPS-en. Første versjon er tilgjengelig på
-`opennote.no` med Google aktivert for testnettverket. Brukeren har bekreftet
+`opennote.no` med Google som første innloggingsmetode. Brukeren har bekreftet
 ekte Google-innlogging. Permanente brukernavn er rullet ut 2026-11-30.
-Ekstern backup og øvrige krav før
-offentlig registrering gjenstår.
-Under egen OAuth-testing begrenser Caddy innloggingsrutene etter tilkoblingens
+Siden hjemme-PC-en ofte er avslått, kjører daglig databasebackup på VPS-en.
+Eieren henter krypterte kopier manuelt. Ved tap av VPS-en kan endringer
+siden siste nedlasting gå tapt. Se [driftsveiledningen](deployment.md).
+I offentlig beta tillates alle IPv4- og IPv6-adresser. Ved avgrenset testing filtrerer Caddy etter tilkoblingens
 IP-adresse via `LOGIN_ALLOWED_IPS`. Dette er en midlertidig nettverksavgrensning,
 ikke en kontotillatelsesliste. Caddy-konfigurasjonen monteres skrivebeskyttet fra
 `deploy/Caddyfile`, slik at driftskonfigurasjon kan oppdateres uten nye appbilder.
@@ -91,7 +92,7 @@ nettverksfeil vises på innloggingssiden. Skjulte knapper er aldri tilgangskontr
   velger Django, Django REST Framework, django-allauth og PostgreSQL, med
   sikkerhet, lite driftsarbeid og forutsigbare kostnader som prioriteringer.
   Backend er implementert og første serverversjon kjører med Google-innlogging
-  for testnettverket. Ekstern backup og krav før offentlig åpning gjenstår.
+  som første innloggingsmetode. Ekstern gjenoppretting er prøvd.
 
 ## Innholdsmodulene
 

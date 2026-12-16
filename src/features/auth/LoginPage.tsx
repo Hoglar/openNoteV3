@@ -1,5 +1,5 @@
 import { useEffect, useState } from 'react';
-import { Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
+import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { PlaceholderPage } from '../../shared/PlaceholderPage';
 import { useSession } from './Session';
 
@@ -20,6 +20,9 @@ export function LoginPage({ accountPage = false }: { accountPage?: boolean }) {
 
   return (
     <PlaceholderPage eyebrow="Account" title={user ? (accountPage ? 'My account' : 'Choose a username') : 'Sign in'}>
+      <p>Anyone can read your notes, comments, stars and maps. Your practice history is private.{' '}
+        <Link className="text-link" to="/privacy">Privacy notice</Link>
+      </p>
       {loading ? <p role="status">Checking sign-in…</p> : error ? <>
         <p role="alert">{error}</p>
         <button className="primary-button" onClick={() => void refresh()}>Try again</button>
