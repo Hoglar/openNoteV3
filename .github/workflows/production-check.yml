@@ -25,6 +25,7 @@ jobs:
           persist-credentials: false
       - name: Lag separat testkonfigurasjon
         run: |
+          echo "DOCKER_CONFIG=$(mktemp -d)" >> "$GITHUB_ENV"
           umask 077
           cat > .env.production <<'ENV'
           SITE_DOMAIN=localhost

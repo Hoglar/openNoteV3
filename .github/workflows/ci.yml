@@ -72,21 +72,19 @@ jobs:
       POSTGRES_PASSWORD: opennote-ci-only-password
       POSTGRES_HOST: 127.0.0.1
       POSTGRES_PORT: '5432'
-    services:
-      postgres:
-        image: postgres:17.11-bookworm
-        env:
-          POSTGRES_DB: opennote_ci
-          POSTGRES_USER: opennote_ci
-          POSTGRES_PASSWORD: opennote-ci-only-password
-        ports:
-          - 5432:5432
-        options: >-
-          --health-cmd "pg_isready -U opennote_ci -d opennote_ci"
-          --health-interval 5s
-          --health-timeout 5s
-          --health-retries 10
     steps:
+      - name: Start isolert PostgreSQL med ren Docker-konfigurasjon
+        run: |
+          export DOCKER_CONFIG="$(mktemp -d)"
+          docker run --detach --name opennote-ci-db --publish 127.0.0.1:5432:5432 \
+            --env POSTGRES_USER --env POSTGRES_PASSWORD --env POSTGRES_DB postgres:17.11-bookworm
+          for attempt in {1..50}; do
+            if docker exec opennote-ci-db pg_isready -h 127.0.0.1 -U "$POSTGRES_USER" -d "$POSTGRES_DB"; then
+              exit 0
+            fi
+            sleep 1
+          done
+          exit 1
       - name: Hent kode
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
         with:
