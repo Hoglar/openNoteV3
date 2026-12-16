@@ -5,79 +5,94 @@ import { useSession } from './Session';
 export function PrivacyPage() {
   const { user } = useSession();
   return (
-    <PlaceholderPage eyebrow="Draft · 16 December 2026" title="Privacy notice">
+    <PlaceholderPage eyebrow="Last updated · 16 December 2026" title="Privacy notice">
       <Link className="text-link" to={user ? '/account' : '/login'}>
         {user ? 'Back to my account' : 'Back to sign in'}
       </Link>
-      <p className="callout">openNote is in public beta. This notice is a draft.
-        We are reviewing the legal bases below, retention practices and international transfers.
-        Please avoid sharing sensitive information or personal details about other people.</p>
+      <p className="callout">openNote is in public beta. Anyone can read your published notes,
+        comments, stars and maps. Your practice history is private. You can read without an account.</p>
 
       <h2>Who is responsible for your data?</h2>
-      <p>Martin Høghaug Larsen operates openNote and is the data controller.
-        For privacy questions or to exercise your rights, email{' '}
-        <a className="text-link" href="mailto:martin.hoglar@gmail.com">martin.hoglar@gmail.com</a>.</p>
-      <p>If you contact us by email, we use your email address and message to respond to your request.
-        We plan to delete correspondence within 90 days of closing a request unless
-        we need to keep a record for longer for a documented reason.</p>
+      <p>Martin Høghaug Larsen operates openNote in Norway and is the data controller.
+        For privacy questions, requests or concerns about a post, email{' '}
+        <a className="text-link" href="mailto:martin.hoglar@gmail.com">martin.hoglar@gmail.com</a>.
+        Please do not send passwords, identity documents or sensitive details.</p>
 
       <h2>What everyone can see</h2>
-      <p>Anyone, including visitors without an account, can read your notes, comments,
-        stars and maps. Your public username appears with your contributions. You can use
-        a pseudonym. Once saved, your username is permanent.</p>
-      <p>Only publish material you are comfortable sharing. Anyone can copy it or export
-        a star. Deleting a post cannot remove copies other people have saved.</p>
+      <p>Saving a contribution makes it public. This includes tags, links, star positions
+        and connections on your map. The public API also shows your username, openNote
+        account ID and publication or edit times. Your Google ID stays private.
+        You can choose a pseudonym. Your username is permanent once saved.</p>
+      <p>Avoid posting sensitive information or personal details about others. Anyone can
+        copy a post or export a star. Deleting the original cannot remove those copies.</p>
 
       <h2>Signing in and practising</h2>
-      <p>You can read public content without signing in. To publish or save progress, you need
-        an account. Your sign-in provider receives your login request. We use the provider’s
-        name and account ID to recognise you when you return. We keep your openNote username,
-        account creation time and sign-in timestamps. We do not store your provider password,
-        email address, profile photo or access tokens as part of your openNote account.</p>
-      <p>We track completed exercises, repetition counts and the last time you practised
-        so you can continue a round. Other users cannot see your practice history.</p>
+      <p>To publish or save progress you need an account. When you choose Google,
+        Google receives your sign-in request and gives us an account identifier.
+        We store it with the provider name, your openNote ID, username, creation date
+        and sign-in timestamps. We do not keep your Google password, email address,
+        profile photo or access tokens in your openNote account.</p>
+      <p>We save exercise completion, repetition counts and the last completion time
+        per exercise so you can continue practising. Other users cannot see this history.
+        We use these records and your account and content to provide the features you
+        request under our agreement with you (GDPR Article 6(1)(b)).</p>
 
-      <h2>Cookies and hosting</h2>
-      <p>A session cookie keeps you signed in for up to seven days. A second cookie
-        protects forms against forged requests and expires 52 weeks after it was last
-        set. We use no advertising or analytics cookies.</p>
-      <p>One.com hosts the app and database in Europe. The server uses a short-lived
-        identifier derived from your IP address to limit repeated requests.</p>
-      <p>Google handles sign-in and Gmail receives messages sent to our contact address.
-        Google may process data outside the European Economic Area. See{' '}
+      <h2>Cookies and security</h2>
+      <p>We use two necessary cookies. <strong>sessionid</strong> keeps your session
+        for up to seven days. <strong>csrftoken</strong> protects forms from forged requests
+        and expires 52 weeks after it was last set. We use no advertising or analytics cookies.</p>
+      <p>Our server uses your IP address to handle requests. To limit repeated sign-in
+        attempts and changes, we count requests under a temporary identifier derived
+        from that address. Counters expire in about a minute.</p>
+      <p>We rely on our legitimate interests in preventing abuse, diagnosing faults and
+        recovering lost data for request limits, technical logs and backups
+        (Article 6(1)(f)). You can ask how we weighed those interests against your privacy.</p>
+
+      <h2>Who handles your data and where?</h2>
+      <p>One.com hosts the app and database for us in Europe. Its{' '}
+        <a className="text-link" href="https://www.one.com/en-gb/legal/dpa/">list of service providers</a>{' '}
+        identifies German providers for the data centre and monitoring of our server type.
+        The operator also keeps encrypted backup copies on separate computers.</p>
+      <p>Google handles sign-in and provides Gmail for our contact address under its{' '}
+        <a className="text-link" href="https://policies.google.com/privacy">privacy policy</a>.
+        Google may process data outside the European Economic Area, including in the US.
+        For covered transfers to certified US organisations, the European Commission
+        recognises the EU–US Data Privacy Framework as providing adequate protection.
+        Google also uses standard contractual clauses where applicable. See{' '}
         <a className="text-link" href="https://policies.google.com/privacy/frameworks">Google’s
-        transfer safeguards</a>. Please do not email identity documents.</p>
-
-      <h2>Why we process data</h2>
-      <p>We use account details, public contributions and exercise progress to provide
-        the features you request (GDPR Article 6(1)(b)). Our legitimate interests in
-        preventing abuse, diagnosing faults and recovering lost data support request limits,
-        technical logs and backups (Article 6(1)(f)). You can object or ask us about
-        this assessment. We handle requests to exercise your rights to meet our legal
-        obligations (Article 6(1)(c)).</p>
+        transfer safeguards</a> or contact us for details or a copy of applicable safeguards.</p>
 
       <h2>Deleting your data</h2>
+      <p>We keep your account and progress until you delete your account or the relevant
+        content is deleted. Inactivity does not automatically delete your account.
+        We review the need to keep accounts after two years of inactivity.</p>
       <p>You can edit or delete your notes, comments and original stars. Removing a star
-        from your map keeps its position and your practice history for later use.</p>
-      <p>Choose <strong>My account → Delete account</strong> to remove your account,
-        contributions, map and practice history from the live database. This also removes
-        comments on your notes and borrowed links to your stars, including practice on
-        those stars in other people’s maps.</p>
-      <p>We keep your account until you delete it. We plan to review inactive accounts
-        after two years. Inactivity does not automatically delete your account.</p>
-      <p>Database backups help us recover from failures. They can contain account data,
-        sessions and deleted content. We remove server backups after 30 days
-        when the next daily backup succeeds. Encrypted copies downloaded manually
-        are cleared after 30 days at the next successful download on that computer
-        or during separate cleanup.</p>
-      <p>We use limited server logs to diagnose technical problems. Older logs are replaced
-        as log files fill up. There is no fixed deletion date.</p>
+        from your map removes its connections but keeps its position and your progress
+        in case you add it again. Deleting the original removes it and its practice
+        records from every map. Deleting a note also deletes comments on it.</p>
+      <p>Use <strong>My account → Delete account</strong> to remove your account,
+        contributions, map and practice history from the live database. Other sessions
+        lose access. A daily job removes expired session records.</p>
+      <p>Database backups may still contain deleted content and session data. We remove
+        server backups after 30 days when the next daily backup succeeds. Encrypted
+        downloads are removed after 30 days at the next successful download on that
+        computer or a separate cleanup. Failed backups or offline computers can delay removal.</p>
+      <p>Older logs are replaced as log files fill up. Each openNote container keeps
+        up to two 1 MB files. How long entries remain depends on the volume of messages.</p>
 
       <h2>Your rights</h2>
-      <p>You can ask for access to your data, corrections or deletion. Depending on the
-        circumstances, you can also object to processing, request restrictions or ask
-        for a portable copy. You can complain to your local data protection authority
-        or Norway’s <a className="text-link" href="https://www.datatilsynet.no/">Datatilsynet</a>.</p>
+      <p><strong>You can object to processing based on legitimate interests because of
+        your particular situation.</strong> You can also request access, correction,
+        deletion, restriction or a portable copy of your data where applicable.</p>
+      <p>Email us with your public username or a link to the relevant post.
+        We may need to verify your identity. We normally respond within one month.
+        You can complain to your local data protection authority or Norway’s{' '}
+        <a className="text-link" href="https://www.datatilsynet.no/">Datatilsynet</a>.</p>
+      <p>We use your email address and message to handle rights requests as required by law
+        (Articles 6(1)(c) and 12–22). For other enquiries we rely on our legitimate
+        interest in responding and resolving problems (Article 6(1)(f)). We delete
+        correspondence within 90 days of closing the matter unless we need a record
+        for an ongoing dispute or a legal obligation.</p>
     </PlaceholderPage>
   );
 }

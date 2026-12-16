@@ -26,11 +26,14 @@ grunnlaget i Spec 002 og 004. Ingen hosting eller betalte tjenester opprettes.
   Før innlogging fremgår det at innhold og kart er offentlige og øving er privat.
   Siden forklarer databruk, synlighet, informasjonskapsler, sletting og rettigheter.
   Den oppgir behandlingsansvarlig med navn og klikkbar e-postadresse.
-  Den er merket som utkast i offentlig beta til behandlingsgrunnlag,
-  lagringstider og eventuelle overføringer utenfor EØS er avklart.
+  Erklæringen har oppdateringsdato uten utkastmerking. Offentlig beta gjelder appen.
+  Forklar offentlig openNote-ID, privat leverandør-ID, Google, Gmail, One.com,
+  mulige overføringer utenfor EØS, grunnlag per formål, rett til å protestere
+  og klage, normal svarfrist og daglig sletting av utløpte økter.
   Forklar opprydding etter 30 døgn ved neste vellykkede daglige backup
-  på VPS-en eller manuelle nedlasting på den aktuelle maskinen, og planlagt
-  sletting 90 dager etter avsluttede henvendelser. Kontoer skal vurderes
+  på VPS-en eller manuelle nedlasting på den aktuelle maskinen, og manuell
+  sletting av e-post innen 90 dager etter avslutning med unntak for pågående
+  tvist eller lovkrav. Kontoer skal vurderes
   manuelt etter to års inaktivitet. Ingen automatisk kontosletting.
   Personvernsiden forklarer formålet med driftslogger og størrelsesbasert
   rotasjon uten fast slettefrist.
@@ -112,7 +115,8 @@ Innlogging, navnevalg og den delte kontovisningen bruker engelsk.
 9. Første og gjentatt innlogging ender på ACTION etter fullført navnevalg.
    «Delete account…» vises bare når brukeren åpner «My account».
 10. Personvernsiden kan åpnes med tastatur og lastes direkte uten innlogging.
-    Den er lesbar også når oppslag av brukerøkten feiler.
+    Den er lesbar også når oppslag av brukerøkten feiler. Test oppdateringsdato,
+    offentlig og privat ID, øktopprydding, overføringsinformasjon og protestrett.
 
 ## Før offentlig drift
 

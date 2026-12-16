@@ -48,10 +48,16 @@ test('privacy notice is readable before sign-in and without session data', async
   await page.reload();
   await expect(page.getByRole('heading', { name: 'Privacy notice' })).toBeVisible();
   await expect(page.getByText(/openNote is in public beta/)).toBeVisible();
+  await expect(page.getByText(/last updated/i)).toBeVisible();
+  await expect(page.locator('body')).not.toContainText(/draft|utkast/i);
+  await expect(page.getByText(/Your Google ID stays private/)).toBeVisible();
+  await expect(page.getByText(/daily job removes expired session records/)).toBeVisible();
+  await expect(page.getByRole('link', { name: /transfer safeguards/ })).toHaveAttribute('href', 'https://policies.google.com/privacy/frameworks');
+  await expect(page.getByText(/You can object to processing/)).toBeVisible();
   await expect(page.getByText(/Martin Høghaug Larsen operates openNote/)).toBeVisible();
   await expect(page.getByRole('link', { name: 'martin.hoglar@gmail.com' })).toHaveAttribute('href', 'mailto:martin.hoglar@gmail.com');
   await expect(page.getByRole('heading', { name: 'Deleting your data' })).toBeVisible();
-  await expect(page.getByText(/remove server backups after 30 days/)).toBeVisible();
+  await expect(page.getByText(/remove\s+server backups after 30 days/)).toBeVisible();
   await expect(page.getByText(/Older logs are replaced as log files fill up/)).toBeVisible();
   await expect(page.getByText(/Inactivity does not automatically delete/)).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);

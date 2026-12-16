@@ -372,10 +372,11 @@ Grunnlag: [Djangos produksjonskontroll](https://docs.djangoproject.com/en/5.2/ho
 og [Compose-oppstartsrekkefølge](https://docs.docker.com/compose/how-tos/startup-order/).
 
 
-## Daglig opprydding (klargjort, ikke aktivert)
+## Daglig opprydding
 
-En separat timer for utløpte Django-økter er klargjort for VPS-en. Den kjører
-kl. 04.15 lokal tid og tar igjen en uteblitt kjøring ved oppstart.
+Timeren for utløpte Django-økter ble aktivert på VPS-en 16. desember 2026.
+Første manuelle kjøring bestod. Den kjører kl. 04.15 UTC på VPS-en og tar
+igjen en uteblitt kjøring ved oppstart. Ved ny installasjon:
 
 ```sh
 sudo install -m 644 deploy/systemd/opennote-retention.{service,timer} /etc/systemd/system/
