@@ -45,7 +45,7 @@ Innlogging, navnevalg og den delte kontovisningen bruker engelsk.
   GitHub. En ukonfigurert leverandør vises deaktivert med forklaring.
 - OAuth startes med CSRF-beskyttet POST, med `state` og PKCE via allauth.
   Returen går alltid til `/login`. Med valgt brukernavn sendes brukeren videre til
-  startsiden (`/`) med ACTION. Ved første innlogging vises navnevalget, og
+  startsiden (`/`). Ved første innlogging vises navnevalget, og
   vellykket lagring åpner samme startside.
 - Første godkjente leverandørinnlogging oppretter en lokal konto. Brukeren velger
   deretter et offentlig, permanent brukernavn på 2–40 tegn. Navnet trimmes;
@@ -113,7 +113,7 @@ Innlogging, navnevalg og den delte kontovisningen bruker engelsk.
    Frontend forklarer at navnet låses og viser feil for opptatt navn og nettverksfeil.
 8. Innloggingssiden og menyen kontrolleres på mobil og desktop, inkludert
    manglende konfigurasjon, navnevalg, bevart økt og feil ved utlogging.
-9. Første og gjentatt innlogging ender på ACTION etter fullført navnevalg.
+9. Første og gjentatt innlogging ender på startsiden etter fullført navnevalg.
    «Delete account…» vises bare når brukeren åpner «My account».
 10. Personvernsiden kan åpnes med tastatur og lastes direkte uten innlogging.
     Den er lesbar også når oppslag av brukerøkten feiler. Test oppdateringsdato,

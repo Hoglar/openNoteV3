@@ -17,9 +17,10 @@ Easy Work bruker også engelsk i kartet, stjerneeditoren og øvingen.
 - Fast, vertikal venstremeny og ett stort arbeidsområde til høyre.
 - Mørk, EVE-inspirert stil: mørke flater, tynne panelkanter og diskrete lysende
   aksenter. Ingen flyttbare eller skalerbare vinduer.
-- Startsiden viser bare **ACTION**, sentrert vannrett og loddrett i arbeidsområdet.
-  Teksten har en diskret strek under seg. Ingen app er valgt.
-- Når musepekeren beveges over ACTION, lysner teksten lokalt rundt pekeren med
+- Startsiden viser **openNote**, sentrert vannrett og loddrett i arbeidsområdet.
+  Under den diskrete streken står «Under construction» i mindre, dempet skrift.
+  Ingen app er valgt.
+- Når musepekeren beveges over openNote, lysner teksten lokalt rundt pekeren med
   en svak cyan glød. Effekten forsvinner når pekeren forlater teksten. På
   berøringsskjermer vises teksten med streken, uten pekereffekten.
 - Menyen er 56 px bred og viser bare ikoner på både desktop og mobil. Valgt app
@@ -41,7 +42,7 @@ og PostgreSQL brukes nå for kontoer og økter, beskrevet i [Spec 003](003-auth.
 
 | URL | Innhold |
 | --- | --- |
-| `/` | Bare ACTION i arbeidsområdet. |
+| `/` | openNote med «Under construction» under tittelen. |
 | `/notes` | Notatoversikt, søk og temafiltrering etter Spec 002. |
 | `/easy-work` | Stjernekart og offentlig stjernebibliotek etter Spec 004. |
 | `/todo` | Privat oppgaveliste eller lenke til innlogging etter Spec 008. |
@@ -62,8 +63,9 @@ og PostgreSQL brukes nå for kontoer og økter, beskrevet i [Spec 003](003-auth.
 
 ## Akseptansekriterier
 
-1. `/` viser venstremenyen og ACTION sentrert i høyrepanelet, med en diskret
+1. `/` viser venstremenyen og openNote sentrert i høyrepanelet, med en diskret
    understrek og lokal lysning som følger musepekeren over teksten.
+   «Under construction» er sentrert under streken på mobil og desktop.
 2. Appvalg viser riktig appside, URL og aktiv markering uten full sideinnlasting.
 3. Direkte URL-er, oppfriskning og frem/tilbake viser riktig side.
 4. Inn-/utlogging følger Spec 003; oppfriskning gjenoppretter tilstanden fra serveren.

@@ -10,9 +10,10 @@ export function HomePage() {
 
   return (
     <div className="home-page">
-      <h1 className="action-word" onPointerEnter={updateGlow} onPointerMove={updateGlow}>
-        ACTION
+      <h1 className="home-title" onPointerEnter={updateGlow} onPointerMove={updateGlow}>
+        openNote
       </h1>
+      <p className="home-status" lang="en">Under construction</p>
     </div>
   );
 }

@@ -18,7 +18,8 @@ test.beforeEach(async ({ page }) => {
 test('start page, client navigation and browser history', async ({ page }) => {
   await page.goto('/');
   const main = page.getByRole('main');
-  await expect(main).toHaveText('ACTION');
+  await expect(main.getByRole('heading', { name: 'openNote', exact: true })).toBeVisible();
+  await expect(main.getByText('Under construction', { exact: true })).toBeVisible();
   await expect(page.locator('nav [aria-current="page"]')).toHaveCount(0);
 
   // A full reload destroys this marker. It must survive client navigation.
@@ -36,7 +37,8 @@ test('start page, client navigation and browser history', async ({ page }) => {
   await expect(page).toHaveURL('/easy-work');
   expect(await page.evaluate(() => Reflect.get(window, '__navigationMarker'))).toBe('same-document');
   await page.getByRole('link', { name: 'openNote – home' }).click();
-  await expect(main).toHaveText('ACTION');
+  await expect(main.getByRole('heading', { name: 'openNote', exact: true })).toBeVisible();
+  await expect(main.getByText('Under construction', { exact: true })).toBeVisible();
 });
 
 test('privacy notice is readable before sign-in and without session data', async ({ page }) => {
@@ -153,13 +155,14 @@ test('new user chooses a permanent username with validation feedback', async ({ 
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 });
 
-test('returning user lands on ACTION and opens account settings from the menu', async ({ page }) => {
+test('returning user lands on the home page and opens account settings from the menu', async ({ page }) => {
   await page.route('**/api/auth/session/', route => route.fulfill({ json: {
     ...anonymousSession, user: { id: 'test-id', displayName: 'Månestjerne', needsDisplayName: false },
   } }));
   await page.goto('/login');
   await expect(page).toHaveURL('/');
-  await expect(page.getByRole('main')).toHaveText('ACTION');
+  await expect(page.getByRole('heading', { name: 'openNote', exact: true })).toBeVisible();
+  await expect(page.getByText('Under construction', { exact: true })).toBeVisible();
   await page.getByRole('link', { name: 'My account' }).press('Enter');
   await expect(page).toHaveURL('/account');
   await expect(page.getByRole('heading', { name: 'Signed in as Månestjerne' })).toBeVisible();
@@ -186,13 +189,17 @@ test('provider login posts CSRF and a fixed callback', async ({ page }) => {
   await expect(page.getByRole('alert')).toContainText('cancelled or failed');
 });
 
-test('responsive panels, centered ACTION, and keyboard navigation', async ({ page }, testInfo) => {
+test('responsive panels, centered openNote, and keyboard navigation', async ({ page }, testInfo) => {
   await page.goto('/');
   const mobile = testInfo.project.name === 'mobile';
   const panel = await page.getByRole('main').boundingBox();
-  const heading = await page.getByRole('heading', { name: 'ACTION' }).boundingBox();
+  const heading = await page.getByRole('heading', { name: 'openNote' }).boundingBox();
+  const status = await page.getByText('Under construction', { exact: true }).boundingBox();
   expect(panel).not.toBeNull();
   expect(heading).not.toBeNull();
+  expect(status).not.toBeNull();
+  expect(status!.y).toBeGreaterThan(heading!.y + heading!.height);
+  expect(Math.abs(status!.x + status!.width / 2 - (panel!.x + panel!.width / 2))).toBeLessThan(2);
   expect(panel!.x).toBe(56);
   expect(Math.abs(heading!.x + heading!.width / 2 - (panel!.x + panel!.width / 2))).toBeLessThan(2);
   expect(Math.abs(heading!.y + heading!.height / 2 - (panel!.y + panel!.height / 2))).toBeLessThan(2);
