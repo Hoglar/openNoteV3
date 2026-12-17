@@ -1,3 +1,6 @@
+import re
+
+from django.utils.text import Truncator
 from rest_framework import serializers
 
 from common.api import AuthorSerializer, StrictSerializer
@@ -30,10 +33,19 @@ class NoteSerializer(StrictSerializer):
 
 class NoteSummarySerializer(serializers.ModelSerializer):
     owner = AuthorSerializer(read_only=True)
+    excerpt = serializers.SerializerMethodField()
+
+    def get_excerpt(self, note):
+        # Keep the preview small and strip common Markdown without rendering HTML.
+        text = note.body[:1000]
+        text = re.sub(r'^ *(?:#{1,6}|>|[-+*]|\d+\.) +|^```[^\n]*', '', text, flags=re.M)
+        text = re.sub(r'!?\[([^\]]*)\]\([^)]*\)', r'\1', text)
+        text = re.sub(r'(`+|\*{1,3}|__|~~|[$]{1,2})(.+?)\1', r'\2', text, flags=re.S)
+        return Truncator(' '.join(text.split())).chars(300)
 
     class Meta:
         model = Note
-        fields = ['id', 'owner', 'title', 'tags', 'updated_at']
+        fields = ['id', 'owner', 'title', 'excerpt', 'tags', 'updated_at', 'view_count']
 
 
 class CommentSerializer(StrictSerializer):

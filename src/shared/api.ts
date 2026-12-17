@@ -7,8 +7,9 @@ export type Page<T> = { count: number; next: string | null; previous: string | n
 export type StarSummary = { id: string; title: string; owner: Author; exercise_count: number; updated_at: string };
 export type Exercise = { id: string; prompt: string; answer: string };
 export type Star = Omit<StarSummary, 'exercise_count'> & { theory: string; exercises: Exercise[] };
-export type NoteSummary = { id: string; title: string; owner: Author; tags: string[]; updated_at: string };
-export type Note = NoteSummary & { body: string; stars: StarSummary[] };
+type NoteBase = { id: string; title: string; owner: Author; tags: string[]; updated_at: string };
+export type NoteSummary = NoteBase & { excerpt: string; view_count: number };
+export type Note = NoteBase & { body: string; stars: StarSummary[] };
 export type Comment = { id: string; body: string; owner: Author; created_at: string; updated_at: string };
 export type Sky = { owner: Author | null; entries: { star: StarSummary; x: number; y: number }[];
   connections: { id: number; source: string; target: string }[] };

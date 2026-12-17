@@ -1,11 +1,21 @@
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q
+from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
+from django.views.decorators.csrf import csrf_protect
+from django.views.decorators.http import require_POST
 from rest_framework import serializers, viewsets
 
 from common.api import Pagination, PublicReadOwnerWrite
 from .models import Note, Comment
 from .serializers import NoteSerializer, NoteSummarySerializer, CommentSerializer
+
+
+@require_POST
+@csrf_protect
+def record_view(request, note_id):
+    updated = Note.objects.filter(pk=note_id).update(view_count=F('view_count') + 1)
+    return HttpResponse(status=204 if updated else 404)
 
 
 class NoteViewSet(viewsets.ModelViewSet):
@@ -14,7 +24,7 @@ class NoteViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
     def get_queryset(self):
-        queryset = Note.objects.select_related('owner').prefetch_related('stars__owner').order_by('-updated_at', 'id')
+        queryset = Note.objects.select_related('owner').order_by('-updated_at', 'id')
         if self.action == 'list':
             q = self.request.query_params.get('q', '')[:160]
             queryset = queryset.filter(Q(title__icontains=q) | Q(body__icontains=q))
@@ -22,7 +32,9 @@ class NoteViewSet(viewsets.ModelViewSet):
                 queryset = queryset.filter(tags__contains=[' '.join(tag.lower().split())])
             if star := self.request.query_params.get('star'):
                 queryset = queryset.filter(stars=serializers.UUIDField().run_validation(star))
-        return queryset
+            return queryset
+        # Saving an edit must not overwrite views recorded since the note was fetched.
+        return queryset.defer('view_count').prefetch_related('stars__owner')
 
     def get_serializer_class(self):
         return NoteSummarySerializer if self.action == 'list' else NoteSerializer

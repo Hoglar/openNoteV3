@@ -103,6 +103,10 @@ nettverksfeil vises på innloggingssiden. Skjulte knapper er aldri tilgangskontr
 - `notes` eier notater, temaetiketter og flate kommentarer. Et notat har en
   valgfri mange-til-mange-relasjon til delt stjerneinnhold i `easywork`.
   Sletting av en stjerne fjerner bare denne relasjonen, ikke notatet.
+  Når lesesiden viser et notat, kan også en anonym leser sende en
+  CSRF-beskyttet POST til `/api/notes/<id>/views/`. Den øker bare notatets
+  teller atomisk. Slik kan editoren hente samme notat uten å telle en visning,
+  og det trengs ingen egen logg over lesere.
 - `easywork` eier `Star` (delt innhold), `Placement` (brukerens permanente
   koordinater og aktiv-status), `Connection` (brukerens forbindelser) og
   `Practice` (egen øving). En stjerne kan brukes i mange kart uten kopiering.

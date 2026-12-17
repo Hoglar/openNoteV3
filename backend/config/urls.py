@@ -6,7 +6,7 @@ from rest_framework.routers import SimpleRouter
 
 from accounts import views
 from todos.views import TaskViewSet
-from notes.views import NoteViewSet, CommentViewSet
+from notes.views import NoteViewSet, CommentViewSet, record_view
 from easywork import views as easywork
 
 router = SimpleRouter()
@@ -19,6 +19,7 @@ comment = CommentViewSet.as_view({'get': 'retrieve', 'patch': 'partial_update', 
 # Only expose the flows the product supports. No password or account-link routes.
 urlpatterns = [
     path('api/', include(router.urls)),
+    path('api/notes/<uuid:note_id>/views/', record_view),
     path('api/notes/<uuid:note_id>/comments/', comments),
     path('api/notes/<uuid:note_id>/comments/<uuid:pk>/', comment),
     path('api/map-owners/', easywork.owners),

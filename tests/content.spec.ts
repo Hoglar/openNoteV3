@@ -9,6 +9,7 @@ const example: Star = { id: 'star-1', title: 'Integrasjon', owner: author, theor
 const emptyPage = (results: unknown[]) => ({ count: results.length, results, next: null, previous: null });
 
 async function fixture(page: BrowserPage, signedIn = true) {
+  const views = new Map<string, number>();
   const notes: Note[] = []; const stars: Star[] = [structuredClone(example), { ...structuredClone(example), id: 'star-2', title: 'Fourier-rekker' }];
   const comments: Comment[] = []; const completed: string[] = []; let repetitions = 0;
   let entries = stars.map((star, index) => ({ star: { ...star, exercise_count: star.exercises.length }, x: 15 + index * 25, y: 28 + index * 25 }));
@@ -49,7 +50,16 @@ async function fixture(page: BrowserPage, signedIn = true) {
         notes.push(note); return ok(note, 201);
       }
       const q = (url.searchParams.get('q') || '').toLowerCase(); const tags = url.searchParams.getAll('tag');
-      return ok(emptyPage(notes.filter(n => (n.title + n.body).toLowerCase().includes(q) && tags.every(tag => n.tags.includes(tag)))));
+      return ok(emptyPage(notes.filter(n => (n.title + n.body).toLowerCase().includes(q) && tags.every(tag => n.tags.includes(tag)))
+        .map(({ id, title, owner, tags, updated_at, body }) => ({
+          id, title, owner, tags, updated_at, excerpt: body.slice(0, 300), view_count: views.get(id) ?? 0,
+        }))));
+    }
+    const viewRoute = path.match(/^\/api\/notes\/([^/]+)\/views\/$/);
+    if (viewRoute && method === 'POST') {
+      const id = viewRoute[1];
+      views.set(id, (views.get(id) ?? 0) + 1);
+      return route.fulfill({ status: 204 });
     }
     const commentRoute = path.match(/^\/api\/notes\/[^/]+\/comments\/(?:([^/]+)\/)?$/);
     if (commentRoute) {
@@ -120,6 +130,45 @@ test('Enter in star search keeps the draft until explicit publication', async ({
   await page.getByRole('button', { name: 'Publish note' }).press('Enter');
   await expect(page).toHaveURL('/notes/note-1');
   expect(state.notes).toHaveLength(1);
+});
+
+test('note cards flow across the board and count only opened notes', async ({ page }, testInfo) => {
+  const { notes } = await fixture(page, false);
+  for (let i = 0; i < 9; i++) {
+    notes.push({
+      id: `note-${i}`, title: i === 1 ? 'X'.repeat(160) : `Study notes ${i}`,
+      owner: author, updated_at: now, stars: [],
+      body: i === 0 ? 'One short idea.' : 'A longer note about the seasons. '.repeat(10),
+      tags: i === 0 ? ['earth', 'sky', 'orbit', 'z'.repeat(40)] : [],
+    });
+  }
+  await page.goto('/notes');
+  const cards = page.locator('.note-card');
+  const first = cards.first();
+  await expect(cards).toHaveCount(notes.length);
+  await expect(first).toContainText('One short idea.');
+  await expect(first).toContainText('0 views');
+  const tone = await first.getAttribute('data-tone');
+  const layout = await cards.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+  expect(layout[1].x > layout[0].x).toBe(testInfo.project.name === 'desktop');
+  expect(layout[1].height).toBeGreaterThan(layout[0].height);
+  expect(await cards.evaluateAll(items => new Set(items.map(item => getComputedStyle(item).backgroundImage)).size)).toBeGreaterThan(1);
+  const title = first.getByRole('link');
+  await title.focus();
+  await page.keyboard.press('Tab');
+  await expect(first.getByRole('button', { name: 'earth' })).toBeFocused();
+  await first.getByRole('button', { name: 'Show 2 more topics' }).press('Enter');
+  await expect(first.getByText('z'.repeat(40))).toBeVisible();
+  expect(await page.locator('.workspace').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await first.getByRole('button', { name: 'orbit' }).press('Enter');
+  await expect(cards).toHaveCount(1);
+  await expect(first).toHaveAttribute('data-tone', tone!);
+  await expect(first).toContainText('0 views');
+  await title.press('Enter');
+  await expect(page.getByRole('heading', { name: 'Comments' })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to notes' }).click();
+  await expect(first).toContainText('1 view');
+  await expect(page).toHaveURL('/notes?tag=orbit');
 });
 
 test('write, preview, retry, edit and find a note; flat Markdown comments', async ({ page }, testInfo) => {

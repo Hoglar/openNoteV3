@@ -33,6 +33,31 @@ class NotesTests(TestCase):
         self.assertEqual(self.client.post('/api/notes/', {}, format='json').status_code, 403)
         self.assertEqual(self.client.post(self.comments, {'body': 'x'}, format='json').status_code, 403)
 
+    def test_summary_has_bounded_plain_excerpt(self):
+        self.note.body = '## Integral $x^2$\n\n**Les** [mer](https://example.org) ' + 'tekst ' * 200
+        self.note.save()
+        summary = self.client.get('/api/notes/').json()['results'][0]
+        self.assertNotIn('body', summary)
+        self.assertTrue(summary['excerpt'].startswith('Integral x^2 Les mer tekst'))
+        self.assertLessEqual(len(summary['excerpt']), 300)
+
+    def test_views_are_public_csrf_protected_and_separate_from_edits(self):
+        client = APIClient(enforce_csrf_checks=True)
+        views = self.detail + 'views/'
+        self.assertEqual(client.get(self.detail).status_code, 200)
+        self.assertEqual(client.get(views).status_code, 405)
+        self.assertEqual(client.post(views).status_code, 403)
+        self.assertEqual(client.get('/api/notes/').json()['results'][0]['view_count'], 0)
+        token = client.get('/api/auth/session/').json()['csrfToken']
+        for _ in range(2):
+            self.assertEqual(client.post(views, HTTP_X_CSRFTOKEN=token).status_code, 204)
+        self.assertEqual(Note.objects.get(pk=self.note.pk).updated_at, self.note.updated_at)
+        self.assertEqual(self.client.patch(self.detail, {'view_count': 99}, format='json').status_code, 400)
+        self.assertEqual(self.client.patch(self.detail, {'title': 'New title'}, format='json').status_code, 200)
+        self.assertEqual(client.get('/api/notes/').json()['results'][0]['view_count'], 2)
+        self.note.delete()
+        self.assertEqual(client.post(views, HTTP_X_CSRFTOKEN=token).status_code, 404)
+
     def test_only_author_can_edit_delete_and_cannot_transfer_ownership(self):
         self.client.force_authenticate(self.reader)
         self.assertEqual(self.client.patch(self.detail, {'body': 'x'}, format='json').status_code, 403)

@@ -36,6 +36,11 @@ og finne innhold etter tema.
 - Kommentarer og filtrering etter tema inngår i første funksjonelle notatversjon.
 - Et notat kan ha flere temaetiketter, for eksempel `matematikk`, `Fourier`
   og `integrasjon`. Notater er ikke begrenset til én kategori eller mappe.
+- Notatoversikten viser en tavle med små kort fra venstre mot høyre.
+  Høyden varierer med innhold og utdragslengde. Hvert notat beholder sin
+  fargetone i den mørke paletten ved søk og ny innlasting.
+- Kortet viser tittel, kort tekstutdrag, klikkbare temaer og en bunnlinje
+  med forfatter, oppdateringsdato og antall visninger.
 - Notatoversikten skal ha tekstsøk og filtrering etter temaetiketter. Et valg
   av en etikett gir tilgang til notater med dette temaet. Søk og temafilter
   skal kunne brukes sammen.
@@ -85,6 +90,12 @@ og finne innhold etter tema.
     Notatsidene bruker én sidetittel uten overtekst.
 16. Brødtekst og inntastet tekst vises i minst 1 rem på mobil og desktop. Ved lesing av
     et notat begrenses tekstbredden til 68 ch på store skjermer.
+17. Kort står ved siden av hverandre når det er plass og i én kolonne på
+    smal mobil. Tastaturet følger resultatorden. Både notat og temaer kan
+    åpnes uten mus, også når titler og etiketter er lange.
+18. Å åpne lesesiden, også uten innlogging eller ved ny innlasting, teller
+    som én visning. Oversikt, søk og åpning av editoren teller ikke.
+    Visninger endrer verken oppdateringsdato eller sortering.
 
 ## Konkret oppførsel og avgrensning
 
@@ -93,6 +104,8 @@ og finne innhold etter tema.
 - Brukeren skriver etiketter separert med komma; mellomrom normaliseres,
   navn lagres med små bokstaver og duplikater fjernes. Maks ti etiketter,
   40 tegn per etikett. Tittel har maks 160 tegn, tekst 50 000 og kommentar 10 000.
+- Visningstallet starter på null også for eksisterende notater. Det er en
+  samlet teller uten leserhistorikk. Hvis telling feiler, kan notatet fortsatt leses.
 - Oversikter og kommentarer har paginering med 20 resultater per side.
 - «Topics and links» samler valgfrie temaer og stjernekoblinger. Gruppen er lukket
   for nye notater og åpen ved redigering når notatet allerede har temaer eller koblinger.

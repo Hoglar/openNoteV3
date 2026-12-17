@@ -1,7 +1,7 @@
-import { useState } from 'react';
+import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useSession } from '../auth/Session';
-import { dateLabel, useMutation, useResource } from '../../shared/api';
+import { api, dateLabel, useMutation, useResource } from '../../shared/api';
 import type { Comment, Note, NoteSummary, Page, StarSummary } from '../../shared/api';
 import { CopyMarkdown, Feedback, Markdown, MarkdownEditor, Pagination, useUnsaved, WriteGate } from '../../shared/Content';
 import exampleNote from './example-note.md?raw';
@@ -47,13 +47,70 @@ function NoteList() {
     </form>
     {params.get('star') && <p className="callout">Showing notes linked to <Link to={`/easy-work/stars/${params.get('star')}`}>this star</Link>.</p>}
     <Feedback resource={resource} />
-    {resource.data && <><div className="card-list">{resource.data.results.map(note => <article className="content-card" key={note.id}>
-      <p className="meta">{note.owner.displayName} · {dateLabel(note.updated_at, 'en')}</p><h2><Link to={{ pathname: note.id, search }}>{note.title}</Link></h2>
-      <div className="tags">{note.tags.map(tag => <button key={tag} onClick={() => { const next = new URLSearchParams(params); next.delete('page'); next.delete('tag'); next.append('tag', tag); setParams(next); }}>{tag}</button>)}</div>
-    </article>)}</div>{!resource.data.count && <div className="empty-state"><h2>{params.size ? 'No matching notes' : 'No notes yet'}</h2>
+    {resource.data && <><NoteBoard notes={resource.data.results} search={search} onTopic={tag => {
+      const next = new URLSearchParams(params);
+      next.delete('page');
+      next.set('tag', tag);
+      setParams(next);
+    }} />{!resource.data.count && <div className="empty-state"><h2>{params.size ? 'No matching notes' : 'No notes yet'}</h2>
         {import.meta.env.DEV && !params.size && <Link className="text-link" to="example">Read an example note</Link>}</div>}
       <Pagination data={resource.data} page={page} onPage={n => { const next = new URLSearchParams(params); next.set('page', String(n)); setParams(next); }} /></>}
   </>;
+}
+
+function NoteBoard({ notes, search, onTopic }: { notes: NoteSummary[]; search: string; onTopic: (tag: string) => void }) {
+  const board = useRef<HTMLDivElement>(null);
+
+  useLayoutEffect(() => {
+    const grid = board.current!;
+    // Use short grid rows to pack different heights while keeping DOM and tab order.
+    const row = 4;
+    const gap = 16;
+    const observer = new ResizeObserver(entries => {
+      for (const entry of entries) {
+        const card = entry.target as HTMLElement;
+        card.style.gridRowEnd = `span ${Math.ceil((entry.borderBoxSize[0].blockSize + gap) / row)}`;
+      }
+      grid.style.gridAutoRows = `${row}px`;
+    });
+    for (const card of grid.children) observer.observe(card, { box: 'border-box' });
+    return () => observer.disconnect();
+  }, [notes]);
+
+  return <div className="note-board" ref={board}>
+    {notes.map(note => <NoteCard key={note.id} note={note} search={search} onTopic={onTopic} />)}
+  </div>;
+}
+
+const tones = ['aqua', 'violet', 'gold', 'blue', 'rose', 'mint'];
+const cardDate = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
+
+function NoteCard({ note, search, onTopic }: { note: NoteSummary; search: string; onTopic: (tag: string) => void }) {
+  const [expanded, setExpanded] = useState(false);
+  const seed = Array.from(note.id).reduce((n, char) => (n * 31 + char.charCodeAt(0)) >>> 0, 0);
+  const topics = expanded ? note.tags : note.tags.slice(0, 2);
+  return <article className="note-card" data-tone={tones[seed % tones.length]}>
+    <h2><Link to={{ pathname: note.id, search }}>{note.title}</Link></h2>
+    {note.excerpt && <p style={{ WebkitLineClamp: 3 + (seed % 5) }}>{note.excerpt}</p>}
+    {topics.length > 0 && <div className="note-topics">
+      {topics.map(tag => <button key={tag} onClick={() => onTopic(tag)}>{tag}</button>)}
+      {note.tags.length > 2 && <button aria-expanded={expanded} onClick={() => setExpanded(!expanded)}
+        aria-label={expanded ? 'Show fewer topics' : `Show ${note.tags.length - 2} more topics`}>
+        {expanded ? 'Less' : `+${note.tags.length - 2}`}
+      </button>}
+    </div>}
+    <footer>
+      <span className="note-author" title={note.owner.displayName}>{note.owner.displayName}</span>
+      <time dateTime={note.updated_at} title={dateLabel(note.updated_at, 'en')}>{cardDate.format(new Date(note.updated_at))}</time>
+      <span className="note-views">
+        <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
+          <path d="M2 12s3.5-7 10-7 10 7 10 7-3.5 7-10 7S2 12 2 12Z" />
+          <circle cx="12" cy="12" r="3" />
+        </svg>
+        {note.view_count.toLocaleString('en')}<span className="sr-only">{note.view_count === 1 ? ' view' : ' views'}</span>
+      </span>
+    </footer>
+  </article>;
 }
 
 function EditNote() {
@@ -91,8 +148,15 @@ function NoteEditor({ initial }: { initial?: Note }) {
 
 function NoteDetail() {
   const { search } = useLocation();
-  const { id } = useParams(); const { user } = useSession(); const navigate = useNavigate(); const mutation = useMutation();
+  const { id } = useParams(); const { user, csrfToken } = useSession(); const navigate = useNavigate(); const mutation = useMutation();
   const resource = useResource<Note>(`/api/notes/${id}/`); const note = resource.data;
+  const counted = useRef<string | null>(null);
+  useEffect(() => {
+    if (!note || !csrfToken || counted.current === note.id) return;
+    counted.current = note.id;
+    // A failed counter update must never interrupt reading.
+    void api(`/api/notes/${note.id}/views/`, { method: 'POST', headers: { 'X-CSRFToken': csrfToken } }).catch(() => {});
+  }, [note, csrfToken]);
   return <><Link className="back-link" to={{ pathname: "/notes", search }}>← Back to notes</Link><Feedback resource={resource} />{note && <>
     <Header title={note.title} /><p className="meta">{note.owner.displayName} · Updated {dateLabel(note.updated_at, 'en')}</p>
     <div className="tags">{note.tags.map(tag => <Link key={tag} to={`/notes?tag=${encodeURIComponent(tag)}`}>{tag}</Link>)}</div>
