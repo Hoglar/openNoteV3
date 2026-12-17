@@ -23,6 +23,11 @@ Det holder å skrive en tittel og velge «Save star». Teori, oppgaver og import
 Tom teori og tomme oppgavesett skjules på stjernesiden. Filformat v1 beholder
 begge feltene og tillater tom tekst og tom liste.
 
+Når teori åpnes, beholder tittelen bredde og plassering. Oppgavene vises
+som sammenleggbare rader med starten av spørsmålet. «Add exercise» åpner
+en ny rad med fokus på spørsmålet. Markdown og matematikk kan forhåndsvises
+ved behov. Lagre og avbryt forblir tilgjengelige mens skjemaet rulles.
+
 ## Kart og lån
 
 - Kartet fyller bredden ved siden av menyen og mesteparten av høyden i første
@@ -46,7 +51,10 @@ begge feltene og tillater tom tekst og tom liste.
 - En offentlig stjerne kan legges i eget kart som en referanse, ikke en kopi.
   Eiers lagrede oppdateringer vises ved neste henting; ingen sanntidssynkronisering.
 - Brukeren kan koble to forskjellige stjerner i eget kart og fjerne forbindelser.
-- «New connected star» på en stjerne i eget kart viser utgangspunktet i editoren.
+- «Connect» ved tittelen åpner søk etter tittel i eget kart med eier, eksisterende
+  koblinger, koble til/fra og «New connected star». Direkte naboer vises som
+  lenker ved tittelen, opptil fire med resten tilgjengelig i dialogen.
+  «New connected star» viser utgangspunktet i editoren.
   Lagring oppretter stjerne, plassering og forbindelse samlet eller ingen av dem.
   Nye tilkoblede stjerner plasseres i nærheten når det er plass. Avbryt går tilbake.
 - «Remove from my map» fjerner bare egen forekomst og dens forbindelser.
@@ -58,7 +66,8 @@ begge feltene og tillater tom tekst og tom liste.
 ## Øving
 
 Når stjernen har oppgaver, leder «Practice» ved tittelen direkte til øvingen.
-«More» samler eksport og eierens redigeringslenke. Teori vises først, deretter én oppgave av gangen med forrige/neste, skjult fasit
+Eieren ser «Edit» direkte og en snarvei til innhold på en tom stjerne.
+«More» samler eksport og fjerning fra eget kart. Teori vises først, deretter én oppgave av gangen med forrige/neste, skjult fasit
 og «Complete and continue». Registrering krever at stjernen finnes i eget kart.
 Egen øving lagres på serveren og deles ikke som offentlig progresjon.
 Vi viser antall registrerte fullføringer og siste øving, uten å hevde mestring.
@@ -89,6 +98,9 @@ eller valg gir full lysstyrke. Lyset viser aktivitet, ikke mestring.
 9. Feil ved henting/lagring vises med mulighet til å prøve igjen; ulagret tekst beholdes.
 10. En stjerne kan lagres med kun tittel og kobles direkte til en egen eller lånt stjerne.
 11. Øvingslys avtar over tid, går bare ett ledd og er privat.
+12. «Connect» fungerer med tastatur og mobil. Søk viser eier og forklarer tomme treff.
+13. Oppgaver kan åpnes, skrives, forhåndsvises og fjernes. Ved manglende
+    spørsmål åpnes riktig rad og spørsmålet får fokus.
 
 ## Avgrensning
 
@@ -100,7 +112,7 @@ Google/GitHub må konfigureres for manuell skrivetesting; det finnes ingen demo-
 ## Verifikasjon av lokal leveranse
 
 TypeScript og produksjonsbygg består. Samlet består 45 backend-tester mot
-PostgreSQL og 50 nettlesertester på mobil og skrivebord med simulerte API-svar.
+PostgreSQL og 54 nettlesertester på mobil og skrivebord med simulerte API-svar.
 Editoren er kontrollert visuelt i begge bredder. En tidligere nettleserkontroll med to isolerte
 brukere mot ekte Vite/Django/PostgreSQL verifiserte opprettelse, notatkobling,
 kommentar, lån, oppdatering, øving, kartfjerning og sletting av originalen.

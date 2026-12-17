@@ -26,6 +26,15 @@ async function fixture(page: BrowserPage, signedIn = true) {
       return ok({ owner: author, entries, connections });
     }
     if (/^\/api\/map\/[^/]+\/$/.test(path) && method === 'DELETE') { const id = path.split('/')[3]; entries = entries.filter(e => e.star.id !== id); connections = connections.filter(c => c.source !== id && c.target !== id); return route.fulfill({ status: 204 }); }
+    if (path === '/api/connections/' && method === 'POST') {
+      const edge = { id: 3, source: body.source, target: body.target };
+      connections.push(edge);
+      return ok(edge);
+    }
+    if (path.startsWith('/api/connections/') && method === 'DELETE') {
+      connections = connections.filter(edge => path !== `/api/connections/${edge.id}/`);
+      return route.fulfill({ status: 204 });
+    }
     if (path === '/api/map-owners/') return ok(emptyPage([author]));
     if (path === '/api/stars/') {
       if (method === 'POST') { if (body.connect_to) connections.push({ id: 2, source: body.connect_to, target: 'star-new' }); const star = { ...body, id: 'star-new', owner: author, updated_at: now }; stars.push(star); entries.push({ star: { ...star, exercise_count: star.exercises.length }, x: 60, y: 40 }); return ok(star, 201); }
@@ -296,7 +305,7 @@ test('import a star template, preserve exercise IDs and edit the original', asyn
   await expect(page).toHaveURL('/easy-work/stars/star-new');
   expect(state.stars.at(-1)?.exercises.map(e => e.id)).toEqual(['potens-01', 'potens-02']);
   const edit = page.getByRole('link', { name: 'Edit', exact: true });
-  await expect(edit).toBeHidden();
+  await expect(edit).toBeVisible();
   await page.getByText('More', { exact: true }).press('Enter');
   await expect(page.getByRole('button', { name: 'Export', exact: true })).toBeVisible();
   await edit.click();
@@ -339,20 +348,71 @@ test('create a connected topic with just a title', async ({ page }, testInfo) =>
   await fixture(page);
   await page.goto('/easy-work/stars/star-1');
   const create = page.getByRole('link', { name: 'New connected star' });
+  const connect = page.getByRole('button', { name: 'Connect', exact: true });
+  await connect.press('Enter');
   await create.press('Enter');
   await expect(page.locator('.star-origin')).toContainText('Integrasjon');
   await page.getByRole('link', { name: 'Cancel' }).click();
   await expect(page).toHaveURL('/easy-work/stars/star-1');
+  await connect.click();
   await create.click();
   await page.getByLabel('Title', { exact: true }).fill('Matte');
   await page.screenshot({ path: testInfo.outputPath('editor.png') });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
-  await page.getByRole('button', { name: 'Theory' }).press('Enter');
-  await expect(page.getByLabel('Theory', { exact: true })).toBeVisible();
-  await page.getByRole('button', { name: 'Exercises' }).click();
+  const title = page.getByLabel('Title', { exact: true });
+  const bounds = await title.boundingBox();
+  await page.getByText('Theory', { exact: true }).press('Enter');
+  await expect(page.getByLabel('Explanation')).toBeVisible();
+  expect(await title.boundingBox()).toEqual(bounds);
   await expect(page.getByRole('button', { name: 'Add exercise' })).toBeVisible();
   await page.getByRole('button', { name: 'Save star' }).click();
   await expect(page.getByRole('heading', { name: 'Matte' })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Integrasjon' })).toBeVisible();
   await expect(page.getByRole('heading', { name: /Theory|Practice/ })).toHaveCount(0);
+});
+
+test('search connections, disconnect and reconnect on my map', async ({ page }, testInfo) => {
+  await fixture(page);
+  await page.goto('/easy-work/stars/star-1');
+  const connect = page.getByRole('button', { name: 'Connect', exact: true });
+  const nearby = page.getByRole('navigation', { name: 'Connected on my map' });
+  await expect(nearby).toContainText('Fourier-rekker');
+  await connect.press('Enter');
+  const dialog = page.getByRole('dialog', { name: 'Connect' });
+  const search = dialog.getByRole('searchbox');
+  await expect(search).toBeFocused();
+  await search.fill('missing');
+  await expect(dialog).toContainText('No matching stars');
+  await search.fill('four');
+  await expect(dialog).toContainText('By Ada');
+  await page.screenshot({ path: testInfo.outputPath('connect.png') });
+  await dialog.getByRole('button', { name: 'Disconnect Fourier-rekker' }).click();
+  await expect(dialog).toBeHidden();
+  await expect(nearby).toHaveCount(0);
+  await connect.click();
+  await dialog.getByRole('button', { name: 'Connect Fourier-rekker', exact: true }).click();
+  await expect(nearby).toContainText('Fourier-rekker');
+  await page.reload();
+  await expect(nearby).toContainText('Fourier-rekker');
+});
+
+test('exercise rows keep save visible and validate hidden prompts', async ({ page }, testInfo) => {
+  const state = await fixture(page);
+  await page.goto('/easy-work/stars/star-1');
+  await page.getByRole('link', { name: 'Edit', exact: true }).click();
+  await page.getByRole('button', { name: 'Add exercise' }).click();
+  const question = page.getByRole('textbox', { name: 'Question' });
+  await expect(question).toBeFocused();
+  const save = page.getByRole('button', { name: 'Save star' });
+  await expect(save).toBeInViewport({ ratio: 1 });
+  await page.getByText('3. New exercise').click();
+  await save.click();
+  await expect(question).toBeFocused();
+  await question.fill('Find $x^2$');
+  await page.getByRole('button', { name: 'Preview Question' }).click();
+  await expect(page.locator('.star-field .katex')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('question.png') });
+  await save.click();
+  await expect(page.getByRole('heading', { name: 'Integrasjon' })).toBeVisible();
+  expect(state.stars[0].exercises[2].prompt).toBe('Find $x^2$');
 });
