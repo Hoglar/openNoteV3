@@ -28,7 +28,7 @@ async function fixture(page: BrowserPage, signedIn = true) {
     if (/^\/api\/map\/[^/]+\/$/.test(path) && method === 'DELETE') { const id = path.split('/')[3]; entries = entries.filter(e => e.star.id !== id); connections = connections.filter(c => c.source !== id && c.target !== id); return route.fulfill({ status: 204 }); }
     if (path === '/api/map-owners/') return ok(emptyPage([author]));
     if (path === '/api/stars/') {
-      if (method === 'POST') { const star = { ...body, id: 'star-new', owner: author, updated_at: now }; stars.push(star); entries.push({ star: { ...star, exercise_count: star.exercises.length }, x: 60, y: 40 }); return ok(star, 201); }
+      if (method === 'POST') { if (body.connect_to) connections.push({ id: 2, source: body.connect_to, target: 'star-new' }); const star = { ...body, id: 'star-new', owner: author, updated_at: now }; stars.push(star); entries.push({ star: { ...star, exercise_count: star.exercises.length }, x: 60, y: 40 }); return ok(star, 201); }
       return ok(emptyPage(stars.filter(s => s.title.toLowerCase().includes((url.searchParams.get('q') || '').toLowerCase())).map(s => ({ ...s, exercise_count: s.exercises.length }))));
     }
     const starRoute = path.match(/^\/api\/stars\/([^/]+)\/(practice\/)?$/);
@@ -333,4 +333,26 @@ test('anonymous readers see content and errors, but no editing controls', async 
   await page.goto('/notes/new'); await expect(page.getByLabel('Title', { exact: true })).toHaveCount(0); await expect(page.getByText('to write and publish.', { exact: false })).toBeVisible();
   await page.route('**/api/stars/missing/', route => route.fulfill({ status: 404, json: {} }));
   await page.goto('/easy-work/stars/missing'); await expect(page.getByRole('alert')).toContainText('may have been deleted');
+});
+
+test('create a connected topic with just a title', async ({ page }, testInfo) => {
+  await fixture(page);
+  await page.goto('/easy-work/stars/star-1');
+  const create = page.getByRole('link', { name: 'New connected star' });
+  await create.press('Enter');
+  await expect(page.locator('.star-origin')).toContainText('Integrasjon');
+  await page.getByRole('link', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL('/easy-work/stars/star-1');
+  await create.click();
+  await page.getByLabel('Title', { exact: true }).fill('Matte');
+  await page.screenshot({ path: testInfo.outputPath('editor.png') });
+  expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Theory' }).press('Enter');
+  await expect(page.getByLabel('Theory', { exact: true })).toBeVisible();
+  await page.getByRole('button', { name: 'Exercises' }).click();
+  await expect(page.getByRole('button', { name: 'Add exercise' })).toBeVisible();
+  await page.getByRole('button', { name: 'Save star' }).click();
+  await expect(page.getByRole('heading', { name: 'Matte' })).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Integrasjon' })).toBeVisible();
+  await expect(page.getByRole('heading', { name: /Theory|Practice/ })).toHaveCount(0);
 });

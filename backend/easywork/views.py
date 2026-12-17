@@ -9,8 +9,8 @@ from rest_framework.response import Response
 from accounts.models import User
 from common.api import AuthorSerializer, Pagination, PublicReadOwnerWrite
 from .models import Star, Placement, Connection, Practice
-from .serializers import StarSerializer, StarSummarySerializer, ConnectionSerializer
-from .services import add_to_map, exercise_digest, lock_map
+from .serializers import CreateStarSerializer, StarSerializer, StarSummarySerializer, ConnectionSerializer
+from .services import add_to_map, exercise_digest, lock_map, practice_light
 
 
 class StarViewSet(viewsets.ModelViewSet):
@@ -25,13 +25,25 @@ class StarViewSet(viewsets.ModelViewSet):
         return queryset
 
     def get_serializer_class(self):
+        if self.action == 'create':
+            return CreateStarSerializer
         return StarSummarySerializer if self.action == 'list' else StarSerializer
 
     @transaction.atomic
     def perform_create(self, serializer):
         lock_map(self.request.user)
-        star = serializer.save(owner=self.request.user)
-        add_to_map(self.request.user, star)
+        user = self.request.user
+        source_id = serializer.validated_data.pop('connect_to', None)
+        near = None
+        if source_id:
+            near = Placement.objects.select_for_update().filter(owner=user, active=True, star_id=source_id).first()
+            if not near:
+                raise serializers.ValidationError('Utgangspunktet finnes ikke i kartet ditt.')
+        star = serializer.save(owner=user)
+        add_to_map(user, star, near)
+        if near:
+            source, target = sorted([source_id, star.id])
+            Connection.objects.create(owner=user, source_id=source, target_id=target)
 
     @action(detail=True, methods=['get', 'post'], permission_classes=[PublicReadOwnerWrite])
     @transaction.atomic
@@ -100,9 +112,12 @@ def sky(request):
         else:
             owner = get_object_or_404(User, pk=serializers.UUIDField().run_validation(owner_id))
     entries = Placement.objects.filter(owner=owner, active=True).select_related('star__owner').order_by('id')
+    connections = Connection.objects.filter(owner=owner)
+    light = practice_light(owner, [p.star_id for p in entries], connections) if request.user == owner else {}
     return Response({'owner': AuthorSerializer(owner).data,
-                     'entries': [{'star': StarSummarySerializer(p.star).data, 'x': p.x, 'y': p.y} for p in entries],
-                     'connections': ConnectionSerializer(Connection.objects.filter(owner=owner), many=True).data})
+                     'entries': [{'star': StarSummarySerializer(p.star).data, 'x': p.x, 'y': p.y,
+                                  **({'light': light[p.star_id]} if p.star_id in light else {})} for p in entries],
+                     'connections': ConnectionSerializer(connections, many=True).data})
 
 
 @api_view(['DELETE'])

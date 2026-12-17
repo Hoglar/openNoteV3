@@ -15,7 +15,9 @@ export function StarDetail() {
     <WorkHeader title={star.title}>
       {star.exercises.length > 0 && <a className="primary-button" href="#practice">Practice</a>}
     </WorkHeader><p className="meta">By {star.owner.displayName} · Updated {dateLabel(star.updated_at, 'en')}</p>
-    <div className="actions">{canWrite && <button disabled={mutation.busy || sky.loading || !!sky.error} onClick={() => {
+    <div className="actions">
+      {canWrite && inMap && <Link className="primary-button" to={`/easy-work/new?connect=${star.id}`}>New connected star</Link>}
+      {canWrite && <button disabled={mutation.busy || sky.loading || !!sky.error} onClick={() => {
       if (inMap && !window.confirm('Remove this star and its connections from your map? The original star and your practice history will be kept.')) return;
       void mutation.run(async () => { await mutation.send(inMap ? `/api/map/${id}/` : '/api/map/', inMap ? 'DELETE' : 'POST', inMap ? undefined : { star: id }); sky.reload(); });
     }}>{inMap ? 'Remove from my map' : 'Add to my map'}</button>}
@@ -29,8 +31,8 @@ export function StarDetail() {
     </div>
     {!canWrite && <p className="callout"><Link to="/login">{user ? 'Choose a username' : 'Sign in'}</Link> to add this star to your map and track your practice.</p>}
     {user && <Feedback resource={sky} />}{mutation.error && <p className="error-box" role="alert">{mutation.error}</p>}
-    <section className="reading-content"><h2>Theory</h2><Markdown text={star.theory} /></section>
-    <Exercises key={`${star.id}-${user?.id || 'guest'}`} star={star} canPractice={canWrite && inMap} />
+    {star.theory && <section className="reading-content"><h2>Theory</h2><Markdown text={star.theory} /></section>}
+    {star.exercises.length > 0 && <Exercises key={`${star.id}-${user?.id || 'guest'}`} star={star} canPractice={canWrite && inMap} />}
     <section className="related"><h2>Related notes</h2><Link to={`/notes?star=${star.id}`}>View linked notes →</Link></section>
     {inMap && sky.data && <section className="connections"><h2>Connections on my map</h2><p className="muted">Connect this topic to a related star.</p>
       <form className="filter-bar" onSubmit={event => { event.preventDefault(); void mutation.run(async () => { await mutation.send('/api/connections/', 'POST', { source: id, target }); setTarget(''); sky.reload(); }); }}>

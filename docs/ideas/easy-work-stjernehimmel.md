@@ -27,8 +27,9 @@ og hvor lenge det er siden sist.
   til beslektede temaer i samme stjernebilde. Eksempel: Fourier-oppgaver som
   bruker integrasjon kan også bidra til integrasjonsstjernens lysstyrke.
 
-Algoritme, vekter, intervaller og måling av aktivitet er ikke bestemt. Dette
-er en mulig visualisering av vedlikehold, ikke en validert måling av mestring.
+En første lokal versjon bruker siste fullføring, fast halveringstid og litt
+lys til direkte naboer. Se [Spec 004](../specs/004-easy-work.md). Vektene
+kan justeres etter utprøving. Dette er ingen validert måling av mestring.
 
 ### Faglig grunnlag og hypoteser
 
@@ -42,8 +43,7 @@ Aktiv gjenhenting har også støtte som læringsaktivitet:
 
 Størrelse, lysstyrke, langsommere dimming og bonus til nabostjerner er våre
 produktideer, ikke konkrete regler etablert av disse studiene. En forbindelse
-i kartet alene dokumenterer ikke at nabotemaet faktisk er repetert. Før vi lager
-algoritmen, bør vi vurdere hvordan faktisk bruk av relaterte ferdigheter kan
+i kartet alene dokumenterer ikke at nabotemaet faktisk er repetert. Ved videreutvikling bør vi vurdere hvordan faktisk bruk av relaterte ferdigheter kan
 skilles fra bare det å ha en kobling.
 
 ## Gjenstående utforsking

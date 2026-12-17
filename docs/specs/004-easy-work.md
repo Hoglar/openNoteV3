@@ -1,11 +1,11 @@
 # Spec 004 — Easy Work
 
-Status: Publisert på opennote.no. Produksjonsdrift er beskrevet i [Spec 006](006-production.md).
+Status: Ny editor, tilkoblet opprettelse og øvingslys er implementert. Produksjonsdrift er beskrevet i [Spec 006](006-production.md).
 
 ## Formål og innhold
 
 Et offentlig kunnskapskart for enkel repetisjon i alle fag. Hver stjerne har
-tittel, teori i Markdown og inntil 50 oppgaver med stabile ID-er, Markdown-tekst
+tittel, valgfri teori i Markdown og inntil 50 oppgaver med stabile ID-er, Markdown-tekst
 og valgfri fasit. Alle kan lese. Innlogging og valgt brukernavn kreves for å
 skrive. Bare originalens eier kan redigere eller slette den.
 
@@ -17,6 +17,11 @@ Notater, teori, oppgaver og fasit bruker samme trygge Markdown-/mattevisning;
 HTML, bilder og vedlegg støttes ikke. Teori har maks 50 000 tegn, tittel 120,
 hver oppgave/fasit 10 000 tegn. Ved import og lagring kan oppgavelisten være
 inntil 150 000 byte som kompakt JSON i UTF-8, inkludert ID-er og feltnavn.
+
+Det holder å skrive en tittel og velge «Save star». Teori, oppgaver og import
+åpnes ved behov. En vanlig stjerne som «Matte» kan samle flere undertemaer.
+Tom teori og tomme oppgavesett skjules på stjernesiden. Filformat v1 beholder
+begge feltene og tillater tom tekst og tom liste.
 
 ## Kart og lån
 
@@ -41,6 +46,9 @@ inntil 150 000 byte som kompakt JSON i UTF-8, inkludert ID-er og feltnavn.
 - En offentlig stjerne kan legges i eget kart som en referanse, ikke en kopi.
   Eiers lagrede oppdateringer vises ved neste henting; ingen sanntidssynkronisering.
 - Brukeren kan koble to forskjellige stjerner i eget kart og fjerne forbindelser.
+- «New connected star» på en stjerne i eget kart viser utgangspunktet i editoren.
+  Lagring oppretter stjerne, plassering og forbindelse samlet eller ingen av dem.
+  Nye tilkoblede stjerner plasseres i nærheten når det er plass. Avbryt går tilbake.
 - «Remove from my map» fjerner bare egen forekomst og dens forbindelser.
   Plassering og egen øving beholdes ved gjeninnlegging; forbindelser må lages på nytt.
 - «Delete original star» krever bekreftelse og fjerner originalen fra alle kart,
@@ -59,6 +67,14 @@ men beholder antall og tidspunkt. Endret oppgave/fasit må gjøres på nytt;
 stabile ID-er gjør at uendrede oppgaver beholder markeringen. Registrering fra
 en foreldet stjerneversjon avvises med beskjed om å laste siden på nytt.
 
+### Øvingslys
+
+Bare eieren ser øvingslys på eget kart. Siste registrerte fullføring gir fullt
+ekstralys som halveres hver sjuende dag. En direkte nabo får 20 % av dette.
+Kun sterkeste bidrag brukes, uten videre spredning eller endring av øvingsdata.
+Beregningen skjer ved henting. Alle stjerner har synlig grunnlys, og fokus
+eller valg gir full lysstyrke. Lyset viser aktivitet, ikke mestring.
+
 ## Akseptansekriterier
 
 1. En bruker kan opprette, lese, redigere og slette en stjerne med matematikk.
@@ -71,21 +87,21 @@ en foreldet stjerneversjon avvises med beskjed om å laste siden på nytt.
 7. Én oppgave vises om gangen; fullføring, ny runde og siste øving lagres per bruker.
 8. Notater knyttet til en stjerne kan åpnes fra stjernen; sletting sletter ikke notatene.
 9. Feil ved henting/lagring vises med mulighet til å prøve igjen; ulagret tekst beholdes.
+10. En stjerne kan lagres med kun tittel og kobles direkte til en egen eller lånt stjerne.
+11. Øvingslys avtar over tid, går bare ett ledd og er privat.
 
 ## Avgrensning
 
-Adaptiv lysstyrke, størrelse etter aktivitetsnivå, repetisjonsintervaller og
-naboeffekt er fortsatt ideer i [idénotatet](../ideas/easy-work-stjernehimmel.md).
-Første versjon bruker fast lysstyrke/størrelse og enkel registrering av øving.
+Adaptiv halveringstid, størrelse etter aktivitetsnivå og repetisjonsintervaller er fortsatt ideer i [idénotatet](../ideas/easy-work-stjernehimmel.md).
 Kontosletting følger Spec 003 og samme regler for slettede originalstjerner.
 Ingen automatisk retting, sanntidssamarbeid eller privat innhold.
 Google/GitHub må konfigureres for manuell skrivetesting; det finnes ingen demo-login.
 
 ## Verifikasjon av lokal leveranse
 
-TypeScript og produksjonsbygg består. Samlet består 22 backend-tester mot
-PostgreSQL og 24 nettlesertester på mobil/desktop. Kartvisningen er kontrollert
-på nytt etter siste stiljustering. En ekstra nettleserkontroll med to isolerte
+TypeScript og produksjonsbygg består. Samlet består 45 backend-tester mot
+PostgreSQL og 50 nettlesertester på mobil og skrivebord med simulerte API-svar.
+Editoren er kontrollert visuelt i begge bredder. En tidligere nettleserkontroll med to isolerte
 brukere mot ekte Vite/Django/PostgreSQL verifiserte opprettelse, notatkobling,
 kommentar, lån, oppdatering, øving, kartfjerning og sletting av originalen.
 Testkontoer og testinnhold ble ryddet bort. Live Google/GitHub krever egne nøkler.

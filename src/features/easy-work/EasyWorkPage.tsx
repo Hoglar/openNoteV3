@@ -6,12 +6,12 @@ import type { Author, Page, Sky, StarSummary } from '../../shared/api';
 import { Feedback, Pagination, WriteGate } from '../../shared/Content';
 import { WorkHeader } from './WorkHeader';
 import { StarDetail } from './StarDetail';
-import { EditStar, StarEditor } from './StarEditor';
+import { EditStar, NewStar } from './StarEditor';
 
 export function EasyWorkPage() {
   return <section className="content-page feature-page easy-work-page"><Routes>
     <Route index element={<MapPage />} />
-    <Route path="new" element={<><WorkHeader title="New star" /><WriteGate><StarEditor /></WriteGate></>} />
+    <Route path="new" element={<><WorkHeader title="New star" /><WriteGate><NewStar /></WriteGate></>} />
     <Route path="stars/:id/edit" element={<EditStar />} />
     <Route path="stars/:id" element={<StarDetail />} />
     <Route path="*" element={<p>Page not found. <Link to="/easy-work">Back to Easy Work</Link></p>} />
@@ -38,7 +38,7 @@ function MapPage() {
     <Feedback resource={resource} />
     {resource.data && <StarMap key={owner || user?.id || 'empty'} sky={resource.data} query={query} />}
     <footer className="map-footer">
-      {!!resource.data?.entries.length && <p>Select a star to see its connections and open it.</p>}
+      {!!resource.data?.entries.length && <p>Select a star to see its connections.{user && resource.data.owner?.id === user.id && ' Practice brightens a star and its neighbours.'}</p>}
       <a href="#star-library">Star library <span aria-hidden="true">↓</span></a>
     </footer>
   </div><div className="map-directory">
@@ -80,7 +80,7 @@ function StarMap({ sky, query }: { sky: Sky; query: string }) {
           style={{ left: `${entry.x}%`, top: `${entry.y}%` }} aria-label={title} aria-pressed={isSelected}
           onMouseEnter={() => setHovered(id)} onMouseLeave={() => setHovered(null)}
           onFocus={() => setHovered(id)} onBlur={() => setHovered(null)} onClick={() => setSelected(isSelected ? null : id)}>
-          <span className="star-dot" />{!isSelected && <span className="star-name">{title}</span>}
+          <span className="star-dot"><span className="practice-glow" style={{ opacity: entry.light ?? 0 }} /></span>{!isSelected && <span className="star-name">{title}</span>}
         </button>
         {isSelected && <Link ref={openLink} className="star-open-link" to={`stars/${id}`}
           style={{

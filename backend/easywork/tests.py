@@ -81,7 +81,9 @@ class EasyWorkTests(TestCase):
         self.assertEqual(Practice.objects.count(), 1)
         self.assertEqual(self.complete('two').status_code, 400)
         self.borrow()
-        self.assertEqual(self.client.get('/api/map/').json()['entries'], before)
+        restored = self.client.get('/api/map/').json()['entries']
+        self.assertGreater(restored[0].pop('light'), 0.99)
+        self.assertEqual(restored, before)
         self.assertEqual(self.complete().json()['repetitions'], 1)
 
     def test_original_deletion_cascades_references_not_neighbors_or_notes(self):
@@ -167,3 +169,41 @@ class EasyWorkTests(TestCase):
         Placement.objects.bulk_create([Placement(owner=self.owner, star=star, x=10, y=10) for star in stars])
         self.assertEqual(self.client.post('/api/stars/', self.payload, format='json').status_code, 400)
         self.assertEqual(Star.objects.count(), 200)
+
+    def test_connected_creation_requires_active_source_in_own_map(self):
+        self.client.force_authenticate(self.reader)
+        payload = {'title': 'Matte', 'connect_to': str(self.star.pk)}
+        self.assertEqual(self.client.post('/api/stars/', payload, format='json').status_code, 400)
+        self.assertEqual(Star.objects.count(), 1)
+        original = self.borrow().json()['entries'][0]
+        result = self.client.post('/api/stars/', payload, format='json')
+        self.assertEqual(result.status_code, 201, result.data)
+        self.assertEqual(result.data['theory'], '')
+        self.assertEqual(result.data['exercises'], [])
+        sky = self.client.get('/api/map/').json()
+        self.assertEqual(sky['entries'][0], original)
+        new = sky['entries'][1]
+        self.assertLessEqual(abs(new['x'] - original['x']), 14)
+        self.assertLessEqual(abs(new['y'] - original['y']), 14)
+        edge = Connection.objects.get(owner=self.reader)
+        self.assertEqual({str(edge.source_id), str(edge.target_id)}, {str(self.star.pk), result.data['id']})
+        self.client.force_authenticate(self.owner)
+        self.assertEqual(self.client.patch(f'/api/stars/{self.star.pk}/', payload, format='json').status_code, 400)
+
+    def test_private_light_decays_and_reaches_only_direct_neighbours(self):
+        from datetime import timedelta
+        from django.utils import timezone
+
+        source = str(self.star.pk)
+        for title in ['Matte', 'Algebra']:
+            source = self.client.post('/api/stars/', {'title': title, 'connect_to': source}, format='json').data['id']
+        self.complete()
+        Practice.objects.update(completed_at=timezone.now() - timedelta(days=7))
+        entries = self.client.get('/api/map/').json()['entries']
+        self.assertAlmostEqual(entries[0]['light'], 0.5, places=4)
+        self.assertAlmostEqual(entries[1]['light'], 0.1, places=4)
+        self.assertNotIn('light', entries[2])
+        for viewer in [self.reader, None]:
+            self.client.force_authenticate(viewer)
+            public = self.client.get(f'/api/map/?owner={self.owner.pk}').json()
+            self.assertFalse(any('light' in entry for entry in public['entries']))

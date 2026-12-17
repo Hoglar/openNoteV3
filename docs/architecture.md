@@ -117,7 +117,8 @@ nettverksfeil vises på innloggingssiden. Skjulte knapper er aldri tilgangskontr
   ikke kan lagre; innholdsfeltene har egne, strengere grenser.
 - Databasebegrensninger hindrer duplikate kartforekomster og forbindelser.
   Kartendringer og øving bruker transaksjoner med lås per bruker. Opprettelse
-  av stjerne og kartforekomst er atomisk. Sletting følger relasjonenes kaskader.
+  av stjerne, kartforekomst og eventuell forbindelse er atomisk.
+  Kartet beregner privat øvingslys fra siste fullføring ved henting, uten nye lagrede data. Sletting følger relasjonenes kaskader.
 - Oppgaver lagres som en liten, validert JSON-samling med stabile ID-er i
   stjernen. Dette passer en enkel innholdsmal uten egen oppgavetjeneste.
   Øving har en innholdshash som gjør endrede oppgaver ugjort; tidspunktet på
@@ -160,7 +161,7 @@ til VPS-en ved manuell utrulling uten at utviklingsmaskinen må bygge på nytt.
 
 ## Videre produktretning
 
-Adaptiv lysstyrke, stjernestørrelse, repetisjonsintervaller og naboeffekt er
+Adaptiv halveringstid, stjernestørrelse og repetisjonsintervaller er
 fortsatt ideer i [idénotatet](ideas/easy-work-stjernehimmel.md), ikke implementert
 læringsteori. AI kan brukes utenfor portalen; ingen integrert AI er innført.
 Offentlig drift, ratebegrensning, kontosletting og øvrige personvernavklaringer

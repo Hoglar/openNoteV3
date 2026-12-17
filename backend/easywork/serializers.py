@@ -34,13 +34,20 @@ def validate_exercises(value):
 class StarSerializer(StrictSerializer):
     owner = AuthorSerializer(read_only=True)
     title = serializers.CharField(max_length=120)
-    theory = serializers.CharField(max_length=50000)
-    exercises = serializers.JSONField(validators=[validate_exercises])
+    theory = serializers.CharField(max_length=50000, allow_blank=True, default='')
+    exercises = serializers.JSONField(default=list, validators=[validate_exercises])
 
     class Meta:
         model = Star
         fields = ['id', 'owner', 'title', 'theory', 'exercises', 'created_at', 'updated_at']
         read_only_fields = ['id', 'created_at', 'updated_at']
+
+
+class CreateStarSerializer(StarSerializer):
+    connect_to = serializers.UUIDField(write_only=True, required=False)
+
+    class Meta(StarSerializer.Meta):
+        fields = [*StarSerializer.Meta.fields, 'connect_to']
 
 
 class StarSummarySerializer(serializers.ModelSerializer):

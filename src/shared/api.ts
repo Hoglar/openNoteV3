@@ -11,7 +11,7 @@ type NoteBase = { id: string; title: string; owner: Author; tags: string[]; upda
 export type NoteSummary = NoteBase & { excerpt: string; view_count: number };
 export type Note = NoteBase & { body: string; stars: StarSummary[] };
 export type Comment = { id: string; body: string; owner: Author; created_at: string; updated_at: string };
-export type Sky = { owner: Author | null; entries: { star: StarSummary; x: number; y: number }[];
+export type Sky = { owner: Author | null; entries: { star: StarSummary; x: number; y: number; light?: number }[];
   connections: { id: number; source: string; target: string }[] };
 export type Practice = { completed: string[]; repetitions: number; last_practiced: string | null };
 
