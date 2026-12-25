@@ -7,12 +7,14 @@ from rest_framework.routers import SimpleRouter
 from accounts import views
 from todos.views import TaskViewSet
 from habits.views import HabitViewSet
+from books.views import BookViewSet
 from notes.views import NoteViewSet, CommentViewSet, record_view
 from easywork import views as easywork
 
 router = SimpleRouter()
 router.register('todos', TaskViewSet, basename='todo')
 router.register('habits', HabitViewSet, basename='habit')
+router.register('books', BookViewSet, basename='book')
 router.register('notes', NoteViewSet, basename='note')
 router.register('stars', easywork.StarViewSet, basename='star')
 comments = CommentViewSet.as_view({'get': 'list', 'post': 'create'})

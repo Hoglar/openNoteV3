@@ -4,12 +4,16 @@ from django.utils.text import Truncator
 from rest_framework import serializers
 
 from common.api import AuthorSerializer, StrictSerializer
+from books.models import Book
+from books.serializers import BookSerializer
 from easywork.models import Star
 from easywork.serializers import StarSummarySerializer
 from .models import Note, Comment
 
 
 class NoteSerializer(StrictSerializer):
+    book = BookSerializer(read_only=True)
+    book_id = serializers.PrimaryKeyRelatedField(source='book', pk_field=serializers.UUIDField(), queryset=Book.objects.all(), write_only=True, required=False, allow_null=True)
     owner = AuthorSerializer(read_only=True)
     title = serializers.CharField(max_length=160)
     body = serializers.CharField(max_length=50000)
@@ -27,7 +31,7 @@ class NoteSerializer(StrictSerializer):
 
     class Meta:
         model = Note
-        fields = ['id', 'owner', 'title', 'body', 'tags', 'stars', 'star_ids', 'created_at', 'updated_at']
+        fields = ['id', 'owner', 'title', 'body', 'tags', 'stars', 'star_ids', 'book', 'book_id', 'created_at', 'updated_at']
         read_only_fields = ['id', 'created_at', 'updated_at']
 
 

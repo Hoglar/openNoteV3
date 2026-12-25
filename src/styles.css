@@ -359,7 +359,7 @@ summary { cursor: pointer; line-height: 1.6; }
 }
 
 /* Keep all app and account shortcuts reachable in landscape on short screens. */
-@media (max-height: 490px) {
+@media (max-height: 540px) {
   .sidebar { padding-block: 4px; }
   .sidebar .nav-item { min-height: 36px; }
   .sidebar .brand, .sidebar .sidebar-divider { margin-block: 2px; }
@@ -408,7 +408,7 @@ summary { cursor: pointer; line-height: 1.6; }
   .star-save .actions { margin: 0; }
   .star-save .error-box { flex-basis: 100%; }
 }
-@media (max-height: 300px) {
+@media (max-height: 340px) {
   .sidebar { overflow-y: auto; }
 }
 

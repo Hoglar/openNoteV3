@@ -11,6 +11,7 @@ class Note(models.Model):
     body = models.TextField()
     tags = models.JSONField(default=list)
     view_count = models.PositiveBigIntegerField(default=0, editable=False)
+    book = models.ForeignKey('books.Book', null=True, blank=True, related_name='notes', on_delete=models.SET_NULL)
     stars = models.ManyToManyField('easywork.Star', blank=True, related_name='notes')
     created_at = models.DateTimeField(auto_now_add=True)
     updated_at = models.DateTimeField(auto_now=True)

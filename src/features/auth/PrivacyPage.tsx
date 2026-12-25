@@ -10,7 +10,7 @@ export function PrivacyPage() {
         {user ? 'Back to my account' : 'Back to sign in'}
       </Link>
       <p className="callout">openNote is in public beta. Anyone can read your published notes,
-        comments, stars and maps. Your Todo list, habits and practice history are private. You can read without an account.</p>
+        comments, stars, maps and bookshelves, including progress, reviews and ratings. Your Todo list, habits and practice history are private. You can read without an account.</p>
 
       <h2>Who is responsible for your data?</h2>
       <p>Martin Høghaug Larsen operates openNote in Norway and is the data controller.
@@ -36,6 +36,14 @@ export function PrivacyPage() {
         per exercise so you can continue practising. Other users cannot see this history.
         We use these records and your account and content to provide the features you
         request under our agreement with you (GDPR Article 6(1)(b)).</p>
+
+      <h2>Public bookshelves</h2>
+      <p>Adding a book makes your reading status, page, reading dates and any review or rating public
+        under your username. Removing it from your shelf or deleting your account removes these records.
+        Shared catalogue details remain. Removing a book from your shelf keeps your notes.</p>
+      <p>External searches are optional. Our server sends your search text to the provider you choose
+        (Open Library or Biblioteksentralen) without your account details. Results are cached for up to
+        15 minutes. You can also add books manually.</p>
 
       <h2>Private tasks</h2>
       <p>Only you can access your Todo list through openNote. We store each task’s text,
@@ -82,7 +90,7 @@ export function PrivacyPage() {
         in case you add it again. Deleting the original removes it and its practice
         records from every map. Deleting a note also deletes comments on it.</p>
       <p>Use <strong>My account → Delete account</strong> to remove your account,
-        tasks, habits, habit history, contributions, map and practice history from the live database. Other sessions
+        tasks, habits, habit history, bookshelf, reading history, reviews, ratings, contributions, map and practice history from the live database. Other sessions
         lose access. A daily job removes expired session records.</p>
       <p>Database backups may still contain deleted content and session data. We remove
         server backups after 30 days when the next daily backup succeeds. Encrypted

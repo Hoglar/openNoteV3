@@ -33,11 +33,13 @@ class NoteViewSet(viewsets.ModelViewSet):
             queryset = queryset.filter(Q(title__icontains=q) | Q(body__icontains=q))
             for tag in self.request.query_params.getlist('tag')[:10]:
                 queryset = queryset.filter(tags__contains=[' '.join(tag.lower().split())])
+            if book := self.request.query_params.get('book'):
+                queryset = queryset.filter(book_id=serializers.UUIDField().run_validation(book))
             if star := self.request.query_params.get('star'):
                 queryset = queryset.filter(stars=serializers.UUIDField().run_validation(star))
             return queryset
         # Saving an edit must not overwrite views recorded since the note was fetched.
-        return queryset.defer('view_count').prefetch_related('stars__owner')
+        return queryset.select_related('book').defer('view_count').prefetch_related('stars__owner')
 
     def get_serializer_class(self):
         return NoteSummarySerializer if self.action == 'list' else NoteSerializer

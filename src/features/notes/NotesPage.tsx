@@ -2,7 +2,8 @@ import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useSession } from '../auth/Session';
 import { api, dateLabel, useMutation, useResource } from '../../shared/api';
-import type { Comment, Note, NoteSummary, Page, StarSummary } from '../../shared/api';
+import { BookPicker } from "./BookPicker";
+import type { Book, Comment, Note, NoteSummary, Page, StarSummary } from '../../shared/api';
 import { CopyMarkdown, Feedback, Markdown, MarkdownEditor, Pagination, useUnsaved, WriteGate } from '../../shared/Content';
 import exampleNote from './example-note.md?raw';
 import { StarPicker } from '../easy-work/StarPicker';
@@ -128,24 +129,34 @@ function NoteEditor({ initial }: { initial?: Note }) {
   const navigate = useNavigate(); const mutation = useMutation();
   const [title, setTitle] = useState(initial?.title || ''); const [body, setBody] = useState(initial?.body || '');
   const [tags, setTags] = useState(initial?.tags.join(', ') || ''); const [stars, setStars] = useState<StarSummary[]>(initial?.stars || []);
-  const dirty = title !== (initial?.title || '') || body !== (initial?.body || '') || tags !== (initial?.tags.join(', ') || '') || JSON.stringify(stars.map(s => s.id)) !== JSON.stringify((initial?.stars || []).map(s => s.id));
+  const sourceId = initial ? null : new URLSearchParams(search).get('book');
+  const source = useResource<Book>(sourceId ? '/api/books/' + encodeURIComponent(sourceId) + '/' : null);
+  const [chosen, setChosen] = useState<Book | null>();
+  const original = initial?.book ?? source.data ?? null;
+  const book = chosen === undefined ? original : chosen;
+  const pending = !!sourceId && !source.data;
+  const dirty = book?.id !== original?.id || title !== (initial?.title || '') || body !== (initial?.body || '') || tags !== (initial?.tags.join(', ') || '') || JSON.stringify(stars.map(s => s.id)) !== JSON.stringify((initial?.stars || []).map(s => s.id));
   const markSaved = useUnsaved(dirty);
-  return <form className="content-form" onSubmit={event => { event.preventDefault(); void mutation.run(async () => {
-    const result = await mutation.send<Note>(initial ? `/api/notes/${initial.id}/` : '/api/notes/', initial ? 'PATCH' : 'POST', { title, body, tags: tags.split(',').map(t => t.trim()).filter(Boolean), star_ids: stars.map(s => s.id) });
-    markSaved(); navigate({ pathname: `/notes/${result.id}`, search });
+  return <form className="content-form" onSubmit={event => { event.preventDefault(); if (pending) return; void mutation.run(async () => {
+    const result = await mutation.send<Note>(initial ? `/api/notes/${initial.id}/` : '/api/notes/', initial ? 'PATCH' : 'POST', { title, body, tags: tags.split(',').map(t => t.trim()).filter(Boolean), star_ids: stars.map(s => s.id), book_id: book?.id ?? null });
+    markSaved(); navigate({ pathname: `/notes/${result.id}`, search: sourceId ? "" : search });
   }); }}>
     <label>Title<input value={title} onChange={e => setTitle(e.target.value)} maxLength={160} required /></label>
+    {sourceId && <Feedback resource={source} />}
+    {book && <div className="actions"><span>Book · {book.title} · {book.author}</span>
+      <button type="button" onClick={() => setChosen(null)}>Unlink book</button></div>}
     <MarkdownEditor allowSinglePane label="Note text" value={body} onChange={setBody} />
     <details className="note-options" open={Boolean(initial?.tags.length || initial?.stars.length)}>
       <summary>Topics and links</summary>
       <label>Topics<input value={tags} onChange={e => setTags(e.target.value)} placeholder="math, integration" aria-describedby="topic-help" /></label>
       <p className="muted" id="topic-help">Separate topics with commas. Add up to ten.</p>
       <StarPicker selected={stars} onChange={setStars} />
+      {!book && !pending && <BookPicker select={setChosen} />}
     </details>
     {mutation.error && <p className="error-box" role="alert">{mutation.error}</p>}
     <div>
       {!initial && <p className="muted">Anyone can read your published note.</p>}
-      <div className="actions"><button className="primary-button" disabled={mutation.busy || !body.trim()} type="submit">{mutation.busy ? 'Saving…' : initial ? 'Save changes' : 'Publish note'}</button><Link to={{ pathname: initial ? `/notes/${initial.id}` : '/notes', search }}>Cancel</Link></div>
+      <div className="actions"><button className="primary-button" disabled={pending || mutation.busy || !body.trim()} type="submit">{mutation.busy ? 'Saving…' : initial ? 'Save changes' : 'Publish note'}</button><Link to={sourceId ? '/books/' + encodeURIComponent(sourceId) : { pathname: initial ? `/notes/${initial.id}` : '/notes', search }}>Cancel</Link></div>
     </div>
   </form>;
 }
@@ -163,6 +174,7 @@ function NoteDetail() {
   }, [note, csrfToken, user?.id]);
   return <><Link className="back-link" to={{ pathname: "/notes", search }}>← Back to notes</Link><Feedback resource={resource} />{note && <>
     <article className="note-sheet" data-tone={tones[noteSeed(note.id) % tones.length]}>
+    {note.book && <Link className="text-link" to={'/books/' + note.book.id}>Book · {note.book.title}</Link>}
     <Header title={note.title} /><p className="meta">{note.owner.displayName} · Updated {dateLabel(note.updated_at, 'en')}</p>
     <div className="tags">{note.tags.map(tag => <Link key={tag} to={`/notes?tag=${encodeURIComponent(tag)}`}>{tag}</Link>)}</div>
     <div className="reading-content"><Markdown text={note.body} /></div>

@@ -10,7 +10,7 @@ Avveiningen er mer oppsett og koordinering enn med én samlet applikasjon.
 Begge bor i dette repositoryet. React ligger i `src/`, og Django med Django
 REST Framework ligger i `backend/`. PostgreSQL 17 brukes også i backend-testene.
 Backend er en modulær monolitt med implementerte moduler for `accounts`,
-`notes`, `easywork`, `todos` og `habits`. ADR 003 beskriver teknologivalg og driftsretning.
+`notes`, `easywork`, `todos`, `habits` og `books`. ADR 003 beskriver teknologivalg og driftsretning.
 
 [Todo](specs/008-todo.md) har egne endepunkter som alltid filtrerer på
 innlogget eier. Offentlig lesetilgang for notater og stjerner gjelder ikke
@@ -20,6 +20,13 @@ oppgaver. Delmål tilhører én oppgave og arver tilgang og sletting via den. To
 oppslag til eieren, lagrer én rad per registrert vanedag og låser vanen ved
 oppdatering. Kalender, automatisk gjennomføring og statistikk beregnes ved
 lesing fra samme regler. Det trengs ingen nattjobb eller lagrede statistikkopier.
+
+[Books](specs/010-books.md) skiller felles bokdata fra den enkelte leserens
+hylleplass og gjennomlesninger. En unik hylleplass per leser og bok gir én
+vurdering selv ved gjenlesing. Notes eier en valgfri fremmednøkkel til boka
+og tilbyr filtrering på bok. Konto- og hyllefjerning lar katalogen bestå.
+Eksterne søk gjøres i Django mot to faste tjenester med tidsgrense og kort
+mellomlagring. Manuell registrering og lesing fungerer uavhengig av dem.
 
 ## Backend og videre drift
 

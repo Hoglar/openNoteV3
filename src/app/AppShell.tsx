@@ -5,6 +5,7 @@ import { ContentLanguage } from '../shared/contentLanguage';
 import { Icon } from '../shared/Icon';
 
 const titles: Record<string, string> = {
+  '/books': 'Books',
   '/habits': 'Habits',
   '/todo': 'Todo',
   '/privacy': 'Privacy notice',
@@ -16,7 +17,7 @@ export function AppShell() {
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const { pathname } = useLocation();
-  const title = titles[pathname] ?? (pathname.startsWith('/habits/') ? 'Habits' : pathname.startsWith('/notes/') ? 'Notes' : pathname.startsWith('/easy-work/') ? 'Easy Work' : 'Siden finnes ikke');
+  const title = titles[pathname] ?? (pathname.startsWith('/books/') ? 'Books' : pathname.startsWith('/habits/') ? 'Habits' : pathname.startsWith('/notes/') ? 'Notes' : pathname.startsWith('/easy-work/') ? 'Easy Work' : 'Siden finnes ikke');
   const language = title === 'Siden finnes ikke' ? 'nb' : 'en';
   const navigate = useNavigate();
   const workspace = useRef<HTMLElement>(null);
@@ -54,6 +55,10 @@ export function AppShell() {
           <NavLink to="/habits" className="nav-item" aria-label="Habits">
             <Icon name="habits" /><span className="nav-label">Habits</span>
             <span className="nav-tooltip" aria-hidden="true">Habits</span>
+          </NavLink>
+          <NavLink to="/books" className="nav-item" aria-label="Books">
+            <Icon name="books" /><span className="nav-label">Books</span>
+            <span className="nav-tooltip" aria-hidden="true">Books</span>
           </NavLink>
         </nav>
         <div className="session-nav">

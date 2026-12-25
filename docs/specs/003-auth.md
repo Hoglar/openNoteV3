@@ -23,7 +23,7 @@ grunnlaget i Spec 002 og 004. Ingen hosting eller betalte tjenester opprettes.
 ## Oppførsel
 
 - «Privacy notice» åpner `/privacy` fra innlogging, navnevalg og «My account».
-  Før innlogging fremgår det at notater, kommentarer, stjerner og kart er offentlige, mens Todo, vaner og øving er private.
+  Før innlogging fremgår det at notater, kommentarer, stjerner, kart og bokhyller med fremdrift, omtaler og vurderinger er offentlige, mens Todo, vaner og øving er private.
   Siden forklarer databruk, synlighet, informasjonskapsler, sletting og rettigheter.
   Vaner, planer, målinger og avvik er private og slettes med vanen eller kontoen.
   For Todo beskrives privat tilgang, oppgavetekst, delmål, opprettelsestid, prioritet, status og sletting.

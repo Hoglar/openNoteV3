@@ -54,6 +54,10 @@ På lesesiden samles tittel, forfatter, emner, tekst og handlinger i et
 avgrenset panel med lysere bakgrunn. «Edit note» har samme knappestil som
 «Copy Markdown». Kommentarer ligger utenfor panelet.
 
+- Et notat kan knyttes til én bok fra Books. «+ Note» åpner vanlig editor
+  med boka valgt. Eieren kan også velge eller fjerne boka i editoren for
+  eksisterende notater. Lenken går begge veier og kan kombineres med stjerner.
+
 ## Kommentarer
 
 - «Add comment» åpner skrivefeltet. Eksisterende kommentarer er synlige

@@ -1,0 +1,149 @@
+from zoneinfo import ZoneInfo
+
+from django.db import transaction
+from django.db.models import Avg, Count, Q
+from django.utils import timezone
+from rest_framework import serializers, viewsets
+from rest_framework.decorators import action
+from rest_framework.generics import get_object_or_404
+from rest_framework.response import Response
+
+from accounts.models import User
+from common.api import AuthorSerializer, Pagination, PublicReadOwnerWrite
+from .models import Book, Reading, Shelf
+from .serializers import BookSerializer, OpinionSerializer, ShelfSerializer, identity, isbn13
+from .lookup import lookup
+
+
+def search(query):
+    query = query.strip()[:240]
+    try:
+        return Q(isbn=isbn13(query))
+    except ValueError:
+        return Q(title__icontains=query) | Q(author__icontains=query)
+
+
+def today():
+    return timezone.localdate(timezone=ZoneInfo('Europe/Oslo'))
+
+
+def start(shelf):
+    finished = shelf.status == 'finished'
+    day = today()
+    Reading.objects.create(shelf=shelf, started=day, finished=day if finished else None,
+                           page=(shelf.book.pages or 0) if finished else 0)
+
+
+def add(owner, book, status):
+    state = serializers.ChoiceField(choices=['want', 'reading', 'finished']).run_validation(status)
+    shelf, created = Shelf.objects.get_or_create(owner=owner, book=book, defaults={'status': state})
+    if created and state != 'want':
+        start(shelf)
+    return Response(ShelfSerializer(shelf).data, status=201 if created else 200)
+
+
+def shelves():
+    return Shelf.objects.select_related('book', 'owner').prefetch_related('readings')
+
+
+class BookViewSet(viewsets.ReadOnlyModelViewSet):
+    serializer_class = BookSerializer
+    permission_classes = [PublicReadOwnerWrite]
+    pagination_class = Pagination
+
+    def get_queryset(self):
+        books = Book.objects.all()
+        if self.action == 'list':
+            books = books.filter(search(self.request.query_params.get('q', '')))
+        return books
+
+    def page_of(self, queryset, serializer, **extra):
+        page = self.paginate_queryset(queryset)
+        response = self.get_paginated_response(serializer(page, many=True).data)
+        response.data.update(extra)
+        return response
+
+    def retrieve(self, request, pk=None):
+        book = self.get_object()
+        rows = shelves().filter(book=book)
+        stats = rows.aggregate(average=Avg('rating'), ratings=Count('rating'),
+                               reading=Count('id', filter=Q(status='reading')))
+        stats['finished'] = rows.filter(readings__finished__isnull=False).distinct().count()
+        stats['notes'] = book.notes.count()
+        mine = rows.filter(owner=request.user).first() if request.user.is_authenticated else None
+        return Response({**BookSerializer(book).data, **stats, 'mine': ShelfSerializer(mine).data if mine else None})
+
+    @action(detail=False)
+    def readers(self, request):
+        owners = User.objects.filter(shelves__isnull=False,
+                                     display_name__icontains=request.query_params.get('q', '')[:40])
+        return self.page_of(owners.distinct().order_by('display_name', 'id'), AuthorSerializer)
+
+    @action(detail=False)
+    def library(self, request):
+        user_id = serializers.UUIDField().run_validation(request.query_params.get('owner'))
+        owner = get_object_or_404(User, pk=user_id)
+        rows = shelves().filter(owner=owner)
+        if status := request.query_params.get('status'):
+            rows = rows.filter(status=status)
+        if q := request.query_params.get('q'):
+            rows = rows.filter(book__in=Book.objects.filter(search(q)))
+        return self.page_of(rows, ShelfSerializer, owner=AuthorSerializer(owner).data)
+
+    @action(detail=True)
+    def community(self, request, pk=None):
+        return self.page_of(shelves().filter(book=self.get_object()), ShelfSerializer)
+
+    @action(detail=False, methods=['post'])
+    def lookup(self, request):
+        data = serializers.DictField().run_validation(request.data)
+        source = serializers.ChoiceField(choices=['openlibrary', 'biblioteksentralen']).run_validation(data.get('source'))
+        query = serializers.CharField(max_length=160, min_length=2).run_validation(data.get('query'))
+        return Response(lookup(source, query))
+
+    @transaction.atomic
+    def create(self, request):
+        data = serializers.DictField().run_validation(request.data)
+        status = data.pop('status', 'reading')
+        serializer = BookSerializer(data=data)
+        serializer.is_valid(raise_exception=True)
+        fields = serializer.validated_data
+        book, created = Book.objects.get_or_create(identity=identity(fields), defaults=fields)
+        if not created and book.isbn and any(fields[k] != getattr(book, k) for k in ('title', 'author', 'pages')):
+            raise serializers.ValidationError('This ISBN already exists. Search the catalogue by ISBN to select it.')
+        return add(request.user, book, status)
+
+    @action(detail=True, methods=['post', 'patch', 'delete'])
+    @transaction.atomic
+    def shelf(self, request, pk=None):
+        book = get_object_or_404(Book, pk=pk)
+        data = serializers.DictField().run_validation(request.data)
+        if request.method == 'POST':
+            return add(request.user, book, data.get('status', 'want'))
+        row = get_object_or_404(Shelf.objects.select_for_update(), owner=request.user, book=book)
+        if request.method == 'DELETE':
+            row.delete()
+            return Response(status=204)
+        op = data.pop('action', None)
+        if op == 'opinion':
+            serializer = OpinionSerializer(row, data=data, partial=True)
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+        elif op == 'start' and row.status in ('want', 'finished'):
+            row.status = 'reading'
+            row.save()
+            start(row)
+        elif op in ('progress', 'finish') and row.status == 'reading':
+            reading_id = serializers.IntegerField(min_value=1, max_value=2**63-1).run_validation(data.get('reading'))
+            reading = get_object_or_404(row.readings, pk=reading_id, finished=None)
+            if op == 'finish':
+                reading.finished = today()
+                reading.page = book.pages or reading.page
+                row.status = 'finished'
+            else:
+                reading.page = serializers.IntegerField(min_value=0, max_value=book.pages or 1000000).run_validation(data.get('page'))
+            reading.save()
+            row.save()
+        else:
+            raise serializers.ValidationError('Check the reading status and reload the book.')
+        return Response(ShelfSerializer(row).data)
