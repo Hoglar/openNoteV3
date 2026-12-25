@@ -5,12 +5,12 @@ import { useSession } from './Session';
 export function PrivacyPage() {
   const { user } = useSession();
   return (
-    <PlaceholderPage eyebrow="Last updated · 16 December 2026" title="Privacy notice">
+    <PlaceholderPage eyebrow="Last updated · 25 December 2026" title="Privacy notice">
       <Link className="text-link" to={user ? '/account' : '/login'}>
         {user ? 'Back to my account' : 'Back to sign in'}
       </Link>
       <p className="callout">openNote is in public beta. Anyone can read your published notes,
-        comments, stars and maps. Your Todo list and practice history are private. You can read without an account.</p>
+        comments, stars and maps. Your Todo list, habits and practice history are private. You can read without an account.</p>
 
       <h2>Who is responsible for your data?</h2>
       <p>Martin Høghaug Larsen operates openNote in Norway and is the data controller.
@@ -27,7 +27,7 @@ export function PrivacyPage() {
         copy a post or export a star. Deleting the original cannot remove those copies.</p>
 
       <h2>Signing in and practising</h2>
-      <p>To use Todo, publish or save progress you need an account. When you choose Google,
+      <p>To use Todo or Habits, publish or save progress you need an account. When you choose Google,
         Google receives your sign-in request and gives us an account identifier.
         We store it with the provider name, your openNote ID, username, creation date
         and sign-in timestamps. We do not keep your Google password, email address,
@@ -39,8 +39,14 @@ export function PrivacyPage() {
 
       <h2>Private tasks</h2>
       <p>Only you can access your Todo list through openNote. We store each task’s text,
-        creation time, priority, checkmark and list status with your account to provide your list across
+        creation time, priority, checkmark, subtasks and list status with your account to provide your list across
         devices (Article 6(1)(b)). Completed tasks stay until you delete the task or your account.</p>
+
+      <h2>Private habits</h2>
+      <p>Only you can access your habits through openNote. We store names, colours, schedules,
+        goals, units, dates, checkmarks, slips and daily totals with your account to show your
+        history and calculate statistics. Deleting a habit removes its history from the live database.
+        Avoid entering sensitive personal information.</p>
 
       <h2>Cookies and security</h2>
       <p>We use two necessary cookies. <strong>sessionid</strong> keeps your session
@@ -76,7 +82,7 @@ export function PrivacyPage() {
         in case you add it again. Deleting the original removes it and its practice
         records from every map. Deleting a note also deletes comments on it.</p>
       <p>Use <strong>My account → Delete account</strong> to remove your account,
-        tasks, contributions, map and practice history from the live database. Other sessions
+        tasks, habits, habit history, contributions, map and practice history from the live database. Other sessions
         lose access. A daily job removes expired session records.</p>
       <p>Database backups may still contain deleted content and session data. We remove
         server backups after 30 days when the next daily backup succeeds. Encrypted

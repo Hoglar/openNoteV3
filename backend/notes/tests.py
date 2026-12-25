@@ -58,6 +58,15 @@ class NotesTests(TestCase):
         self.note.delete()
         self.assertEqual(client.post(views, HTTP_X_CSRFTOKEN=token).status_code, 404)
 
+    def test_own_views_are_ignored_but_other_accounts_count(self):
+        client = APIClient(enforce_csrf_checks=True)
+        for user, expected in [(self.owner, 0), (self.reader, 1), (self.owner, 1)]:
+            client.force_login(user, backend='allauth.account.auth_backends.AuthenticationBackend')
+            token = client.get('/api/auth/session/').json()['csrfToken']
+            self.assertEqual(client.post(self.detail + 'views/', HTTP_X_CSRFTOKEN=token).status_code, 204)
+            self.note.refresh_from_db()
+            self.assertEqual(self.note.view_count, expected)
+
     def test_only_author_can_edit_delete_and_cannot_transfer_ownership(self):
         self.client.force_authenticate(self.reader)
         self.assertEqual(self.client.patch(self.detail, {'body': 'x'}, format='json').status_code, 403)

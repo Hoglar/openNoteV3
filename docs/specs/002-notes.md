@@ -50,7 +50,15 @@ og finne innhold etter tema.
   refleksjonsnotat om Fourier-rekker knyttes til Fourier-stjernen. Notatet kan kobles til inntil ti delte stjerner. Koblingen peker på
   originalinnholdet, uavhengig av hvilke kart stjernen ligger i.
 
+På lesesiden samles tittel, forfatter, emner, tekst og handlinger i et
+avgrenset panel med lysere bakgrunn. «Edit note» har samme knappestil som
+«Copy Markdown». Kommentarer ligger utenfor panelet.
+
 ## Kommentarer
+
+- «Add comment» åpner skrivefeltet. Eksisterende kommentarer er synlige
+  uavhengig av skrivefeltet. Ved publisering lukkes feltet. Avbryt med
+  ulagret tekst krever bekreftelse.
 
 - Kommentarene vises i én flat liste under notatet, med forfatterens navn og
   tidspunkt. Svartråder inngår ikke i første versjon.
@@ -93,8 +101,8 @@ og finne innhold etter tema.
 17. Kort står ved siden av hverandre når det er plass og i én kolonne på
     smal mobil. Tastaturet følger resultatorden. Både notat og temaer kan
     åpnes uten mus, også når titler og etiketter er lange.
-18. Å åpne lesesiden, også uten innlogging eller ved ny innlasting, teller
-    som én visning. Oversikt, søk og åpning av editoren teller ikke.
+18. Åpning eller ny innlasting av lesesiden teller én visning for gjester
+    og andre brukere. Innlogget forfatter teller aldri, heller ikke ved API-kall. Oversikt, søk og åpning av editoren teller ikke.
     Visninger endrer verken oppdateringsdato eller sortering.
 
 ## Konkret oppførsel og avgrensning

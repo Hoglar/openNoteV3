@@ -73,3 +73,17 @@
   .todo-list button:not(.primary-button) { min-width: 36px; padding-inline: 5px; }
   #todo-priority-tip { margin-bottom: 0; }
 }
+
+.todo-list li { flex-wrap: wrap; }
+.todo-list .subtasks { order: 1; flex: 0 0 100%; padding: 6px 0 8px clamp(12px, 6vw, 54px); cursor: auto; }
+.todo-list .subtask { display: flex; align-items: center; gap: 4px; font-size: 14px; }
+.todo-list .subtasks label { cursor: pointer; user-select: text; }
+.todo-list .subtasks .todo-add { padding-top: 6px; }
+.todo-list .subtasks input:not([type=checkbox]) { padding: 10px; font-size: 14px; }
+.todo-list .subtask-toggle:not(.primary-button) { gap: 4px; font-size: 12px; font-variant-numeric: tabular-nums; }
+.todo-list .subtask-toggle[aria-expanded=true] { color: var(--accent); }
+@media (max-width: 540px) {
+  .todo-list .subtask-toggle:not(.primary-button) { flex-direction: column; gap: 1px; }
+}
+.todo-list .subtasks { min-width: 0; }
+.todo-list .subtasks .todo-add button { flex-shrink: 0; }

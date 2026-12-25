@@ -99,7 +99,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   width: 100%; min-width: 0; padding: 12px; border: 1px solid #3b4b5b; border-radius: 3px; background: #0b121a; color: #e1e8ee; font: inherit;
 }
 .feature-page textarea { resize: vertical; line-height: 1.6; font-family: ui-monospace, monospace; font-size: 13px; }
-.feature-page button:not(.sky-star):not(.primary-button) { padding: 9px 12px; border: 1px solid #354959; border-radius: 3px; color: #c5d5df; background: #16232e; font: inherit; font-size: 13px; min-height: 40px; }
+.feature-page .actions .note-edit, .feature-page button:not(.sky-star):not(.primary-button) { padding: 9px 12px; border: 1px solid #354959; border-radius: 3px; color: #c5d5df; background: #16232e; font: inherit; font-size: 13px; min-height: 40px; }
 .feature-page button:not(.sky-star):hover:not(:disabled) { border-color: #7099a6; background: #203641; }
 .feature-page .primary-button { margin-top: 0; justify-content: center; }
 .feature-page a:not(.primary-button):not(.library-item):hover { color: #c3ffff; text-decoration: underline; }
@@ -196,11 +196,11 @@ button:disabled { opacity: .55; cursor: not-allowed; }
   clip-path: polygon(0 0, calc(100% - 22px) 0, 100% 22px, 100% 100%, 0 100%);
   transition: border-color 150ms ease;
 }
-.note-card[data-tone=violet] { --ink: #b6a0ff; }
-.note-card[data-tone=gold] { --ink: #ffca70; }
-.note-card[data-tone=blue] { --ink: #81baff; }
-.note-card[data-tone=rose] { --ink: #ff99b2; }
-.note-card[data-tone=mint] { --ink: #75e5ac; }
+:is(.note-card, .note-sheet)[data-tone=violet] { --ink: #b6a0ff; }
+:is(.note-card, .note-sheet)[data-tone=gold] { --ink: #ffca70; }
+:is(.note-card, .note-sheet)[data-tone=blue] { --ink: #81baff; }
+:is(.note-card, .note-sheet)[data-tone=rose] { --ink: #ff99b2; }
+:is(.note-card, .note-sheet)[data-tone=mint] { --ink: #75e5ac; }
 .note-card::before {
   content: '';
   position: absolute;
@@ -359,7 +359,7 @@ summary { cursor: pointer; line-height: 1.6; }
 }
 
 /* Keep all app and account shortcuts reachable in landscape on short screens. */
-@media (max-height: 440px) {
+@media (max-height: 490px) {
   .sidebar { padding-block: 4px; }
   .sidebar .nav-item { min-height: 36px; }
   .sidebar .brand, .sidebar .sidebar-divider { margin-block: 2px; }
@@ -407,4 +407,49 @@ summary { cursor: pointer; line-height: 1.6; }
   .star-save .muted { flex: 1 1 240px; }
   .star-save .actions { margin: 0; }
   .star-save .error-box { flex-basis: 100%; }
+}
+@media (max-height: 300px) {
+  .sidebar { overflow-y: auto; }
+}
+
+.notes-page:has(.note-sheet) { max-width: 1020px; }
+.note-sheet {
+  --ink: #70e3e6;
+  margin-top: 22px;
+  padding: clamp(16px, 4vw, 44px);
+  background: linear-gradient(155deg, color-mix(in srgb, var(--ink) 10%, #111b27), #121d29 80%);
+  border: 1px solid color-mix(in srgb, var(--ink) 32%, #16212d);
+  border-top: 3px solid var(--ink);
+  border-radius: 7px;
+  box-shadow: 0 16px 32px #0003;
+  overflow-wrap: anywhere;
+}
+.notes-page .note-sheet .page-heading { margin: 0; padding: 0; }
+.note-sheet h1 { font-size: clamp(26px, 3vw, 38px); letter-spacing: .01em; line-height: 1.23; }
+.note-sheet .meta { margin: 10px 0 16px; }
+.note-sheet .reading-content { padding: 20px 0 0; border: 0; border-top: 1px solid #ffffff20; margin: 22px 0 32px; }
+.note-sheet .reading-content .markdown > :first-child { margin-top: 0; }
+.note-sheet .reading-content .markdown { color: #f0f5fa; }
+.note-sheet .actions { padding-top: 18px; border-top: 1px solid #ffffff20; margin-bottom: 0; }
+.note-sheet .note-edit { display: inline-flex; align-items: center; }
+.notes-page .note-sheet .note-edit:hover { border-color: #7099a6; background: #203641; text-decoration: none; }
+.note-sheet .danger { margin-left: auto; }
+.comments { border: 0; margin-top: 24px; }
+.comments .section-heading h2 { margin: 0; font-size: 20px; font-weight: 500; }
+.comments h2 small { color: var(--muted); font-size: 14px; margin-left: 5px; }
+.comments .comment, .comments > form { background: #101b26; border: 1px solid #2c4050; border-radius: 6px; padding: clamp(12px, 2vw, 22px); }
+.comments > form { margin-top: 16px; }
+.comments .actions, .note-sheet .actions { gap: 8px; }
+.comments .actions { margin-bottom: 0; }
+.comments .card-list { margin-top: 16px; gap: 10px; }
+.comments .card-list:empty { display: none; }
+.comments .meta { color: var(--accent); }
+.comments .editor-source textarea { min-height: 120px; height: 150px; }
+@media (max-width: 540px) {
+  .note-sheet .danger { margin-left: 0; }
+  .note-sheet .copy-control { gap: 0; }
+}
+@media (max-width: 540px) {
+  .comments .comment .actions button:not(.primary-button) { padding-inline: 7px; }
+  .comments .comment .copy-control { flex-basis: 100%; }
 }

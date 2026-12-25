@@ -14,8 +14,11 @@ from .serializers import NoteSerializer, NoteSummarySerializer, CommentSerialize
 @require_POST
 @csrf_protect
 def record_view(request, note_id):
-    updated = Note.objects.filter(pk=note_id).update(view_count=F('view_count') + 1)
-    return HttpResponse(status=204 if updated else 404)
+    note = Note.objects.filter(pk=note_id)
+    readers = note.exclude(owner=request.user) if request.user.is_authenticated else note
+    if readers.update(view_count=F('view_count') + 1) or note.exists():
+        return HttpResponse(status=204)
+    return HttpResponse(status=404)
 
 
 class NoteViewSet(viewsets.ModelViewSet):

@@ -1,0 +1,73 @@
+from calendar import monthrange
+from datetime import timedelta
+from zoneinfo import ZoneInfo
+
+from django.utils import timezone
+
+
+def today():
+    return timezone.localdate(timezone=ZoneInfo('Europe/Oslo'))
+
+
+def scheduled(habit, day):
+    return day >= habit.start and (habit.frequency != 'weekdays' or day.weekday() in habit.weekdays)
+
+
+def status(habit, day, now, entry):
+    if day > now or not scheduled(habit, day):
+        return 'off'
+    marked = entry and entry.marked
+    if habit.kind == 'avoid':
+        if marked:
+            return 'slip'
+        return 'done' if day < now else 'pending'
+    amount = entry.amount if entry else None
+    if habit.strict:
+        marked = amount is not None and amount >= habit.goal
+    if marked:
+        return 'done'
+    return 'recorded' if amount is not None else 'empty'
+
+
+def days(habit, entries, first, last, now):
+    result = []
+    for i in range((last - first).days + 1):
+        day = first + timedelta(days=i)
+        entry = entries.get(day)
+        result.append({'date': day, 'status': status(habit, day, now, entry),
+                       'amount': entry.amount if entry else None})
+    return result
+
+
+def period_end(day, frequency):
+    if frequency == 'weekly':
+        return day + timedelta(days=6-day.weekday())
+    if frequency == 'monthly':
+        return day.replace(day=monthrange(day.year, day.month)[1])
+    return day
+
+
+def statistics(habit, entries, now):
+    streak = best = completed = counted = wins = 0
+    day = habit.start
+    while day <= now:
+        if not scheduled(habit, day):
+            day += timedelta(days=1)
+            continue
+        end = period_end(day, habit.frequency)
+        target = min(habit.target, (end-day).days + 1)
+        hits = 0
+        while day <= min(now, end):
+            hits += status(habit, day, now, entries.get(day)) == 'done'
+            day += timedelta(days=1)
+        completed += hits
+        if hits >= target or end < now:
+            counted += 1
+            if hits >= target:
+                wins += 1
+                streak += 1
+                best = max(best, streak)
+            else:
+                streak = 0
+    return {'current': streak, 'best': best, 'completed': completed,
+            'rate': round(100 * wins / counted, 1) if counted else None}

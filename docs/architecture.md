@@ -10,11 +10,16 @@ Avveiningen er mer oppsett og koordinering enn med én samlet applikasjon.
 Begge bor i dette repositoryet. React ligger i `src/`, og Django med Django
 REST Framework ligger i `backend/`. PostgreSQL 17 brukes også i backend-testene.
 Backend er en modulær monolitt med implementerte moduler for `accounts`,
-`notes`, `easywork` og `todos`. ADR 003 beskriver teknologivalg og driftsretning.
+`notes`, `easywork`, `todos` og `habits`. ADR 003 beskriver teknologivalg og driftsretning.
 
 [Todo](specs/008-todo.md) har egne endepunkter som alltid filtrerer på
 innlogget eier. Offentlig lesetilgang for notater og stjerner gjelder ikke
-oppgaver. Todo lastes først når brukeren åpner modulen.
+oppgaver. Delmål tilhører én oppgave og arver tilgang og sletting via den. Todo lastes først når brukeren åpner modulen.
+
+[Habits](specs/009-habit-tracker.md) lastes ved åpning. Django avgrenser alle
+oppslag til eieren, lagrer én rad per registrert vanedag og låser vanen ved
+oppdatering. Kalender, automatisk gjennomføring og statistikk beregnes ved
+lesing fra samme regler. Det trengs ingen nattjobb eller lagrede statistikkopier.
 
 ## Backend og videre drift
 
@@ -104,7 +109,7 @@ nettverksfeil vises på innloggingssiden. Skjulte knapper er aldri tilgangskontr
   valgfri mange-til-mange-relasjon til delt stjerneinnhold i `easywork`.
   Sletting av en stjerne fjerner bare denne relasjonen, ikke notatet.
   Når lesesiden viser et notat, kan også en anonym leser sende en
-  CSRF-beskyttet POST til `/api/notes/<id>/views/`. Den øker bare notatets
+  CSRF-beskyttet POST til `/api/notes/<id>/views/`. Serveren utelater innlogget forfatter og øker ellers bare notatets
   teller atomisk. Slik kan editoren hente samme notat uten å telle en visning,
   og det trengs ingen egen logg over lesere.
 - `easywork` eier `Star` (delt innhold), `Placement` (brukerens permanente

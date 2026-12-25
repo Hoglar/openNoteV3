@@ -19,3 +19,12 @@ class Task(models.Model):
             models.Index(fields=['owner', 'completed', '-created_at', '-id']),
             models.Index(fields=['owner', 'completed', 'position']),
         ]
+
+
+class Subtask(models.Model):
+    task = models.ForeignKey(Task, on_delete=models.CASCADE, related_name='subtasks')
+    title = models.CharField(max_length=240)
+    checked = models.BooleanField(default=False)
+
+    class Meta:
+        ordering = ['id']

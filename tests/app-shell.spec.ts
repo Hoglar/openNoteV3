@@ -208,7 +208,7 @@ test('responsive panels, centered openNote, and keyboard navigation', async ({ p
   await page.screenshot({ path: testInfo.outputPath('startside.png') });
 
   if (!mobile) {
-    for (const name of ['openNote – home', 'Notes', 'Easy Work', 'Todo', 'Sign in']) {
+    for (const name of ['openNote – home', 'Notes', 'Easy Work', 'Todo', 'Habits', 'Sign in']) {
       const item = page.getByRole('link', { name, exact: true });
       await expect(item.locator('.nav-tooltip')).toBeHidden();
       await item.hover();
@@ -230,6 +230,7 @@ test('responsive panels, centered openNote, and keyboard navigation', async ({ p
   await expect(notes.locator('.nav-tooltip')).toBeVisible();
   await page.keyboard.press('Enter');
   await expect(page).toHaveURL('/notes');
+  await expect(page.getByRole('heading', { name: 'No notes yet' })).toBeVisible();
   // Remove hover/focus tooltips from the visual review of the content page.
   await page.getByRole('main').focus();
   await page.screenshot({ path: testInfo.outputPath('notater.png') });

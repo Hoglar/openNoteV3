@@ -5,7 +5,8 @@ import { useMutation, useResource, type Page } from '../../shared/api';
 import { PriorityHandle, useRowDrag } from './PriorityHandle';
 import './todo.css';
 
-type Task = { id: string; title: string; checked: boolean; completed: boolean };
+type Subtask = { id: number; title: string; checked: boolean };
+type Task = { subtasks: Subtask[]; id: string; title: string; checked: boolean; completed: boolean };
 const pageSize = 20;
 const endpoint = '/api/todos/';
 
@@ -85,6 +86,18 @@ function TaskList() {
     setChecks({});
     if (page > 1 && removed === list.data?.results.length) setPage(page - 1);
     else list.reload();
+  }
+
+  function updateSubtasks(task: Task, method: 'POST' | 'PATCH' | 'DELETE', id?: number,
+    patch?: Partial<Pick<Subtask, 'checked' | 'title'>>, done?: () => void) {
+    const data = list.data;
+    if (!data || locked) return;
+    void run(async () => {
+      const path = `${endpoint}${task.id}/subtasks/${id === undefined ? '' : id + '/'}`;
+      const result = await send<Task>(path, method, patch);
+      list.replaceData({ ...data, results: data.results.map(row => row.id === task.id ? result : row) });
+      done?.();
+    });
   }
 
   function moveChecked() {
@@ -194,11 +207,13 @@ function TaskList() {
                 onChange={event => changeTask(task, { checked: event.target.checked })} />
               <span>{task.title}</span>
             </label>
+            <Subtasks key={task.id} name={task.title} items={task.subtasks ?? []} locked={locked}
+              update={(...args) => updateSubtasks(task, ...args)} />
             <button type="button" disabled={locked} aria-label={`Edit ${task.title}`} title="Edit" onClick={() => setEdit(task)}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4" /></svg>
             </button>
             <button type="button" className="todo-delete" disabled={locked} aria-label={`Delete ${task.title}`} title="Delete"
-              onClick={() => { if (window.confirm(`Delete “${task.title}”?`)) changeTask(task, null); }}>
+              onClick={() => { if (window.confirm(`Delete “${task.title}”${task.subtasks?.length ? ' and all its subtasks' : ''}?`)) changeTask(task, null); }}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" /></svg>
             </button>
           </>}
@@ -210,5 +225,53 @@ function TaskList() {
         <button disabled={locked || !list.data.next} onClick={() => { setChecks({}); setPage(page + 1); }}>Next</button>
       </div>}
     </>)}
+  </>;
+}
+
+function Subtasks({ name, items, locked, update }: {
+  name: string; items: Subtask[]; locked: boolean;
+  update: (method: 'POST' | 'PATCH' | 'DELETE', id?: number, patch?: Partial<Pick<Subtask, 'checked' | 'title'>>, done?: () => void) => void;
+}) {
+  const [open, setOpen] = useState(false);
+  const [title, setTitle] = useState('');
+  const [edit, setEdit] = useState<Subtask | null>(null);
+  const input = useRef<HTMLInputElement>(null);
+  const progress = items.filter(item => item.checked).length + '/' + items.length;
+  return <>
+    <button className="subtask-toggle" aria-label={`Subtasks for ${name}, ${progress}`} title="Subtasks"
+      aria-expanded={open} disabled={locked} onClick={() => setOpen(!open)}>
+      <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 2 2 4-5M12 6h9M3 13h6m-3-3v6m6-3h9M12 20h9" /></svg>
+      {!!items.length && <span>{progress}</span>}
+    </button>
+    {open && <div className="subtasks" onPointerDown={e => e.stopPropagation()}>
+      {items.map(item => edit?.id === item.id ?
+        <form key={item.id} className="todo-edit" onSubmit={e => {
+          e.preventDefault();
+          update('PATCH', item.id, { title: edit.title.trim() }, () => setEdit(null));
+        }}>
+          <input autoFocus aria-label="Edit subtask" required readOnly={locked} maxLength={240}
+            value={edit.title} onChange={e => setEdit({ ...edit, title: e.target.value })} />
+          <button disabled={locked || !edit.title.trim()}>Save</button>
+          <button type="button" disabled={locked} onClick={() => setEdit(null)}>Cancel</button>
+        </form> :
+        <div className="subtask" key={item.id}>
+          <label><input type="checkbox" checked={item.checked} disabled={locked}
+            onChange={e => update('PATCH', item.id, { checked: e.target.checked })} /><span>{item.title}</span></label>
+          <button disabled={locked || !!edit} aria-label={`Edit subtask ${item.title}`} onClick={() => setEdit(item)}>Edit</button>
+          <button disabled={locked} className="todo-delete" aria-label={`Delete subtask ${item.title}`} onClick={() => {
+            if (window.confirm(`Delete “${item.title}”?`)) update('DELETE', item.id);
+          }}>×</button>
+        </div>)}
+      <form className="todo-add" onSubmit={e => {
+        e.preventDefault();
+        if (title.trim()) update('POST', undefined, { title: title.trim() }, () => {
+          setTitle(''); input.current?.focus();
+        });
+      }}>
+        <input ref={input} autoComplete="off" aria-label="New subtask" placeholder="New subtask…" maxLength={240}
+          value={title} readOnly={locked} onChange={e => setTitle(e.target.value)} />
+        <button disabled={locked || !title.trim()}>Add subtask</button>
+      </form>
+    </div>}
   </>;
 }

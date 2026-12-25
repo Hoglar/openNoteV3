@@ -85,9 +85,13 @@ function NoteBoard({ notes, search, onTopic }: { notes: NoteSummary[]; search: s
 const tones = ['aqua', 'violet', 'gold', 'blue', 'rose', 'mint'];
 const cardDate = new Intl.DateTimeFormat('en', { dateStyle: 'medium' });
 
+function noteSeed(id: string) {
+  return Array.from(id).reduce((n, char) => (n * 31 + char.charCodeAt(0)) >>> 0, 0);
+}
+
 function NoteCard({ note, search, onTopic }: { note: NoteSummary; search: string; onTopic: (tag: string) => void }) {
   const [expanded, setExpanded] = useState(false);
-  const seed = Array.from(note.id).reduce((n, char) => (n * 31 + char.charCodeAt(0)) >>> 0, 0);
+  const seed = noteSeed(note.id);
   const topics = expanded ? note.tags : note.tags.slice(0, 2);
   return <article className="note-card" data-tone={tones[seed % tones.length]}>
     <h2><Link to={{ pathname: note.id, search }}>{note.title}</Link></h2>
@@ -152,20 +156,21 @@ function NoteDetail() {
   const resource = useResource<Note>(`/api/notes/${id}/`); const note = resource.data;
   const counted = useRef<string | null>(null);
   useEffect(() => {
-    if (!note || !csrfToken || counted.current === note.id) return;
+    if (!note || !csrfToken || user?.id === note.owner.id || counted.current === note.id) return;
     counted.current = note.id;
     // A failed counter update must never interrupt reading.
     void api(`/api/notes/${note.id}/views/`, { method: 'POST', headers: { 'X-CSRFToken': csrfToken } }).catch(() => {});
-  }, [note, csrfToken]);
+  }, [note, csrfToken, user?.id]);
   return <><Link className="back-link" to={{ pathname: "/notes", search }}>← Back to notes</Link><Feedback resource={resource} />{note && <>
+    <article className="note-sheet" data-tone={tones[noteSeed(note.id) % tones.length]}>
     <Header title={note.title} /><p className="meta">{note.owner.displayName} · Updated {dateLabel(note.updated_at, 'en')}</p>
     <div className="tags">{note.tags.map(tag => <Link key={tag} to={`/notes?tag=${encodeURIComponent(tag)}`}>{tag}</Link>)}</div>
-    <article className="reading-content"><Markdown text={note.body} /></article>
+    <div className="reading-content"><Markdown text={note.body} /></div>
     {note.stars.length > 0 && <div className="related"><h2>Linked stars</h2>{note.stars.map(star => <Link key={star.id} to={`/easy-work/stars/${star.id}`}>✦ {star.title}</Link>)}</div>}
-    <div className="actions"><CopyMarkdown text={note.body} />{user?.id === note.owner.id && <><Link to={{ pathname: "edit", search }}>Edit note</Link><button className="danger" disabled={mutation.busy} onClick={() => {
+    <div className="actions"><CopyMarkdown text={note.body} />{user?.id === note.owner.id && <><Link className="note-edit" to={{ pathname: "edit", search }}>Edit note</Link><button className="danger" disabled={mutation.busy} onClick={() => {
       if (window.confirm('Delete this note and all its comments? This cannot be undone.')) void mutation.run(async () => { await mutation.send(`/api/notes/${id}/`, 'DELETE'); navigate({ pathname: '/notes', search }); });
     }}>Delete note</button></>}</div>
-    {mutation.error && <p role="alert">{mutation.error}</p>}<Comments key={id} noteId={id!} />
+    {mutation.error && <p role="alert">{mutation.error}</p>}</article><Comments key={id} noteId={id!} />
   </>}</>;
 }
 
@@ -174,7 +179,39 @@ function Comments({ noteId }: { noteId: string }) {
   const [editing, setEditing] = useState<Comment | null>(null); const [editText, setEditText] = useState('');
   const mutation = useMutation(); const resource = useResource<Page<Comment>>(`/api/notes/${noteId}/comments/?page=${page}`);
   const [notice, setNotice] = useState(''); useUnsaved(!!body || (!!editing && editText !== editing.body));
-  return <section className="comments"><h2>Comments</h2><Feedback resource={resource} />
+  const [writing, setWriting] = useState(false);
+  const editor = useRef<HTMLFormElement>(null);
+  const addButton = useRef<HTMLButtonElement>(null);
+  useEffect(() => {
+    if (writing) editor.current?.querySelector('textarea')?.focus();
+  }, [writing]);
+  function closeEditor() {
+    setBody('');
+    setWriting(false);
+    addButton.current?.focus();
+  }
+  return <section className="comments">
+    <div className="section-heading">
+      <h2>Comments {resource.data && <small>{resource.data.count}</small>}</h2>
+      <button ref={addButton} aria-expanded={writing} disabled={mutation.busy || !!editing} onClick={() => {
+        if (!writing) { setNotice(''); setWriting(true); }
+        else if (!body.trim() || window.confirm('Discard your comment?')) closeEditor();
+      }}>{writing ? 'Cancel' : 'Add comment'}</button>
+    </div>
+    {writing && <WriteGate><form ref={editor} onSubmit={event => {
+      event.preventDefault();
+      void mutation.run(async () => {
+        await mutation.send(`/api/notes/${noteId}/comments/`, 'POST', { body });
+        closeEditor();
+        setNotice('Comment saved.');
+        setPage(Math.ceil(((resource.data?.count || 0) + 1) / 20));
+        resource.reload();
+      });
+    }}>
+      <MarkdownEditor label="New comment" value={body} onChange={setBody} maxLength={10000} allowSinglePane />
+      <button className="primary-button" disabled={mutation.busy || !body.trim()}>Post comment</button>
+    </form></WriteGate>}
+    <Feedback resource={resource} />
     {resource.data && <><div className="card-list">{resource.data.results.map(comment => <article className="comment" key={comment.id}>
       <p className="meta">{comment.owner.displayName} · {dateLabel(comment.created_at, 'en')}</p>
       {editing?.id === comment.id ? <form onSubmit={event => { event.preventDefault(); void mutation.run(async () => {
@@ -182,15 +219,11 @@ function Comments({ noteId }: { noteId: string }) {
       }); }}><MarkdownEditor label="Edit comment" value={editText} onChange={setEditText} maxLength={10000} />
         <div className="actions"><button disabled={mutation.busy || !editText.trim()}>Save comment</button><button type="button" onClick={() => { if (editText === comment.body || window.confirm('Discard your comment changes?')) setEditing(null); }}>Cancel editing</button></div></form>
         : <><Markdown text={comment.body} /><div className="actions"><CopyMarkdown text={comment.body} />{user?.id === comment.owner.id && <>
-          <button disabled={!!editing} onClick={() => { setEditing(comment); setEditText(comment.body); }}>Edit comment</button>
+          <button disabled={writing || !!editing} onClick={() => { setEditing(comment); setEditText(comment.body); }}>Edit comment</button>
           <button disabled={mutation.busy} className="danger" onClick={() => { if (window.confirm('Delete this comment?')) void mutation.run(async () => {
             await mutation.send(`/api/notes/${noteId}/comments/${comment.id}/`, 'DELETE'); if (resource.data?.results.length === 1 && page > 1) setPage(page - 1); else resource.reload();
           }); }}>Delete comment</button></>}</div></>}
     </article>)}</div><Pagination data={resource.data} page={page} onPage={setPage} />{resource.data.count === 0 && <p className="muted">No comments yet.</p>}</>}
-    <WriteGate><form onSubmit={event => { event.preventDefault(); void mutation.run(async () => {
-      await mutation.send(`/api/notes/${noteId}/comments/`, 'POST', { body }); setBody(''); setNotice('Comment saved.');
-      const last = Math.ceil(((resource.data?.count || 0) + 1) / 20); setPage(last); resource.reload();
-    }); }}><MarkdownEditor label="New comment" value={body} onChange={setBody} maxLength={10000} /><button disabled={mutation.busy || !body.trim()}>Add comment</button></form></WriteGate>
     {mutation.error && <p role="alert" className="error-box">{mutation.error}</p>}<p role="status">{notice}</p>
   </section>;
 }

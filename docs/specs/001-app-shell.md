@@ -1,11 +1,11 @@
 # Spec 001 — Applikasjonsramme og startside
 
 Status: Implementert applikasjonsramme. Innlogging følger nå Spec 003;
-Notater, Easy Work og Todo følger Spec 002, 004 og 008.
+Notater, Easy Work, Todo og Habits følger Spec 002, 004, 008 og 009.
 
 ## Formål
 
-En klikkbar prototype av en læringsportal med **Notater**, **Easy Work** og **Todo**.
+En klikkbar prototype av en læringsportal med **Notater**, **Easy Work**, **Todo** og **Habits**.
 Rammen gjør det mulig å vurdere utseende, navigasjon og plassbruk mens
 funksjonene bygges gradvis.
 
@@ -28,6 +28,7 @@ Easy Work bruker også engelsk i kartet, stjerneeditoren og øvingen.
 - Kontrollene har tilgjengelige navn. Ved musepeker eller tastaturfokus vises
   navnet i en liten etikett til høyre for ikonet, over arbeidsområdet. Etiketten
   forsvinner når peker/fokus flyttes bort. Menyen utvides ikke og innholdet flyttes ikke.
+- **Sign in** viser en pil inn mot en person. **Sign out** viser en pil ut av en dør.
 - **Sign in** ligger nederst når brukeren er utlogget. **Sign out** vises på samme
   plass når brukeren er innlogget, med **My account** rett over.
   På lave skjermer komprimeres menyen for å holde kontoknappene tilgjengelige.
@@ -45,6 +46,7 @@ og PostgreSQL brukes nå for kontoer og økter, beskrevet i [Spec 003](003-auth.
 | `/` | openNote med «Under construction» under tittelen. |
 | `/notes` | Notatoversikt, søk og temafiltrering etter Spec 002. |
 | `/easy-work` | Stjernekart og offentlig stjernebibliotek etter Spec 004. |
+| `/habits` og `/habits/:id` | Private vaner og statistikk etter Spec 009. |
 | `/todo` | Privat oppgaveliste eller lenke til innlogging etter Spec 008. |
 | `/login` | Google/GitHub-innlogging, navnevalg og feiltilstander etter Spec 003. |
 | `/account` | My account, tilgjengelig fra menyen når brukeren er innlogget. |
@@ -59,7 +61,7 @@ og PostgreSQL brukes nå for kontoer og økter, beskrevet i [Spec 003](003-auth.
 - Direkte lenker og nettleserens frem- og tilbakeknapper fungerer. Hosting må sende
   frontendruter til `index.html`.
 - Felles layout, sideinnhold og innlogging holdes adskilt. Notater,
-  Easy Work og Todo har egne funksjonsmapper.
+  Easy Work, Todo og Habits har egne funksjonsmapper.
 
 ## Akseptansekriterier
 

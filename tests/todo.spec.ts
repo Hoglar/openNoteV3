@@ -218,3 +218,39 @@ test('private priorities support dragging, arrows and direct entry without chang
   await expect(handle('1 for Bravo')).toBeVisible();
   expect(await page.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
+
+test('subtasks keep separate progress after reload and can be edited and removed', async ({ page }, testInfo) => {
+  await session(page);
+  const task = { id: 'one', title: 'Plan trip', checked: false, completed: false,
+    subtasks: [] as { id: number; title: string; checked: boolean }[] };
+  await page.route('**/api/todos/**', route => {
+    const req = route.request();
+    if (req.method() === 'GET') return route.fulfill({ json: { count: 1, results: [task], next: null, previous: null } });
+    const creating = req.method() === 'POST';
+    expect(new URL(req.url()).pathname).toBe('/api/todos/one/subtasks/' + (creating ? '' : '1/'));
+    if (creating) task.subtasks.push({ id: 1, checked: false, ...req.postDataJSON() });
+    else if (req.method() === 'PATCH') Object.assign(task.subtasks[0], req.postDataJSON());
+    else task.subtasks.pop();
+    return route.fulfill({ json: task });
+  });
+  await page.goto('/todo');
+  const toggle = page.getByRole('button', { name: /Subtasks for Plan trip/ });
+  await toggle.press('Enter');
+  await page.getByLabel('New subtask').fill('Book train');
+  await page.getByLabel('New subtask').press('Enter');
+  await page.getByLabel('Book train', { exact: true }).click();
+  await expect(toggle).toContainText('1/1');
+  await expect(page.getByLabel('Plan trip', { exact: true })).not.toBeChecked();
+  await page.reload();
+  await toggle.click();
+  await expect(page.getByLabel('Book train', { exact: true })).toBeChecked();
+  await page.getByRole('button', { name: 'Edit subtask Book train' }).click();
+  await page.getByLabel('Edit subtask', { exact: true }).fill('Buy tickets');
+  await page.getByRole('button', { name: 'Save', exact: true }).click();
+  await expect(page.getByLabel('Buy tickets', { exact: true })).toBeChecked();
+  expect(await page.locator('main').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.screenshot({ path: testInfo.outputPath('subtasks.png') });
+  page.once('dialog', d => d.accept());
+  await page.getByRole('button', { name: 'Delete subtask Buy tickets' }).click();
+  await expect(page.getByLabel('Buy tickets', { exact: true })).toHaveCount(0);
+});

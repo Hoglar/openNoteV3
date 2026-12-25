@@ -213,8 +213,14 @@ test('write, preview, retry, edit and find a note; flat Markdown comments', asyn
   state.failSave(false); await page.getByRole('button', { name: 'Publish note', exact: true }).click();
   await expect(page).toHaveURL('/notes/note-1'); await expect(page.getByRole('heading', { name: 'Min Fourier-logg' })).toBeVisible();
   await expect(page.getByRole('link', { name: '✦ Integrasjon' })).toBeVisible();
-  await page.getByLabel('New comment', { exact: true }).fill('**Enig**: $x^2$'); await page.getByRole('button', { name: 'Add comment' }).click();
+  await expect(page.getByLabel('New comment', { exact: true })).toBeHidden();
+  await page.getByRole('button', { name: 'Add comment' }).press('Enter');
+  await expect(page.getByLabel('New comment', { exact: true })).toBeFocused();
+  await page.getByLabel('New comment', { exact: true }).fill('**Enig**: $x^2$');
+  await page.getByRole('button', { name: 'Post comment' }).click();
+  await expect(page.getByLabel('New comment', { exact: true })).toBeHidden();
   await expect(page.locator('.comment .katex')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('detail.png') });
   await page.getByRole('button', { name: 'Edit comment', exact: true }).click();
   await page.getByLabel('Edit comment', { exact: true }).fill('Oppdatert kommentar'); await page.getByRole('button', { name: 'Save comment', exact: true }).click();
   await expect(page.locator('.comment')).toContainText('Oppdatert kommentar');
@@ -226,6 +232,7 @@ test('write, preview, retry, edit and find a note; flat Markdown comments', asyn
   await page.getByRole('link', { name: '← Back to notes' }).click();
   await page.getByLabel('Search notes').fill('repetert'); await page.getByLabel('Topics', { exact: true }).fill('matematikk, fourier'); await page.getByRole('button', { name: 'Search' }).click();
   await expect(page.getByRole('heading', { name: 'Fourier – repetert' })).toBeVisible();
+  await expect(page.locator('.note-card')).toContainText('0 views');
   await page.reload(); await expect(page.getByRole('heading', { name: 'Fourier – repetert' })).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   const resultsUrl = page.url();

@@ -8,7 +8,7 @@ from rest_framework.response import Response
 
 from accounts.models import User
 from common.api import Pagination, StrictSerializer
-from .models import Task
+from .models import Task, Subtask
 
 
 class HasUsername(permissions.BasePermission):
@@ -16,10 +16,24 @@ class HasUsername(permissions.BasePermission):
         return request.user.is_authenticated and bool(request.user.display_name)
 
 
+class SubtaskSerializer(StrictSerializer):
+    class Meta:
+        model = Subtask
+        fields = ['id', 'title', 'checked']
+        read_only_fields = ['id']
+
+    def validate_title(self, value):
+        if len(value.splitlines()) > 1:
+            raise serializers.ValidationError('Use a single line for each subtask.')
+        return value
+
+
 class TaskSerializer(StrictSerializer):
+    subtasks = SubtaskSerializer(many=True, read_only=True)
+
     class Meta:
         model = Task
-        fields = ['id', 'title', 'checked', 'completed']
+        fields = ['id', 'title', 'checked', 'completed', 'subtasks']
         read_only_fields = ['id', 'completed']
 
     def update(self, instance, validated_data):
@@ -51,13 +65,13 @@ class TaskViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
     def get_queryset(self):
-        tasks = Task.objects.filter(owner=self.request.user)
+        tasks = Task.objects.filter(owner=self.request.user).prefetch_related('subtasks')
         if self.action == 'list':
             status = self.request.query_params.get('status', 'open')
             if status not in ('open', 'completed'):
                 raise serializers.ValidationError('Unknown task status.')
             if status == 'open':
-                return self.open_tasks()
+                return self.open_tasks().prefetch_related('subtasks')
             return tasks.filter(completed=True)
         return tasks
 
@@ -124,3 +138,27 @@ class TaskViewSet(viewsets.ModelViewSet):
             pk__in=selection.validated_data['ids'], checked=True, completed=False,
         ).update(completed=True)
         return Response(status=204)
+
+    @action(detail=True, methods=['post'])
+    @transaction.atomic
+    def subtasks(self, request, pk=None):
+        self.lock_list()
+        task = get_object_or_404(Task, owner=request.user, pk=pk)
+        item = SubtaskSerializer(data=request.data)
+        item.is_valid(raise_exception=True)
+        item.save(task=task)
+        return Response(TaskSerializer(task).data, status=201)
+
+    @action(detail=True, methods=['patch', 'delete'], url_path=r'subtasks/(?P<item_id>[0-9]+)')
+    @transaction.atomic
+    def subtask(self, request, pk=None, item_id=None):
+        self.lock_list()
+        task = get_object_or_404(Task, owner=request.user, pk=pk)
+        item = get_object_or_404(task.subtasks, pk=item_id)
+        if request.method == 'DELETE':
+            item.delete()
+        else:
+            serializer = SubtaskSerializer(item, data=request.data, partial=True)
+            serializer.is_valid(raise_exception=True)
+            serializer.save()
+        return Response(TaskSerializer(task).data)

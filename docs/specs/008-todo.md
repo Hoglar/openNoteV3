@@ -25,6 +25,10 @@ flere enheter. Grensesnittet er på engelsk som resten av appen.
   Avkryssing lagres uavhengig av flytting. Fjern haken for å angre i «Open»
   eller gjenåpne en oppgave fra «Completed». Ved feil tilbakestilles haken.
   Begge visninger har redigering, avbryt og sletting med bekreftelse.
+- «Subtasks» viser delmål i ett nivå under oppgaven, med antall avkrysset
+  av totalt antall. Delmål kan legges til, krysses av, redigeres og slettes.
+  Hvert delmål har 1–240 tegn. Delmål følger hovedoppgaven ved flytting,
+  arkivering, gjenåpning og sletting. Hovedoppgaven krysses av manuelt.
 - `/api/todos/` tilbyr liste og oppretting. `?status=open` og `?status=completed`
   filtrerer listen. Prioritet i «Open», nyeste opprettelse først i «Completed», 20 per side. Detaljruten
   `/api/todos/<uuid>/` støtter GET, PATCH og DELETE.
@@ -50,3 +54,5 @@ Ingen deling, frister, varsler, vanesporing eller koblinger til annet innhold n�
 4. Flytting beholder hakene og varer etter oppfriskning. Ved avbrutt eller
    avvist flytting beholdes opprinnelig rekkefølge. Nummereringen fortsetter
    fra 21 på side to og har ingen hull etter sletting eller arkivering.
+5. Delmål og fremdrift overlever omlasting. Andre kontoer kan verken lese
+   eller endre dem, heller ikke via en annen hovedoppgave.

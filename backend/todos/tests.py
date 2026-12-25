@@ -115,3 +115,32 @@ class TodoTests(TestCase):
         self.assertEqual(self.client.post(self.detail + 'move/', {'priority': 1}, format='json').status_code, 204)
         self.assertEqual(self.client.get(self.url).data['results'][0]['title'], 'Fourier')
         self.assertEqual(self.client.get(self.url + '?page=2').data['results'][0]['title'], '0')
+
+    def test_subtasks_are_private_independent_and_follow_their_task(self):
+        from .models import Subtask
+        path = self.detail + 'subtasks/'
+        self.assertEqual(self.client.post(path, {'title': ' '}, format='json').status_code, 400)
+        result = self.client.post(path, {'title': 'Learn'}, format='json')
+        self.assertEqual(result.status_code, 201)
+        child = str(result.data['subtasks'][0]['id']) + '/'
+        self.assertEqual(self.client.patch(path + child, {'title': 'Read', 'checked': True},
+                                           format='json').status_code, 200)
+        task = self.client.get(self.detail).json()
+        self.assertFalse(task['checked'])
+        self.assertTrue(task['subtasks'][0]['checked'])
+        self.assertEqual(task['subtasks'][0]['title'], 'Read')
+        self.client.force_authenticate(self.other)
+        other = self.client.post(self.url, {'title': 'Other'}, format='json')
+        separate = self.url + str(other.data['id']) + '/subtasks/' + child
+        self.assertEqual(self.client.delete(separate).status_code, 404)
+        self.assertEqual(self.client.post(path, {'title': 'No'}, format='json').status_code, 404)
+        self.assertEqual(self.client.patch(path + child, {'checked': False}, format='json').status_code, 404)
+        self.client.force_authenticate(self.owner)
+        self.client.patch(self.detail, {'checked': True}, format='json')
+        self.client.post(self.url + 'complete/', {'ids': [task['id']]}, format='json')
+        self.assertEqual(self.client.get(self.url + '?status=completed').json()['results'][0]['subtasks'],
+                         task['subtasks'])
+        self.assertEqual(self.client.delete(path + child).status_code, 200)
+        self.client.post(path, {'title': 'Write'}, format='json')
+        self.client.delete(self.detail)
+        self.assertFalse(Subtask.objects.exists())
