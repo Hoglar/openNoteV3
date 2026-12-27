@@ -26,6 +26,25 @@ class Placement(models.Model):
 
 
 class Connection(models.Model):
+    class Relation(models.TextChoices):
+        RELATED = 'related'
+        BUILDS_ON = 'builds_on'
+        FOUNDATION_FOR = 'foundation_for'
+
+    relation = models.CharField(max_length=14, choices=Relation.choices, default=Relation.RELATED)
+
+    @classmethod
+    def link(cls, owner, source, target, relation=None):
+        if source > target:
+            source, target = target, source
+            relation = {cls.Relation.BUILDS_ON: cls.Relation.FOUNDATION_FOR,
+                        cls.Relation.FOUNDATION_FOR: cls.Relation.BUILDS_ON}.get(relation, relation)
+        key = dict(owner=owner, source_id=source, target_id=target)
+        if relation is None:
+            # Older clients may repeat a connect request without setting a direction.
+            return cls.objects.get_or_create(**key)[0]
+        return cls.objects.update_or_create(**key, defaults={'relation': relation})[0]
+
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     source = models.ForeignKey(Star, on_delete=models.CASCADE, related_name='+')
     target = models.ForeignKey(Star, on_delete=models.CASCADE, related_name='+')

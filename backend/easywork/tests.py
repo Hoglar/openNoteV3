@@ -1,4 +1,5 @@
 import json
+import random
 from copy import deepcopy
 
 from django.test import TestCase, Client
@@ -7,6 +8,7 @@ from rest_framework.test import APIClient
 from accounts.models import User
 from notes.models import Note
 from .models import Star, Placement, Connection, Practice
+from .services import choose_position
 
 
 class EasyWorkTests(TestCase):
@@ -128,7 +130,7 @@ class EasyWorkTests(TestCase):
         self.assertEqual(self.client.post(f'/api/stars/{self.star.id}/practice/', {'exercise_id': 'one', 'revision': stale_revision}, format='json').status_code, 400)
         self.assertEqual(self.complete().json()['repetitions'], 3)
 
-    def test_connections_are_undirected_and_owned_by_map_owner(self):
+    def test_neutral_connections_are_undirected_and_owned_by_map_owner(self):
         self.borrow()
         other = Star.objects.create(owner=self.owner, title='Nabo', theory='Teori')
         payload = {'source': str(self.star.id), 'target': str(other.id)}
@@ -137,11 +139,40 @@ class EasyWorkTests(TestCase):
         edge = self.client.post('/api/connections/', payload, format='json').json()
         reverse = self.client.post('/api/connections/', {'source': payload['target'], 'target': payload['source']}, format='json').json()
         self.assertEqual(edge, reverse)
+        self.assertEqual(edge['relation'], 'related')
         self.client.force_authenticate(self.owner)
         self.assertEqual(self.client.delete(f'/api/connections/{edge["id"]}/').status_code, 404)
         self.assertEqual(self.client.delete(f'/api/map/{other.id}/').status_code, 404)
         self.client.force_authenticate(self.reader)
         self.assertEqual(self.client.delete(f'/api/connections/{edge["id"]}/').status_code, 204)
+
+    def test_directed_connection_from_both_ends(self):
+        path = '/api/connections/'
+        star = str(self.star.pk)
+        new = self.client.post('/api/stars/', {'title': 'Fourier', 'connect_to': star,
+                                               'relation': 'builds_on'}, format='json').json()['id']
+        edge, = self.client.get('/api/map/').json()['connections']
+        self.assertEqual(edge['relation'], 'builds_on' if edge['source'] == new else 'foundation_for')
+        pair = {'source': star, 'target': new}
+        for payload in [pair, {**pair, 'relation': 'foundation_for'},
+                        {'source': new, 'target': star, 'relation': 'builds_on'}]:
+            self.assertEqual(self.client.post(path, payload, format='json').json(), edge)
+        flipped = self.client.post(path, {**pair, 'relation': 'builds_on'}, format='json').json()
+        self.assertNotEqual(flipped['relation'], edge['relation'])
+        self.assertEqual(flipped['id'], edge['id'])
+        self.assertEqual(self.client.post(path, {**pair, 'relation': 'bad'}, format='json').status_code, 400)
+        self.client.force_authenticate(self.reader)
+        self.assertEqual(self.client.post(path, {**pair, 'relation': 'related'}, format='json').status_code, 400)
+        self.client.force_authenticate(self.owner)
+        self.assertEqual(self.client.get('/api/map/').json()['connections'], [flipped])
+        self.client.post(path, {**pair, 'relation': 'related'}, format='json')
+        self.assertEqual(Connection.objects.get().relation, 'related')
+
+    def test_invalid_relation_rejected_before_creation(self):
+        for extra in [{'connect_to': str(self.star.pk), 'relation': 'unknown'}, {'relation': 'related'}]:
+            result = self.client.post('/api/stars/', {'title': 'Invalid', **extra}, format='json')
+            self.assertEqual(result.status_code, 400)
+        self.assertEqual(Star.objects.count(), 1)
 
     def test_validation_limits_and_profile_gate(self):
         for exercises in [[{'id': 'one', 'prompt': 'x'}], [self.payload['exercises'][0]] * 2, ['bad'], {'bad': 'data'}]:
@@ -162,6 +193,18 @@ class EasyWorkTests(TestCase):
         self.assertEqual(client.post('/api/stars/', self.payload, content_type='application/json').status_code, 403)
         token = client.get('/api/auth/session/').json()['csrfToken']
         self.assertEqual(client.post('/api/stars/', self.payload, content_type='application/json', HTTP_X_CSRFTOKEN=token).status_code, 201)
+
+    def test_cluster_spreads_locally_when_crowded(self):
+        near = Placement(x=50, y=50)
+        rng = random.Random(19)
+        points = [(50, 50)]
+        for _ in range(10):
+            x, y = choose_position(points, near, rng)
+            for a, b in points:
+                self.assertGreaterEqual(((x-a)*10)**2 + ((y-b)*6.5)**2, 55**2)
+            self.assertLessEqual(max(abs(x-50), abs(y-50)), 22)
+            points.append((x, y))
+        self.assertTrue(any(max(abs(x-50), abs(y-50)) > 9 for x, y in points))
 
     def test_map_limit_rolls_back_creation(self):
         stars = [Star(owner=self.owner, title=f'Tema {i}', theory='Teori') for i in range(199)]

@@ -13,7 +13,7 @@ async function fixture(page: BrowserPage, signedIn = true) {
   const notes: Note[] = []; const stars: Star[] = [structuredClone(example), { ...structuredClone(example), id: 'star-2', title: 'Fourier-rekker' }];
   const comments: Comment[] = []; const completed: string[] = []; let repetitions = 0;
   let entries = stars.map((star, index) => ({ star: { ...star, exercise_count: star.exercises.length }, x: 15 + index * 25, y: 28 + index * 25 }));
-  let connections = [{ id: 1, source: 'star-1', target: 'star-2' }];
+  let connections = [{ id: 1, relation: 'related', source: 'star-1', target: 'star-2' }];
   let failSave = false;
   await page.route('**/api/**', async route => {
     const request = route.request(); const url = new URL(request.url()); const path = url.pathname; const method = request.method();
@@ -27,7 +27,8 @@ async function fixture(page: BrowserPage, signedIn = true) {
     }
     if (/^\/api\/map\/[^/]+\/$/.test(path) && method === 'DELETE') { const id = path.split('/')[3]; entries = entries.filter(e => e.star.id !== id); connections = connections.filter(c => c.source !== id && c.target !== id); return route.fulfill({ status: 204 }); }
     if (path === '/api/connections/' && method === 'POST') {
-      const edge = { id: 3, source: body.source, target: body.target };
+      const edge = { id: 3, source: body.source, target: body.target, relation: body.relation };
+      connections = connections.filter(c => ![c.source, c.target].includes(body.source) || ![c.source, c.target].includes(body.target));
       connections.push(edge);
       return ok(edge);
     }
@@ -37,7 +38,7 @@ async function fixture(page: BrowserPage, signedIn = true) {
     }
     if (path === '/api/map-owners/') return ok(emptyPage([author]));
     if (path === '/api/stars/') {
-      if (method === 'POST') { if (body.connect_to) connections.push({ id: 2, source: body.connect_to, target: 'star-new' }); const star = { ...body, id: 'star-new', owner: author, updated_at: now }; stars.push(star); entries.push({ star: { ...star, exercise_count: star.exercises.length }, x: 60, y: 40 }); return ok(star, 201); }
+      if (method === 'POST') { if (body.connect_to) connections.push({ id: 2, source: 'star-new', target: body.connect_to, relation: body.relation }); const star = { ...body, id: 'star-new', owner: author, updated_at: now }; stars.push(star); entries.push({ star: { ...star, exercise_count: star.exercises.length }, x: 60, y: 40 }); return ok(star, 201); }
       return ok(emptyPage(stars.filter(s => s.title.toLowerCase().includes((url.searchParams.get('q') || '').toLowerCase())).map(s => ({ ...s, exercise_count: s.exercises.length }))));
     }
     const starRoute = path.match(/^\/api\/stars\/([^/]+)\/(practice\/)?$/);
@@ -285,7 +286,16 @@ test('map selection, search and per-user exercise rounds', async ({ page }, test
   await expect(open).toBeInViewport({ ratio: 1 });
   await page.keyboard.press('Tab');
   await expect(open).toBeFocused();
-  await open.press('Enter');
+  await page.keyboard.press('Tab');
+  const linked = page.getByRole('link', { name: /Add linked star/ });
+  await expect(linked).toBeFocused();
+  await expect(linked).toBeInViewport({ ratio: 1 });
+  await linked.press('Enter');
+  await expect(page.locator('.star-origin')).toContainText('Integrasjon');
+  await page.getByRole('link', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL('/easy-work');
+  await star.click();
+  await open.click();
   await page.getByRole('link', { name: 'Practice', exact: true }).press('Enter');
   await expect(page.getByRole('heading', { name: 'Practice', exact: true })).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Integrasjon', exact: true })).toBeVisible();
@@ -401,6 +411,32 @@ test('search connections, disconnect and reconnect on my map', async ({ page }, 
   await expect(nearby).toContainText('Fourier-rekker');
   await page.reload();
   await expect(nearby).toContainText('Fourier-rekker');
+});
+
+test('directed connections read both ways and can return to neutral', async ({ page }) => {
+  await fixture(page);
+  await page.goto('/easy-work/new?connect=star-1');
+  await page.getByLabel('Title', { exact: true }).fill('Fourier');
+  const relation = page.getByLabel('New star relationship');
+  await expect(relation).toHaveValue('related');
+  await relation.selectOption('builds_on');
+  await page.getByRole('button', { name: 'Save star' }).click();
+  const nearby = page.getByRole('navigation', { name: 'Connected on my map' });
+  await expect(nearby).toContainText('Builds on Integrasjon');
+  await nearby.getByRole('link', { name: 'Integrasjon' }).click();
+  await expect(nearby).toContainText('Foundation for Fourier');
+  await page.goto('/easy-work');
+  await page.getByRole('button', { name: 'Integrasjon' }).click();
+  await expect(page.locator('.constellations polyline')).toHaveAttribute('points', '150,182 375,221 600,260');
+  await page.getByRole('link', { name: /Integrasjon.*Open star/ }).click();
+  await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  const field = page.getByLabel('Integrasjon relationship to Fourier', { exact: true });
+  await expect(field).toHaveValue('foundation_for');
+  await field.selectOption('related');
+  await page.getByRole('button', { name: 'Save Fourier', exact: true }).click();
+  await page.reload();
+  await expect(nearby).toContainText('Related to Fourier');
+  await expect(nearby.getByRole('link', { name: 'Fourier', exact: true })).toHaveCount(1);
 });
 
 test('exercise rows keep save visible and validate hidden prompts', async ({ page }, testInfo) => {

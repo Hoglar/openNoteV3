@@ -1,3 +1,5 @@
+import { RelationPicker } from './RelationPicker';
+import type { Relation } from '../../shared/api';
 import { useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useSession } from '../auth/Session';
@@ -32,11 +34,11 @@ export function NewStar() {
   if (id === null) return <StarEditor />;
   if (!sky.data) return <Feedback resource={sky} />;
   const source = sky.data.entries.find(entry => entry.star.id === id)?.star;
-  return source ? <StarEditor key={id} source={source} /> :
+  return source ? <StarEditor key={id} source={source} fromMap={params.get('from') === 'map'} /> :
     <p role="alert">This star is no longer on your map. <Link to="/easy-work">Back to map</Link></p>;
 }
 
-function StarEditor({ initial, source }: { initial?: Star; source?: StarSummary }) {
+function StarEditor({ initial, source, fromMap }: { initial?: Star; source?: StarSummary; fromMap?: boolean }) {
   const back = initial || source;
   const add = useRef<HTMLButtonElement>(null);
   const rows = useRef<HTMLDivElement>(null);
@@ -56,7 +58,8 @@ function StarEditor({ initial, source }: { initial?: Star; source?: StarSummary 
   const [title, setTitle] = useState(initial?.title || ''); const [theory, setTheory] = useState(initial?.theory || '');
   const [exercises, setExercises] = useState<Exercise[]>(initial?.exercises || []); const [importError, setImportError] = useState('');
   const [importMessage, setImportMessage] = useState('');
-  const dirty = title !== (initial?.title || '') || theory !== (initial?.theory || '') || JSON.stringify(exercises) !== JSON.stringify(initial?.exercises || []);
+  const [relation, setRelation] = useState<Relation>('related');
+  const dirty = relation !== 'related' || title !== (initial?.title || '') || theory !== (initial?.theory || '') || JSON.stringify(exercises) !== JSON.stringify(initial?.exercises || []);
   const markSaved = useUnsaved(dirty);
   function updateExercise(index: number, field: 'prompt' | 'answer', value: string) {
     setExercises(exercises.map((item, i) => i === index ? { ...item, [field]: value } : item));
@@ -71,13 +74,17 @@ function StarEditor({ initial, source }: { initial?: Star; source?: StarSummary 
     }
     void mutation.run(async () => {
       const result = await mutation.send<Star>(initial ? `/api/stars/${initial.id}/` : '/api/stars/',
-        initial ? 'PATCH' : 'POST', { title, theory, exercises, connect_to: source?.id });
+        initial ? 'PATCH' : 'POST', { title, theory, exercises, connect_to: source?.id, relation: source ? relation : undefined });
       markSaved();
       navigate(`/easy-work/stars/${result.id}`);
     });
   }}>
-    {source && <p className="star-origin">✦ Connect to <strong>{source.title}</strong> on my map</p>}
     <label>Title<input required maxLength={120} placeholder="e.g. Mathematics" value={title} onChange={e => setTitle(e.target.value)} /></label>
+    {source && <div className="star-origin">
+      <span>{title.trim() || 'New star'}</span>
+      <RelationPicker label="New star relationship" value={relation} change={setRelation} disabled={mutation.busy} />
+      <strong>{source.title}</strong>
+    </div>}
     <details className="star-row" ref={theoryPanel}>
       <summary>Theory{theory.trim() && <span aria-hidden="true"> ✓</span>}</summary>
       <StarField label="Explanation" value={theory} onChange={setTheory} long />
@@ -115,7 +122,7 @@ function StarEditor({ initial, source }: { initial?: Star; source?: StarSummary 
     <div className="star-save">
       <p className="muted">{initial ? 'Changes are public on every map using this star.' : 'Only a title is required. Saving makes this star public and adds it to your map.'}</p>
     {mutation.error && <p role="alert" className="error-box">{mutation.error}</p>}
-    <div className="actions"><button className="primary-button" disabled={mutation.busy || !title.trim()}>{mutation.busy ? 'Saving…' : 'Save star'}</button><Link to={back ? `/easy-work/stars/${back.id}` : '/easy-work'}>Cancel</Link></div>
+    <div className="actions"><button className="primary-button" disabled={mutation.busy || !title.trim()}>{mutation.busy ? 'Saving…' : 'Save star'}</button><Link to={back && !fromMap ? `/easy-work/stars/${back.id}` : '/easy-work'}>Cancel</Link></div>
     </div>
   </form>;
 }

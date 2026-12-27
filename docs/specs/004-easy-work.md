@@ -40,17 +40,30 @@ ved behov. Lagre og avbryt forblir tilgjengelige mens skjemaet rulles.
 - Under kartet står søk i stjernebiblioteket og brukernavnsøk på samme høyde i
   to like brede kolonner. På mobil følger brukernavnsøket etter biblioteket.
 - Hver bruker har ett kart, som starter tomt. Andres kart kan søkes opp og leses.
-- Nye stjerner får halvtilfeldige koordinater med forsøk på avstand til naboer.
+- Nye frittstående stjerner får tilfeldig plassering med litt luft rundt seg.
+  «Add linked star» søker først tett ved utgangspunktet og så gradvis lenger
+  ut når det er trangt. Grupper kan gli inn i hverandre, men enkeltstjerner
+  skal ha nok avstand til å velges når plassen tillater det.
   Koordinatene lagres i databasen og endres ikke ved omlasting eller nye stjerner.
 - Stjerner vises som lysende punkter. Peker eller tastaturfokus viser tittel og
   forbindelser. Valg viser tittel og «Open star» ved punktet, innenfor synlig
-  område også på mobil. Fra valgt stjerne går Tab direkte til lenken.
+  område også på mobil. På eget kart viser valget også «Add linked star»,
+  som åpner editoren med koblingen valgt. Tab går til «Open star» og så
+  til «Add linked star». Avbryt fra denne snarveien går tilbake til kartet.
   Tekstsøk viser treff i kartet og som tilgjengelige lenker i en liste.
 - Kartet kan rulles på små skjermer. Første versjon har inntil 200 aktive stjerner
   per kart; stor graf-layout og manuell flytting kommer eventuelt senere.
 - En offentlig stjerne kan legges i eget kart som en referanse, ikke en kopi.
   Eiers lagrede oppdateringer vises ved neste henting; ingen sanntidssynkronisering.
 - Brukeren kan koble to forskjellige stjerner i eget kart og fjerne forbindelser.
+- «Related to» er en nøytral forbindelse og standard for nye og gamle koblinger.
+  «Builds on» og «Foundation for» er motsatte beskrivelser av én rettet kobling.
+  Hvis Fourier-rekker bygger på Integrasjon, viser Integrasjon at det er grunnlag
+  for Fourier-rekker. Kartet viser pil fra grunnlag til påbygg og strek uten pil
+  for nøytrale forbindelser. Øvingslys virker fortsatt begge veier.
+- «Connect» lar brukeren velge og endre koblingen fra den åpne stjernens
+  perspektiv. Ved opprettelse velges forholdet fra den nye stjernens perspektiv.
+  Valget tilhører eget kart og endrer ikke stjernens innhold.
 - «Connect» ved tittelen åpner søk etter tittel i eget kart med eier, eksisterende
   koblinger, koble til/fra og «New connected star». Direkte naboer vises som
   lenker ved tittelen, opptil fire med resten tilgjengelig i dialogen.
@@ -90,7 +103,7 @@ eller valg gir full lysstyrke. Lyset viser aktivitet, ikke mestring.
 2. Import/eksport følger malen, avviser feil og bevarer oppgave-ID-er ved redigering.
 3. Plassering overlever omlasting og gjeninnlegging. Lån viser originalens oppdateringer.
 4. Kart, søk, valg og forbindelser fungerer med mus, tastatur og mobil.
-   En valgt stjerne kan åpnes ved punktet, og «Practice» flytter fokus til øvingen.
+   En valgt stjerne kan åpnes og få en ny nabo direkte fra eget kart, og «Practice» flytter fokus til øvingen.
 5. Backend avviser endring av andres innhold, kart og øving, også ved direkte API-kall.
 6. Original-sletting og kart-fjerning har forskjellig, testet effekt etter ADR 002.
 7. Én oppgave vises om gangen; fullføring, ny runde og siste øving lagres per bruker.
@@ -101,6 +114,8 @@ eller valg gir full lysstyrke. Lyset viser aktivitet, ikke mestring.
 12. «Connect» fungerer med tastatur og mobil. Søk viser eier og forklarer tomme treff.
 13. Oppgaver kan åpnes, skrives, forhåndsvises og fjernes. Ved manglende
     spørsmål åpnes riktig rad og spørsmålet får fokus.
+14. Bytte av retning eller tilbake til nøytral fra begge ender beholder én
+    kobling. Begge stjernesider og kartet viser lagret valg etter omlasting.
 
 ## Avgrensning
 
@@ -111,8 +126,8 @@ Google/GitHub må konfigureres for manuell skrivetesting; det finnes ingen demo-
 
 ## Verifikasjon av lokal leveranse
 
-TypeScript og produksjonsbygg består. Samlet består 45 backend-tester mot
-PostgreSQL og 54 nettlesertester på mobil og skrivebord med simulerte API-svar.
+TypeScript og produksjonsbygg består. Samlet består 63 backend-tester mot
+PostgreSQL og 68 nettlesertester på mobil og skrivebord med simulerte API-svar.
 Editoren er kontrollert visuelt i begge bredder. En tidligere nettleserkontroll med to isolerte
 brukere mot ekte Vite/Django/PostgreSQL verifiserte opprettelse, notatkobling,
 kommentar, lån, oppdatering, øving, kartfjerning og sletting av originalen.

@@ -26,19 +26,33 @@ def add_to_map(user, star, near=None):
         existing.active = True
         existing.save(update_fields=['active'])
         return existing
-    rng = secrets.SystemRandom()
-    candidates = [(rng.uniform(6, 94), rng.uniform(8, 92)) for _ in range(80)]
-    def clearance(point):
-        return min(((point[0]-a)**2 + (point[1]-b)**2 for a, b in points), default=1)
-
-    x, y = max(candidates, key=clearance)
-    if near:
-        local = [(rng.uniform(max(6, near.x-14), min(94, near.x+14)),
-                  rng.uniform(max(8, near.y-14), min(92, near.y+14))) for _ in range(80)]
-        best = max(local, key=clearance)
-        if clearance(best) >= 8**2:
-            x, y = best
+    x, y = choose_position(points, near, secrets.SystemRandom())
     return Placement.objects.create(owner=user, star=star, x=x, y=y)
+
+
+def choose_position(points, near, rng):
+    # Distances on the reference 1000 x 650 sky, with coordinates stored as percentages.
+    def clearance(x, y):
+        return min((((x-a)*10)**2 + ((y-b)*6.5)**2 for a, b in points), default=float('inf'))
+
+    if near:
+        for radius in (9, 14, 22, 34, 52):
+            for _ in range(64):
+                x = rng.uniform(max(6, near.x-radius), min(94, near.x+radius))
+                y = rng.uniform(max(8, near.y-radius), min(92, near.y+radius))
+                if clearance(x, y) >= 55**2:
+                    return x, y
+
+    # Give independent topics room, but avoid always pushing them to the emptiest corner.
+    best_distance = -1
+    for _ in range(120):
+        x, y = rng.uniform(6, 94), rng.uniform(8, 92)
+        distance = clearance(x, y)
+        if distance >= 140**2:
+            return x, y
+        if distance > best_distance:
+            best_distance, best = distance, (x, y)
+    return best
 
 
 def exercise_digest(exercise):

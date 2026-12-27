@@ -298,7 +298,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .sky-viewport:focus-visible { outline-offset: -3px; }
 .star-sky { position: relative; width: 100%; min-width: 1000px; }
 .constellations { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; }
-.constellations line { stroke: #87dfe180; stroke-width: 1.3; }
+.constellations line, .constellations polyline { fill: none; stroke: #87dfe180; stroke-width: 1.3; }
 .sky-star { position: absolute; display: grid; place-items: center; width: 44px; height: 44px; padding: 0; border: 0; background: transparent; transform: translate(-50%, -50%); color: #e2ffff; }
 .star-dot { display: block; width: 7px; height: 7px; border-radius: 50%; background: #e1ffff; box-shadow: 0 0 5px 2px #a0e9f2aa, 0 0 20px 7px #73cbd344; transition: box-shadow 180ms; }
 .sky-star.highlighted .star-dot, .sky-star:hover .star-dot, .sky-star:focus-visible .star-dot { box-shadow: 0 0 8px 4px #b4ffffbb, 0 0 32px 12px #73cbd355; }
@@ -309,8 +309,12 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .sky-empty > span { color: #92c8d0; font-size: 46px; }
 .sky-empty h3 { color: #c4dce5; }
 .star-sky:has(.sky-empty) { min-width: 0; }
-.star-open-link { position: absolute; z-index: 2; display: grid; gap: 4px; width: 11rem; padding: 10px 12px; border: 1px solid #507783; border-radius: 3px; background: #142833; overflow-wrap: anywhere; }
-.star-open-link > span, .star-more summary { color: var(--accent); }
+.star-popup { position: absolute; z-index: 2; display: grid; gap: 4px; width: 11rem; border: 1px solid #507783; border-radius: 3px; background: #142833; overflow-wrap: anywhere; }
+.star-popup a { display: grid; gap: 4px; padding: 11px 12px; font-size: 14px; }
+.star-popup small { padding: 0 12px 6px; color: var(--muted); }
+.star-popup strong { display: -webkit-box; -webkit-line-clamp: 2; -webkit-box-orient: vertical; overflow: hidden; }
+.star-popup a:last-child:not(:first-child) { border-top: 1px solid #375966; }
+.star-popup a:last-child:not(:first-child), .star-popup a > span, .star-more summary { color: var(--accent); }
 .star-more summary { padding: 8px 0; }
 .star-more .actions { margin: 4px 0; }
 #practice { scroll-margin-top: 1rem; }
@@ -372,7 +376,7 @@ summary { cursor: pointer; line-height: 1.6; }
 .sky-star:is(:hover, :focus-visible, .highlighted, [aria-pressed=true]) .practice-glow { opacity: 1 !important; }
 .star-form { max-width: 46rem; margin-inline: auto; gap: 12px; overflow-wrap: anywhere; }
 .easy-work-page:has(.star-form) .page-heading { max-width: 46rem; margin-inline: auto; }
-.star-origin { margin: 0; color: #90e2ed; overflow-wrap: anywhere; }
+.star-origin { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; margin: 0; color: #90e2ed; overflow-wrap: anywhere; }
 .star-form input[type=text], .star-form input:not([type]) { font-size: 1.2rem; padding: 14px; }
 .star-row { border: 1px solid #304354; border-radius: 6px; padding-inline: 16px; background: #101e2c; }
 .star-form summary { padding-block: 13px; color: var(--accent); }
@@ -399,7 +403,13 @@ summary { cursor: pointer; line-height: 1.6; }
 .connect-dialog .text-link { display: inline-block; margin-top: 18px; }
 .connect-dialog small { color: var(--muted); display: block; }
 .connect-dialog li > span { min-width: 0; }
-.connect-dialog li button { flex-shrink: 0; }
+.easy-work-page .star-origin select { width: auto; }
+.connect-dialog .connection-list li { display: grid; grid-template-columns: minmax(0, 1fr) 10rem auto; gap: 10px; }
+@media (max-width: 540px) {
+  .connect-dialog .connection-list li { grid-template-columns: minmax(0, 1fr) auto; }
+  .connect-dialog li > span { grid-column: 1 / -1; }
+  .connect-dialog .connection-list select { min-width: 0; padding-inline: 6px; font-size: 14px; }
+}
 .star-form :is(input, textarea, button, summary) { scroll-margin-bottom: 10rem; }
 .star-save .actions > * { scroll-margin-bottom: 0; }
 @media (min-width: 720px) {

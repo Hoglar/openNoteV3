@@ -1,6 +1,7 @@
 import { useState, type RefObject } from 'react';
 import { Link } from 'react-router';
-import { useMutation, type Sky, type Star, type StarSummary } from '../../shared/api';
+import { relationFrom, relationLabels, RelationPicker } from './RelationPicker';
+import { useMutation, type Relation, type Sky, type Star, type StarSummary } from '../../shared/api';
 
 type Connection = Sky['connections'][number];
 
@@ -13,6 +14,7 @@ export function StarConnections({ star, sky, picker, replace }: {
   const [query, setQuery] = useState('');
   const [notice, setNotice] = useState('');
   const mutation = useMutation();
+  const [choices, setChoices] = useState<Record<string, Relation>>({});
   const links = new Map<string, Connection>();
   for (const edge of sky.connections) {
     if (edge.source === star.id) links.set(edge.target, edge);
@@ -23,17 +25,20 @@ export function StarConnections({ star, sky, picker, replace }: {
   const matches = others.filter(item => item.title.toLowerCase().includes(query.trim().toLowerCase()))
     .sort((a, b) => Number(links.has(b.id)) - Number(links.has(a.id)));
 
-  function toggle(item: StarSummary) {
+  function save(item: StarSummary, relation?: Relation) {
     const edge = links.get(item.id);
     void mutation.run(async () => {
-      if (edge) {
+      const remaining = sky.connections.filter(c => c.id !== edge?.id);
+      if (relation) {
+        const updated = await mutation.send<Connection>('/api/connections/', 'POST',
+          { source: star.id, target: item.id, relation });
+        replace({ ...sky, connections: [...remaining, updated] });
+        setNotice(`${star.title} · ${relationLabels[relation]} · ${item.title}`);
+      } else if (edge) {
         await mutation.send(`/api/connections/${edge.id}/`, 'DELETE');
-        replace({ ...sky, connections: sky.connections.filter(c => c.id !== edge.id) });
-      } else {
-        const added = await mutation.send<Connection>('/api/connections/', 'POST', { source: star.id, target: item.id });
-        replace({ ...sky, connections: [...sky.connections, added] });
+        replace({ ...sky, connections: remaining });
+        setNotice(`Disconnected from ${item.title}`);
       }
-      setNotice(`${edge ? 'Disconnected from' : 'Connected to'} ${item.title}`);
       picker.current?.close();
     });
   }
@@ -42,13 +47,14 @@ export function StarConnections({ star, sky, picker, replace }: {
     {notice && <p role="status" className="meta">{notice}</p>}
     {neighbours.length > 0 && <nav className="star-neighbours" aria-label="Connected on my map">
       <span className="muted">Connected on my map</span>
-      {neighbours.slice(0, 4).map(item => <Link key={item.id} to={`/easy-work/stars/${item.id}`}>
-        <span aria-hidden="true">✦ </span>{item.title}
-      </Link>)}
+      {neighbours.slice(0, 4).map(item => <span key={item.id}>
+        <span className="muted">{relationLabels[relationFrom(links.get(item.id)!, star.id)]} </span>
+        <Link to={`/easy-work/stars/${item.id}`}>{item.title}</Link>
+      </span>)}
       {neighbours.length > 4 && <button onClick={() => picker.current?.showModal()}>View all ({neighbours.length})</button>}
     </nav>}
     <dialog ref={picker} className="connect-dialog" aria-labelledby="connect-title"
-      onClose={() => setQuery('')} onCancel={event => { if (mutation.busy) event.preventDefault(); }}>
+      onClose={() => { setQuery(''); setChoices({}); }} onCancel={event => { if (mutation.busy) event.preventDefault(); }}>
       <div className="section-heading"><h2 id="connect-title">Connect</h2>
         <button disabled={mutation.busy} onClick={() => picker.current?.close()}>Close</button>
       </div>
@@ -59,12 +65,21 @@ export function StarConnections({ star, sky, picker, replace }: {
       <Link className="text-link" to={`/easy-work/new?connect=${star.id}`}>+ New connected star</Link>
       {mutation.error && <p role="alert" className="error-box">{mutation.error}</p>}
       {!matches.length && <p className="muted">No matching stars on your map.</p>}
-      <ul className="connection-list">{matches.map(item => <li key={item.id}>
-        <span><Link to={`/easy-work/stars/${item.id}`}>{item.title}</Link><small>By {item.owner.displayName}</small></span>
-        <button disabled={mutation.busy} onClick={() => toggle(item)}>
-          {links.has(item.id) ? 'Disconnect' : 'Connect'}<span className="sr-only"> {item.title}</span>
-        </button>
-      </li>)}</ul>
+      <ul className="connection-list">{matches.map(item => {
+        const edge = links.get(item.id);
+        const current = edge && relationFrom(edge, star.id);
+        const choice = choices[item.id] ?? current ?? 'related';
+        return <li key={item.id}>
+          <span><Link to={`/easy-work/stars/${item.id}`}>{item.title}</Link><small>By {item.owner.displayName}</small></span>
+          <RelationPicker label={`${star.title} relationship to ${item.title}`} value={choice}
+            change={value => setChoices({ ...choices, [item.id]: value })} disabled={mutation.busy} />
+          {edge && current === choice ?
+            <button disabled={mutation.busy} onClick={() => save(item)}>Disconnect<span className="sr-only"> {item.title}</span></button> :
+            <button disabled={mutation.busy} onClick={() => save(item, choice)}>
+              {edge ? 'Save' : 'Connect'}<span className="sr-only"> {item.title}</span>
+            </button>}
+        </li>;
+      })}</ul>
     </dialog>
   </>;
 }

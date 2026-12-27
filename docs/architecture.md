@@ -128,6 +128,9 @@ nettverksfeil vises på innloggingssiden. Skjulte knapper er aldri tilgangskontr
   JSON-parseren begrenser forespørsler til 512 kB og avviser tegn som databasen
   ikke kan lagre; innholdsfeltene har egne, strengere grenser.
 - Databasebegrensninger hindrer duplikate kartforekomster og forbindelser.
+  Endepunktene til en forbindelse sorteres fortsatt på ID for å sikre ett par
+  per kart. Feltet `relation` beskriver source i forhold til target. Ved bytte
+  av rekkefølge snus `builds_on` og `foundation_for`, mens `related` er symmetrisk.
   Kartendringer og øving bruker transaksjoner med lås per bruker. Opprettelse
   av stjerne, kartforekomst og eventuell forbindelse er atomisk.
   Kartet beregner privat øvingslys fra siste fullføring ved henting, uten nye lagrede data. Sletting følger relasjonenes kaskader.

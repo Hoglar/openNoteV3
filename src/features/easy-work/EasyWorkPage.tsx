@@ -60,17 +60,30 @@ function StarMap({ sky, query }: { sky: Sky; query: string }) {
   const [selected, setSelected] = useState<string | null>(null); const [hovered, setHovered] = useState<string | null>(null);
   const active = hovered || selected;
   const matches = sky.entries.filter(e => e.star.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
-  const openLink = useRef<HTMLAnchorElement>(null);
+  const { user } = useSession();
+  const ownMap = user && !user.needsDisplayName && user.id === sky.owner?.id;
+  const popup = useRef<HTMLDivElement>(null);
   useEffect(() => {
-    openLink.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
+    popup.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [selected]);
   const points = new Map(sky.entries.map(e => [e.star.id, e]));
   return <>
     {query && <div className="search-results" aria-live="polite"><p>{matches.length} {matches.length === 1 ? 'match' : 'matches'} on this map</p>{matches.map(entry => <Link key={entry.star.id} to={`stars/${entry.star.id}`}>✦ {entry.star.title}</Link>)}</div>}
     <div className="sky-viewport" aria-label="Star map" tabIndex={0}><div className="star-sky">
-    <svg className="constellations" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true">{sky.connections.filter(edge => edge.source === active || edge.target === active || (!!query && matches.some(m => m.star.id === edge.source || m.star.id === edge.target))).map(edge => {
+    <svg className="constellations" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true">
+      <defs><marker id="foundation-arrow" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto">
+        <path d="M1 1 L9 5 L1 9 L3 5 Z" fill="#9af4f6" />
+      </marker></defs>
+      {sky.connections.filter(edge => edge.source === active || edge.target === active || (!!query && matches.some(m => m.star.id === edge.source || m.star.id === edge.target))).map(edge => {
       const source = points.get(edge.source); const target = points.get(edge.target);
-      return source && target ? <line key={edge.id} x1={source.x * 10} y1={source.y * 6.5} x2={target.x * 10} y2={target.y * 6.5} /> : null;
+      if (!source || !target) return null;
+      if (!edge.relation || edge.relation === 'related') {
+        return <line key={edge.id} x1={source.x * 10} y1={source.y * 6.5} x2={target.x * 10} y2={target.y * 6.5} />;
+      }
+      const [base, next] = edge.relation === 'builds_on' ? [target, source] : [source, target];
+      const middle = `${(base.x + next.x) * 5},${(base.y + next.y) * 3.25}`;
+      return <polyline key={edge.id} markerMid="url(#foundation-arrow)"
+        points={`${base.x * 10},${base.y * 6.5} ${middle} ${next.x * 10},${next.y * 6.5}`} />;
     })}</svg>
     {sky.entries.map(entry => {
       const { id, title } = entry.star;
@@ -82,13 +95,16 @@ function StarMap({ sky, query }: { sky: Sky; query: string }) {
           onFocus={() => setHovered(id)} onBlur={() => setHovered(null)} onClick={() => setSelected(isSelected ? null : id)}>
           <span className="star-dot"><span className="practice-glow" style={{ opacity: entry.light ?? 0 }} /></span>{!isSelected && <span className="star-name">{title}</span>}
         </button>
-        {isSelected && <Link ref={openLink} className="star-open-link" to={`stars/${id}`}
+        {isSelected && <div ref={popup} className="star-popup"
           style={{
             left: `clamp(.5rem, calc(${entry.x}% - 5.5rem), calc(100% - 11.5rem))`,
             ...(entry.y > 50 ? { bottom: `calc(${100 - entry.y}% + 22px)` } : { top: `calc(${entry.y}% + 22px)` }),
           }}>
-          <strong>{title}</strong><span>Open star <span aria-hidden="true">→</span></span>
-        </Link>}
+          <Link to={`stars/${id}`}><strong>{title}</strong><span>Open star <span aria-hidden="true">→</span></span></Link>
+          {sky.connections.some(c => (c.source === id || c.target === id) && (c.relation === 'builds_on' || c.relation === 'foundation_for')) &&
+            <small>Foundation → Topic</small>}
+          {ownMap && <Link to={`new?connect=${id}&from=map`}>+ Add linked star</Link>}
+        </div>}
       </Fragment>;
     })}
     {!sky.entries.length && <div className="sky-empty"><span aria-hidden="true">✧</span><h3>No stars on this map yet</h3><p>Create a star or find one in the library.</p></div>}

@@ -34,6 +34,9 @@ class StarViewSet(viewsets.ModelViewSet):
         lock_map(self.request.user)
         user = self.request.user
         source_id = serializer.validated_data.pop('connect_to', None)
+        relation = serializer.validated_data.pop('relation', None)
+        if relation and not source_id:
+            raise serializers.ValidationError('Velg en stjerne å koble til.')
         near = None
         if source_id:
             near = Placement.objects.select_for_update().filter(owner=user, active=True, star_id=source_id).first()
@@ -42,8 +45,7 @@ class StarViewSet(viewsets.ModelViewSet):
         star = serializer.save(owner=user)
         add_to_map(user, star, near)
         if near:
-            source, target = sorted([source_id, star.id])
-            Connection.objects.create(owner=user, source_id=source, target_id=target)
+            Connection.link(user, star.id, source_id, relation)
 
     @action(detail=True, methods=['get', 'post'], permission_classes=[PublicReadOwnerWrite])
     @transaction.atomic
@@ -142,8 +144,10 @@ def connect(request):
     lock_map(request.user)
     if source == target or Placement.objects.filter(owner=request.user, active=True, star_id__in=[source, target]).count() != 2:
         raise serializers.ValidationError('Velg to forskjellige stjerner i ditt eget kart.')
-    source, target = sorted([source, target])
-    connection, _ = Connection.objects.get_or_create(owner=request.user, source_id=source, target_id=target)
+    relation = None
+    if 'relation' in request.data:
+        relation = serializers.ChoiceField(choices=Connection.Relation.choices).run_validation(request.data['relation'])
+    connection = Connection.link(request.user, source, target, relation)
     return Response(ConnectionSerializer(connection).data)
 
 

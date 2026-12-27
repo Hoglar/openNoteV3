@@ -12,8 +12,9 @@ export type NoteSummary = NoteBase & { excerpt: string; view_count: number };
 export type Book = { id: string; title: string; author: string; isbn: string; pages: number | null };
 export type Note = NoteBase & { book?: Book | null; body: string; stars: StarSummary[] };
 export type Comment = { id: string; body: string; owner: Author; created_at: string; updated_at: string };
+export type Relation = 'related' | 'builds_on' | 'foundation_for';
 export type Sky = { owner: Author | null; entries: { star: StarSummary; x: number; y: number; light?: number }[];
-  connections: { id: number; source: string; target: string }[] };
+  connections: { id: number; source: string; target: string; relation: Relation }[] };
 export type Practice = { completed: string[]; repetitions: number; last_practiced: string | null };
 
 function describe(value: unknown): string {

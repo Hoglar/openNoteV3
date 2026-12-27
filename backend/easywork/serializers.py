@@ -44,10 +44,11 @@ class StarSerializer(StrictSerializer):
 
 
 class CreateStarSerializer(StarSerializer):
+    relation = serializers.ChoiceField(choices=Connection.Relation.choices, write_only=True, required=False)
     connect_to = serializers.UUIDField(write_only=True, required=False)
 
     class Meta(StarSerializer.Meta):
-        fields = [*StarSerializer.Meta.fields, 'connect_to']
+        fields = [*StarSerializer.Meta.fields, 'connect_to', 'relation']
 
 
 class StarSummarySerializer(serializers.ModelSerializer):
@@ -65,4 +66,4 @@ class StarSummarySerializer(serializers.ModelSerializer):
 class ConnectionSerializer(serializers.ModelSerializer):
     class Meta:
         model = Connection
-        fields = ['id', 'source', 'target']
+        fields = ['id', 'source', 'target', 'relation']
