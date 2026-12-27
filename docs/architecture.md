@@ -93,6 +93,10 @@ Se [Spec 006](specs/006-production.md) og [driftsveiledningen](deployment.md).
 fjernet; serverøkten bevares ved oppfriskning. Manglende leverandørnøkler og
 nettverksfeil vises på innloggingssiden. Skjulte knapper er aldri tilgangskontroll.
 
+Easy Work bruker `sessionStorage` for gjenoppretting i samme fane.
+Kontonøkkel, editor og versjon skiller utkast. Backend mottar bare eksplisitt
+lagret stjerneinnhold. Utlogging og kontosletting rydder utkast i fanen.
+
 ## ADR-er
 
 - [ADR 001 — Innlogging og dataminimering](adr/001-innlogging-og-dataminimering.md)

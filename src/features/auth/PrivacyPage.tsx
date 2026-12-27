@@ -5,7 +5,7 @@ import { useSession } from './Session';
 export function PrivacyPage() {
   const { user } = useSession();
   return (
-    <PlaceholderPage eyebrow="Last updated · 25 December 2026" title="Privacy notice">
+    <PlaceholderPage eyebrow="Last updated · 27 December 2026" title="Privacy notice">
       <Link className="text-link" to={user ? '/account' : '/login'}>
         {user ? 'Back to my account' : 'Back to sign in'}
       </Link>
@@ -55,6 +55,12 @@ export function PrivacyPage() {
         goals, units, dates, checkmarks, slips and daily totals with your account to show your
         history and calculate statistics. Deleting a habit removes its history from the live database.
         Avoid entering sensitive personal information.</p>
+
+      <h2>Star drafts</h2>
+      <p>While you edit a star, this browser tab keeps a temporary draft in session storage
+        so you can recover it after a reload. Saving or discarding clears that draft.
+        Signing out or deleting your account clears drafts in this tab. Drafts are not
+        uploaded or synced across devices.</p>
 
       <h2>Cookies and security</h2>
       <p>We use two necessary cookies. <strong>sessionid</strong> keeps your session

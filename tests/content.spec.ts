@@ -302,9 +302,22 @@ test('map selection, search and per-user exercise rounds', async ({ page }, test
   await expect(page.locator('.answer')).toHaveCount(0); await page.getByRole('button', { name: 'Show answer', exact: true }).click(); await expect(page.locator('.answer .katex')).toBeVisible();
   await page.getByRole('button', { name: 'Complete and continue' }).click();
   await expect(page.locator('.exercise-card .eyebrow')).toContainText('Exercise 2 of 2');
+  await expect(page.locator('.round-progress')).toContainText('1 / 2 · 50%');
+  await page.reload();
+  const resume = page.getByRole('link', { name: 'Continue practice' });
+  await expect(resume).toBeVisible();
+  await expect(page.locator('.exercise-card .eyebrow')).toContainText('Exercise 2 of 2');
+  await page.getByRole('button', { name: 'Previous exercise' }).click();
+  await page.getByRole('button', { name: 'Show answer' }).click();
+  await resume.click();
+  await expect(page.locator('.answer')).toHaveCount(0);
+  await expect(page.locator('.exercise-card .eyebrow')).toContainText('Exercise 2 of 2');
+  await page.screenshot({ path: testInfo.outputPath('progress.png') });
   await page.getByRole('button', { name: 'Complete and continue' }).click(); await expect(page.getByText('You’ve completed every exercise in this round.')).toBeVisible();
+  await expect(page.locator('.round-progress.complete')).toContainText('2 / 2 · 100%');
   await page.reload(); await expect(page.getByText('2 completions recorded')).toBeVisible(); await expect(page.getByRole('button', { name: 'Complete and continue' })).toBeDisabled();
   page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: 'Start new round' }).click(); await expect(page.getByRole('button', { name: 'Complete and continue' })).toBeEnabled();
+  await expect(page.locator('.round-progress')).toContainText('0 / 2 · 0%');
   await page.getByRole('link', { name: '← Easy Work' }).click(); await page.getByLabel('Search this map').fill('fourier');
   await expect(page.locator('.search-results')).toContainText('1 match'); await expect(page.locator('.sky-star.dimmed')).toHaveCount(1);
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
@@ -407,7 +420,19 @@ test('create a connected topic with just a title', async ({ page }, testInfo) =>
   await expect(page).toHaveURL('/easy-work/stars/star-1');
   await connect.click();
   await create.click();
-  await page.getByLabel('Title', { exact: true }).fill('Matte');
+  const titleInput = page.getByLabel('Title', { exact: true });
+  await titleInput.fill('Matte');
+  await titleInput.press('Tab');
+  await expect(page.getByLabel('New star relationship')).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByLabel('Star on my map', { exact: true })).toBeFocused();
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('button', { name: 'Unlink' })).toBeFocused();
+  await expect(page.locator('.star-target span')).toHaveText('Integrasjon');
+  await titleInput.fill('M'.repeat(120));
+  const origin = page.locator('.star-origin');
+  expect(await origin.evaluate(el => el.clientHeight <= 44 && el.scrollWidth <= el.clientWidth)).toBe(true);
+  await titleInput.fill('Matte');
   await page.screenshot({ path: testInfo.outputPath('editor.png') });
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const title = page.getByLabel('Title', { exact: true });
@@ -487,7 +512,7 @@ test('exercise rows keep save visible and validate hidden prompts', async ({ pag
   await preview.click();
   await save.click();
   await expect(question).toBeFocused();
-  await page.getByText('3. New exercise').click();
+  await page.getByRole('button', { name: '3. New exercise' }).click();
   await save.click();
   await expect(question).toBeFocused();
   await question.fill('Find $x^2$');
@@ -508,4 +533,165 @@ test('exercise rows keep save visible and validate hidden prompts', async ({ pag
   await expect(page.getByRole('heading', { name: 'Integrasjon' })).toBeVisible();
   expect(state.stars[0].exercises[2].prompt).toBe('Find $x^2$');
   expect(state.stars[0].exercises[2].answer).toBe('**Result** $x^2$');
+});
+
+test('map zoom, dragging, overview and finding a star preserve positions', async ({ page }) => {
+  await fixture(page);
+  await page.goto('/easy-work');
+  const viewport = page.locator('.sky-viewport');
+  const point = page.getByRole('button', { name: 'Fourier-rekker', exact: true });
+  const zoom = page.getByRole('group', { name: 'Map zoom' });
+  await expect(point).toBeVisible();
+  const before = await point.getAttribute('style');
+  await page.getByRole('button', { name: 'Zoom in' }).press('Enter');
+  await expect(zoom).toContainText('125%');
+  const bounds = (await viewport.boundingBox())!;
+  const x = bounds.x + bounds.width * .65;
+  const y = bounds.y + bounds.height * .65;
+  await page.mouse.move(x, y);
+  await page.mouse.wheel(0, -120);
+  await expect(zoom).toContainText('156%');
+  const start = await viewport.evaluate(el => el.scrollLeft);
+  await page.mouse.down();
+  await page.mouse.move(x - 35, y - 24, { steps: 5 });
+  await page.mouse.up();
+  expect(await viewport.evaluate(el => el.scrollLeft)).toBeGreaterThan(start + 20);
+  await page.getByRole('button', { name: 'Overview' }).click();
+  await expect(zoom).toContainText('100%');
+  expect(await viewport.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+  await page.getByLabel('Search this map').fill('Fourier');
+  await expect(zoom).toContainText('200%');
+  await expect.poll(() => viewport.evaluate(el => Math.abs(el.scrollLeft - el.clientWidth * .3))).toBeLessThan(2);
+  await page.getByRole('button', { name: 'Locate Fourier-rekker' }).click();
+  await expect(page.locator('.star-popup')).toContainText('Fourier-rekker');
+  expect(await point.getAttribute('style')).toEqual(before);
+});
+
+test('star draft survives reload in its own account and is cleared on save', async ({ page }) => {
+  await fixture(page);
+  await page.goto('/easy-work/new');
+  const title = page.getByLabel('Title', { exact: true });
+  await title.fill('Private draft');
+  await page.getByRole('button', { name: 'Add exercise' }).click();
+  await page.getByRole('textbox', { name: 'Question' }).fill('Compute $x^2$');
+  await page.route('**/api/auth/session/', route => route.fulfill({ json: {
+    user: { id: 'other', displayName: 'Other', needsDisplayName: false }, csrfToken: 'other', providers: [],
+  } }));
+  await page.reload();
+  await expect(title).toHaveValue('');
+  await page.unroute('**/api/auth/session/');
+  await page.reload();
+  await expect(title).toHaveValue('Private draft');
+  await expect(page.locator('.exercise-summary .katex')).toBeVisible();
+  await expect(page.locator('.exercise-summary')).not.toContainText('$');
+  await page.getByRole('button', { name: 'Save star' }).click();
+  await expect(page).toHaveURL('/easy-work/stars/star-new');
+  await page.goto('/easy-work/new');
+  await expect(title).toHaveValue('');
+});
+
+test('slow star save locks input and failed save keeps the draft', async ({ page }) => {
+  await fixture(page);
+  await page.goto('/easy-work/new');
+  const title = page.getByLabel('Title', { exact: true });
+  await title.fill('Keep this');
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/stars/', async route => {
+    await wait;
+    await route.fulfill({ status: 503, json: { detail: 'Try again' } });
+  }, { times: 1 });
+  await page.getByRole('button', { name: 'Save star' }).click();
+  await expect(page.locator('.star-form')).toHaveAttribute('inert', '');
+  await title.evaluate(el => el.focus());
+  await expect(title).not.toBeFocused();
+  release();
+  await expect(page.getByRole('alert')).toBeVisible();
+  await expect(title).toHaveValue('Keep this');
+  await title.fill('Keep this too');
+  await page.reload();
+  await expect(title).toHaveValue('Keep this too');
+  page.once('dialog', dialog => dialog.accept());
+  await page.getByRole('link', { name: 'Cancel' }).click();
+  await expect(page).toHaveURL('/easy-work');
+  await page.goto('/easy-work/new');
+  await expect(title).toHaveValue('');
+});
+
+test('a late save cannot clear a newer star draft or navigate away', async ({ page }) => {
+  await fixture(page);
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/stars/', async route => {
+    await wait;
+    await route.fulfill({ json: { ...example, title: 'First star' }, status: 201 });
+  }, { times: 1 });
+  await page.goto('/easy-work/new');
+  const title = page.getByLabel('Title', { exact: true });
+  await title.fill('First star');
+  await Promise.all([
+    page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/api/stars/')),
+    page.getByRole('button', { name: 'Save star' }).click(),
+  ]);
+  await Promise.all([
+    page.waitForEvent('dialog').then(dialog => dialog.accept()),
+    page.getByRole('link', { name: 'Easy Work', exact: true }).click(),
+  ]);
+  await page.getByRole('link', { name: 'New star', exact: true }).click();
+  await title.fill('Second star');
+  const unexpected: string[] = [];
+  page.on('dialog', async dialog => {
+    if (dialog.type() === 'beforeunload') await dialog.accept();
+    else { unexpected.push(dialog.message()); await dialog.dismiss(); }
+  });
+  const finished = page.waitForEvent('requestfinished', r => r.method() === 'POST' && r.url().endsWith('/api/stars/'));
+  release();
+  await finished;
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await expect(page).toHaveURL('/easy-work/new');
+  expect(unexpected).toEqual([]);
+  await page.reload();
+  await expect(title).toHaveValue('Second star');
+});
+
+test('overlapping star buttons select the closest point without overriding keyboard focus', async ({ page }, info) => {
+  await fixture(page);
+  await page.route('**/api/map/', route => route.fulfill({ json: {
+    owner: author, connections: [], entries: [
+      { star: example, x: 40, y: 50 },
+      { star: { ...example, id: 'star-2', title: 'Fourier-rekker' }, x: 46, y: 50 },
+    ],
+  } }));
+  await page.goto('/easy-work');
+  const first = page.getByRole('button', { name: 'Integrasjon', exact: true });
+  const second = page.getByRole('button', { name: 'Fourier-rekker', exact: true });
+  for (const star of [first, second]) {
+    const box = (await star.boundingBox())!;
+    const pointer = info.project.name === 'mobile' ? page.touchscreen : page.mouse;
+    const x = box.x + box.width / 2;
+    const y = box.y + box.height / 2;
+    if ('tap' in pointer) await pointer.tap(x, y);
+    else await pointer.click(x, y);
+    await expect(star).toHaveAttribute('aria-pressed', 'true');
+    await expect(page.locator('.star-popup strong')).toHaveText((await star.getAttribute('aria-label'))!);
+  }
+  await first.press('Enter');
+  await expect(first).toHaveAttribute('aria-pressed', 'true');
+  await page.keyboard.press('Tab');
+  await expect(page.getByRole('link', { name: /Integrasjon.*Open star/ })).toBeFocused();
+});
+
+test('retrying practice progress never reveals the next answer', async ({ page }) => {
+  await fixture(page);
+  let attempts = 0;
+  await page.route('**/api/stars/star-1/practice/', route => ++attempts === 1
+    ? route.fulfill({ status: 503, json: { detail: 'Unavailable' } })
+    : route.fulfill({ json: { completed: ['one'], repetitions: 1, last_practiced: now } }));
+  await page.goto('/easy-work/stars/star-1');
+  await page.getByRole('button', { name: 'Show answer' }).click();
+  await expect(page.locator('.answer')).toBeVisible();
+  await page.getByRole('button', { name: 'Try again' }).click();
+  await expect(page.locator('.exercise-card .eyebrow')).toContainText('Exercise 2 of 2');
+  await expect(page.locator('.answer')).toHaveCount(0);
+  await expect(page.getByRole('button', { name: 'Show answer' })).toHaveAttribute('aria-expanded', 'false');
 });

@@ -64,6 +64,8 @@ Innlogging, navnevalg og den delte kontovisningen bruker engelsk.
 - Økten lagres i PostgreSQL og varer maksimalt sju dager fra innlogging.
   Sideoppfriskning bevarer en gyldig økt. Cookie er HttpOnly og SameSite=Lax;
   Secure og HTTPS kreves i produksjon. Lokal HTTP tillates bare i lokal modus.
+- Vellykket utlogging og kontosletting fjerner lokale stjerneutkast i den
+  aktive fanen. Personvernsiden beskriver denne midlertidige lagringen.
 - Utlogging krever CSRF-beskyttet POST og avslutter serverøkten før frontend
   viser utlogget tilstand. Ved feil beholdes tilstanden og en feilmelding vises.
 - Nettverksfeil gir en forståelig melding og mulighet til å prøve igjen.

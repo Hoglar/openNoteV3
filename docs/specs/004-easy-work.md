@@ -30,6 +30,12 @@ synlige fra start med samme bredde og Markdown-editor som i Notes.
 også ved redigering. Teori har delt forhåndsvisning på stor skjerm og
 «Write» og «Preview» på mobil, som i Notes.
 
+Under lagring låses skjemaet til serveren svarer. Tekst og valg gjenopprettes
+etter omlasting i samme fane, for samme konto, editor og stjerneversjon.
+Utkast fjernes ved lagring, bekreftet forkasting, utlogging eller kontosletting
+i fanen. Sperret nettleserlagring skal ikke hindre vanlig lagring.
+Sammenfoldede oppgaver viser et kort formatert utdrag med matematikk.
+
 Oppgavene vises som nummererte rader. «Add exercise» åpner én oppgave
 med fokus i «Question». Teorien og andre oppgaver foldes sammen.
 «Question» og «Answer» deler ett skrivefelt med Markdown og matematikk.
@@ -59,7 +65,11 @@ oppgave beholder det som er skrevet. Fasit er valgfri.
   som åpner editoren med koblingen valgt. Tab går til «Open star» og så
   til «Add linked star». Avbryt fra denne snarveien går tilbake til kartet.
   Tekstsøk viser treff i kartet og som tilgjengelige lenker i en liste.
-- Kartet kan rulles på små skjermer. Første versjon har inntil 200 aktive stjerner
+- Kartet kan rulles på små skjermer. Knapper og musehjul zoomer, og
+  bakgrunnen kan dras med mus. «Overview» viser hele kartet. Ett søketreff
+  sentreres så langt kartets kanter tillater. Ved flere treff kan man velge
+  hvilket som skal vises. Ingen visningsvalg flytter lagrede stjerner.
+  Første versjon har inntil 200 aktive stjerner
   per kart; stor graf-layout og manuell flytting kommer eventuelt senere.
 - En offentlig stjerne kan legges i eget kart som en referanse, ikke en kopi.
   Eiers lagrede oppdateringer vises ved neste henting; ingen sanntidssynkronisering.
@@ -78,6 +88,9 @@ oppgave beholder det som er skrevet. Fasit er valgfri.
   «New connected star» og «Add linked star» forhåndsvelger utgangspunktet.
   I samme skjema kan man velge én egen eller lånt stjerne i eget kart,
   bytte den eller fjerne koblingen uten å miste tekst eller oppgaver.
+  Koblingstype og tema står på én kompakt linje rett under tittelen,
+  også på mobil. Tittelen gjentas ikke. Listen viser eier, og en liten
+  kryssknapp fjerner koblingen.
   Lagring oppretter stjerne, plassering og forbindelse samlet eller ingen av dem.
   Nye tilkoblede stjerner plasseres i nærheten når det er plass. Avbryt går tilbake.
 - «Remove from my map» fjerner bare egen forekomst og dens forbindelser.
@@ -88,7 +101,10 @@ oppgave beholder det som er skrevet. Fasit er valgfri.
 
 ## Øving
 
-Når stjernen har oppgaver, leder «Practice» ved tittelen direkte til øvingen.
+«Practice» leder til øvingen. I en påbegynt runde er lenken «Continue practice».
+Første uferdige oppgave velges ved retur. Rundeindikatoren viser antall og
+prosent fullført. En kort lyseffekt markerer registrering, med ekstra glød
+ved rundeslutt. Redusert bevegelse respekteres. Varig øvingslys er uendret.
 Eieren ser «Edit» direkte og en snarvei til innhold på en tom stjerne.
 «More» samler eksport og fjerning fra eget kart. Teori vises først, deretter én oppgave av gangen med forrige/neste, skjult fasit
 og «Complete and continue». Registrering krever at stjernen finnes i eget kart.
@@ -113,6 +129,8 @@ eller valg gir full lysstyrke. Lyset viser aktivitet, ikke mestring.
 2. Import/eksport følger malen, avviser feil og bevarer oppgave-ID-er ved redigering.
 3. Plassering overlever omlasting og gjeninnlegging. Lån viser originalens oppdateringer.
 4. Kart, søk, valg og forbindelser fungerer med mus, tastatur og mobil.
+   Ved overlapp velger trykk nærmeste stjernesentrum på skjermen.
+   Tastaturvalg følger knappen som har fokus.
    En valgt stjerne kan åpnes og få en ny nabo direkte fra eget kart, og «Practice» flytter fokus til øvingen.
 5. Backend avviser endring av andres innhold, kart og øving, også ved direkte API-kall.
 6. Original-sletting og kart-fjerning har forskjellig, testet effekt etter ADR 002.
@@ -129,6 +147,13 @@ eller valg gir full lysstyrke. Lyset viser aktivitet, ikke mestring.
 15. Vanlig «New star» kan lagres med kobling. En forhåndsvalgt kobling
     kan fjernes. Spørsmål og svar kan forhåndsvises sammen, og tomt
     spørsmål får fokus ved validering også fra mobilens forhåndsvisning.
+16. Retur til en delvis fullført runde, manuell blaing, fullføring og ny runde
+    gir riktig oppgave og fremdrift. Fasit er skjult ved bytte,
+    også når nytt forsøk på å hente fremdrift endrer oppgaven.
+17. Utkast tåler oppfriskning, skiller kontoer og fjernes ved vellykket lagring.
+    Et sent svar fra en forlatt editor skal verken fjerne et nyere utkast
+    eller navigere bort fra gjeldende side.
+18. Zoom, dra, søk og oversikt fungerer uten å endre kartdata.
 
 ## Avgrensning
 
@@ -140,7 +165,7 @@ Google/GitHub må konfigureres for manuell skrivetesting; det finnes ingen demo-
 ## Verifikasjon av lokal leveranse
 
 TypeScript og produksjonsbygg består. Samlet består 63 backend-tester mot
-PostgreSQL og 72 nettlesertester på mobil og skrivebord med simulerte API-svar.
+PostgreSQL og 84 nettlesertester på mobil og skrivebord med simulerte API-svar.
 Editoren er kontrollert visuelt i begge bredder. En tidligere nettleserkontroll med to isolerte
 brukere mot ekte Vite/Django/PostgreSQL verifiserte opprettelse, notatkobling,
 kommentar, lån, oppdatering, øving, kartfjerning og sletting av originalen.

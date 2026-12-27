@@ -4,6 +4,7 @@ import { useSession } from '../auth/Session';
 import { useResource } from '../../shared/api';
 import type { Author, Page, Sky, StarSummary } from '../../shared/api';
 import { Feedback, Pagination } from '../../shared/Content';
+import { useSkyView } from './useSkyView';
 import { StarDetail } from './StarDetail';
 import { EditStar, NewStar } from './StarEditor';
 
@@ -55,20 +56,59 @@ function MapPage() {
   </div></>;
 }
 
+// Keep full touch targets, resolving overlaps in screen pixels at the current zoom.
+function closestStar(button: HTMLButtonElement, x: number, y: number) {
+  let nearest = button;
+  let best = Infinity;
+  for (const hit of document.elementsFromPoint(x, y)) {
+    if (!(hit instanceof HTMLButtonElement) || !hit.dataset.starId || hit.parentElement !== button.parentElement) continue;
+    const rect = hit.getBoundingClientRect();
+    const distance = Math.hypot(x - rect.left - rect.width / 2, y - rect.top - rect.height / 2);
+    if (distance < best) {
+      best = distance;
+      nearest = hit;
+    }
+  }
+  return nearest;
+}
+
 function StarMap({ sky, query }: { sky: Sky; query: string }) {
   const [selected, setSelected] = useState<string | null>(null); const [hovered, setHovered] = useState<string | null>(null);
   const active = hovered || selected;
   const matches = sky.entries.filter(e => e.star.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
   const { user } = useSession();
   const ownMap = user && !user.needsDisplayName && user.id === sky.owner?.id;
+  const { zoom, zoomBy, center, reset, handlers } = useSkyView();
+  const single = query && matches.length === 1 ? matches[0] : undefined;
+  useEffect(() => {
+    setHovered(null);
+    setSelected(null);
+    if (single) center(single);
+  }, [query, single, center]);
   const popup = useRef<HTMLDivElement>(null);
   useEffect(() => {
     popup.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [selected]);
+  if (!sky.entries.length) return <div className="sky-viewport"><div className="star-sky">
+    <div className="sky-empty"><span aria-hidden="true">✧</span><h3>No stars on this map yet</h3><p>Create a star or find one in the library.</p></div>
+  </div></div>;
   const points = new Map(sky.entries.map(e => [e.star.id, e]));
   return <>
-    {query && <div className="search-results" aria-live="polite"><p>{matches.length} {matches.length === 1 ? 'match' : 'matches'} on this map</p>{matches.map(entry => <Link key={entry.star.id} to={`stars/${entry.star.id}`}>✦ {entry.star.title}</Link>)}</div>}
-    <div className="sky-viewport" aria-label="Star map" tabIndex={0}><div className="star-sky">
+    {query && <div className="search-results" aria-live="polite"><p>{matches.length} {matches.length === 1 ? 'match' : 'matches'} on this map</p>{matches.map(entry => <span key={entry.star.id}>
+      <Link to={`stars/${entry.star.id}`}>✦ {entry.star.title}</Link>
+      <button aria-label={`Locate ${entry.star.title}`} onClick={() => {
+        setHovered(null); center(entry); setSelected(entry.star.id);
+      }}>Locate</button>
+    </span>)}</div>}
+    <div className="sky-controls" role="group" aria-label="Map zoom">
+      <button aria-label="Zoom out" disabled={zoom <= 1} onClick={() => zoomBy(0.8)}>−</button>
+      <span>{Math.round(zoom * 100)}%</span>
+      <button aria-label="Zoom in" disabled={zoom >= 5} onClick={() => zoomBy(1.25)}>+</button>
+      <button onClick={() => { reset(); setSelected(null); setHovered(null); }}>Overview</button>
+    </div>
+    <div className="sky-frame">
+    <div {...handlers} className={`sky-viewport${zoom > 1 ? ' zoomed' : ''}`} aria-label="Star map" tabIndex={0}>
+    <div className="star-sky" style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>
     <svg className="constellations" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true">
       <defs><marker id="foundation-arrow" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto">
         <path d="M1 1 L9 5 L1 9 L3 5 Z" fill="#9af4f6" />
@@ -88,10 +128,20 @@ function StarMap({ sky, query }: { sky: Sky; query: string }) {
       const { id, title } = entry.star;
       const isSelected = selected === id;
       return <Fragment key={id}>
-        <button className={`sky-star ${active === id ? 'highlighted' : ''} ${query && !matches.includes(entry) ? 'dimmed' : ''}`}
+        <button data-star-id={id} className={`sky-star ${active === id ? 'highlighted' : ''} ${query && !matches.includes(entry) ? 'dimmed' : ''}`}
           style={{ left: `${entry.x}%`, top: `${entry.y}%` }} aria-label={title} aria-pressed={isSelected}
-          onMouseEnter={() => setHovered(id)} onMouseLeave={() => setHovered(null)}
-          onFocus={() => setHovered(id)} onBlur={() => setHovered(null)} onClick={() => setSelected(isSelected ? null : id)}>
+          onMouseMove={event => setHovered(closestStar(event.currentTarget, event.clientX, event.clientY).dataset.starId!)}
+          onMouseLeave={() => setHovered(null)}
+          onFocus={() => setHovered(id)} onBlur={() => setHovered(null)}
+          onClick={event => {
+            // Keyboard and assistive technology clicks target the focused button directly.
+            const button = event.detail === 0 ? event.currentTarget :
+              closestStar(event.currentTarget, event.clientX, event.clientY);
+            const chosen = button.dataset.starId!;
+            button.focus({ preventScroll: true });
+            setHovered(chosen);
+            setSelected(previous => previous === chosen ? null : chosen);
+          }}>
           <span className="star-dot"><span className="practice-glow" style={{ opacity: entry.light ?? 0 }} /></span>{!isSelected && <span className="star-name">{title}</span>}
         </button>
         {isSelected && <div ref={popup} className="star-popup"
@@ -106,8 +156,7 @@ function StarMap({ sky, query }: { sky: Sky; query: string }) {
         </div>}
       </Fragment>;
     })}
-    {!sky.entries.length && <div className="sky-empty"><span aria-hidden="true">✧</span><h3>No stars on this map yet</h3><p>Create a star or find one in the library.</p></div>}
-  </div></div>
+    </div></div></div>
   </>;
 }
 

@@ -2,6 +2,47 @@
 
 Vurdert 7. desember 2026 i arbeidskopien med HEAD `464cf3f`, inkludert lokale dokumentasjonsendringer. Gjennomgangen dekker mappestrukturen og utvalgte flyter for notater, stjerner og brukernavn.
 
+## Easy Work 27. desember 2026
+
+Arbeidskopi med HEAD `1f32efc` og lokale endringer. Gjennomgangen gjelder
+utkast, kart og øving i [spec 004, kriterium 4, 16 og 17](../../docs/specs/004-easy-work.md#akseptansekriterier).
+
+1. **Høy alvorlighet – et sent lagringssvar kan slette et nyere utkast.**
+   Start lagring av stjerne A, gå til kartet via sidemenyen og bekreft at du
+   vil forlate siden. Skriv så stjerne B i «New star» før svaret for A kommer.
+   Da A fikk svar, ble B slettet fra fanelagringen selv om jeg avviste den
+   nye forespørselen om å forlate siden. Ved omlasting var tittelen tom.
+   Begge skjemaene bruker samme nøkkel. La bare den aktive editoren rydde
+   sitt eget utkast og navigere etter lagring.
+   [Lagringssvar](../../src/features/easy-work/StarEditor.tsx#L106) · [Utkastnøkkel](../../src/shared/starDrafts.ts#L11)
+2. **Middels alvorlighet – trykk på en stjerne kan velge naboen på mobil.**
+   Ved 360 piksler og 100 % zoom valgte et trykk midt på «Integrasjon»
+   i stedet «Fourier-rekker». Punktene lå på (40, 50) og (46, 50) i prosent,
+   en tillatt plassering med 18,2 piksler mellom sentrene på skjermen.
+   Treffområdene er 44 piksler brede. Velg nærmeste punkt ved overlapp
+   og test begge punktene med berøring. Samme plassering fungerte på desktop.
+   [Plassering](../../backend/easywork/services.py#L33) · [Treffområde](../../src/styles.css#L311) · [Valg](../../src/features/easy-work/EasyWorkPage.tsx#L115)
+3. **Middels alvorlighet – «Try again» kan røpe neste fasit.**
+   Ved feil under henting av fremdrift kunne jeg åpne fasiten til oppgave 1.
+   Etter nytt forsøk viste serverens svar at oppgave 1 var fullført.
+   Appen gikk til oppgave 2 med fasiten åpen. Knytt synlig fasit til
+   oppgavens ID slik at også automatiske bytter skjuler den.
+   [Valg av oppgave](../../src/features/easy-work/StarDetail.tsx#L62) · [Fasit](../../src/features/easy-work/StarDetail.tsx#L84)
+
+TypeScript, produksjonsbygg og alle 78 eksisterende Playwright-kjøringer besto.
+Tre ekstra scenarier i en midlertidig kopi ga fem avvik på seks kjøringer.
+Funn 1 og 3 ble gjenskapt ved både 360 og 1440 piksler. Alle nettleserkontroller
+brukte Chromium og simulerte API-svar. Backend og produksjon ble ikke kjørt.
+Legg scenariene inn som faste tester ved retting.
+
+**Oppfølging 27. desember 2026.** Alle tre funn er rettet lokalt.
+Et sent lagringssvar sjekker at samme skjema fremdeles er aktivt.
+Ved overlapp velges nærmeste stjerne, og fasit følger oppgavens ID.
+De [tre faste regresjonstestene](../../tests/content.spec.ts#L621) gjenskapte
+fem avvik på seks kjøringer før retting. Etter retting besto TypeScript,
+produksjonsbygg og alle 84 Playwright-kjøringer med simulerte API-svar
+i Chromium ved 360 og 1440 piksler. Produksjon ble ikke endret.
+
 ## Ny gjennomgang 16. desember 2026
 
 Arbeidskopi med HEAD `d09687a`. Produksjonsbygget bestod.

@@ -10,10 +10,13 @@ import { useContentText } from './contentLanguage';
 import { useSession } from '../features/auth/Session';
 import type { Page } from './api';
 
-export function Markdown({ text }: { text: string }) {
-  return <div className="markdown"><ReactMarkdown skipHtml disallowedElements={['img']}
+export function Markdown({ text, compact = false }: { text: string; compact?: boolean }) {
+  const Wrapper = compact ? 'span' : 'div';
+  return <Wrapper className={compact ? 'exercise-summary' : 'markdown'}><ReactMarkdown skipHtml
+    disallowedElements={compact ? ['img', 'a', 'input', 'p', 'div', 'pre', 'blockquote', 'ul', 'ol', 'li', 'hr',
+      'h1', 'h2', 'h3', 'h4', 'h5', 'h6', 'table', 'tr', 'th', 'td', 'thead', 'tbody'] : ['img']} unwrapDisallowed={compact}
     remarkPlugins={[remarkGfm, remarkMath]} rehypePlugins={[[rehypeKatex, { trust: false, maxExpand: 500, maxSize: 10, strict: 'error' }]]}
-    components={{ a: ({ children, href }) => <a href={href} rel="noopener noreferrer">{children}</a> }}>{text}</ReactMarkdown></div>;
+    components={{ a: ({ children, href }) => <a href={href} rel="noopener noreferrer">{children}</a> }}>{text}</ReactMarkdown></Wrapper>;
 }
 
 type MarkdownEditorProps = {
@@ -44,17 +47,17 @@ export function MarkdownEditor({ label, value, onChange, maxLength = 50000, allo
   </div>;
 }
 
-export function useUnsaved(dirty: boolean) {
+export function useUnsaved(dirty: boolean, discard?: () => void) {
   const copy = useContentText();
   const dirtyRef = useRef(dirty);
   dirtyRef.current = dirty;
   const blocker = useBlocker(() => dirtyRef.current);
   useEffect(() => {
     if (blocker.state === 'blocked') {
-      if (window.confirm(copy.discard)) blocker.proceed();
+      if (window.confirm(copy.discard)) { discard?.(); blocker.proceed(); }
       else blocker.reset();
     }
-  }, [blocker, copy]);
+  }, [blocker, copy, discard]);
   useEffect(() => {
     const warn = (event: BeforeUnloadEvent) => { if (dirtyRef.current) { event.preventDefault(); event.returnValue = ''; } };
     window.addEventListener('beforeunload', warn);

@@ -51,7 +51,9 @@ test('privacy notice is readable before sign-in and without session data', async
   await expect(page.getByRole('heading', { name: 'Privacy notice' })).toBeVisible();
   await expect(page.getByText(/openNote is in public beta/)).toBeVisible();
   await expect(page.getByText(/last updated/i)).toBeVisible();
-  await expect(page.locator('body')).not.toContainText(/draft|utkast/i);
+  await expect(page.locator('.page-heading')).not.toContainText(/draft|utkast/i);
+  await expect(page.getByRole('heading', { name: 'Star drafts' })).toBeVisible();
+  await expect(page.getByText(/temporary draft in session storage/)).toBeVisible();
   await expect(page.getByText(/Your Google ID stays private/)).toBeVisible();
   await expect(page.getByText(/daily job removes expired session records/)).toBeVisible();
   await expect(page.getByRole('link', { name: /transfer safeguards/ })).toHaveAttribute('href', 'https://policies.google.com/privacy/frameworks');
@@ -101,12 +103,15 @@ test('server session survives reload; failed logout preserves state', async ({ p
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
   await page.reload();
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  await page.evaluate(() => sessionStorage.setItem('openNote:star-draft:test', 'kept'));
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page.getByRole('alert')).toContainText('Try again');
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
+  expect(await page.evaluate(() => sessionStorage.getItem('openNote:star-draft:test'))).toBe('kept');
   failLogout = false;
   await page.getByRole('button', { name: 'Sign out' }).click();
   await expect(page).toHaveURL('/');
+  expect(await page.evaluate(() => sessionStorage.getItem('openNote:star-draft:test'))).toBeNull();
   await expect(page.getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
 });
 
@@ -267,8 +272,10 @@ test('account deletion explains shared effects and requires confirmation', async
   await page.getByRole('button', { name: 'Cancel' }).click();
   expect(requests).toBe(0);
   await page.getByRole('button', { name: 'Delete account…' }).click();
+  await page.evaluate(() => sessionStorage.setItem('openNote:star-draft:test', 'kept'));
   await page.getByRole('button', { name: 'Delete account permanently' }).click();
   await expect(page.getByText('Your openNote account has been deleted.')).toBeVisible();
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
   expect(requests).toBe(1);
+  expect(await page.evaluate(() => sessionStorage.getItem('openNote:star-draft:test'))).toBeNull();
 });

@@ -1,3 +1,4 @@
+import { clearStarDrafts } from '../../shared/starDrafts';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
@@ -77,6 +78,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   async function signOut() {
     const result = await post('/api/auth/logout/');
+    clearStarDrafts();
     setData(current => ({ ...current, user: null, csrfToken: result.csrfToken }));
   }
 
@@ -87,6 +89,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
 
   async function deleteAccount(confirmedId: string) {
     const result = await post('/api/auth/delete/', { confirmAccountId: confirmedId });
+    clearStarDrafts();
     setData(current => ({ ...current, user: null, csrfToken: result.csrfToken }));
   }
 
