@@ -4,7 +4,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useSession } from '../auth/Session';
 import { useMutation, useResource } from '../../shared/api';
 import type { Exercise, Relation, Star, Sky } from '../../shared/api';
-import { Feedback, MarkdownEditor, useUnsaved, WriteGate } from '../../shared/Content';
+import { Feedback, Markdown, MarkdownEditor, useUnsaved, WriteGate } from '../../shared/Content';
 import { WorkHeader } from './WorkHeader';
 
 type StarFile = { version: 1; title: string; theory: string; exercises: Exercise[] };
@@ -23,13 +23,25 @@ export function parseStarFile(text: string): StarFile {
 
 export function EditStar() {
   const { id } = useParams(); const { user } = useSession(); const resource = useResource<Star>(`/api/stars/${id}/`);
-  return <><WorkHeader title="Edit star" /><Feedback resource={resource} />{resource.data && <WriteGate>{resource.data.owner.id === user?.id ? <StarEditor key={resource.data.id} initial={resource.data} /> : <p>Only the owner can edit this star.</p>}</WriteGate>}</>;
+  const star = resource.data;
+  const owner = star && star.owner.id === user?.id;
+  return <>
+    {(!owner || user?.needsDisplayName) && <WorkHeader title="Edit star" />}
+    <Feedback resource={resource} />
+    {star && <WriteGate>
+      {owner ? <StarEditor key={star.id} initial={star} /> : <p>Only the owner can edit this star.</p>}
+    </WriteGate>}
+  </>;
 }
 
 export function NewStar() {
   const [params] = useSearchParams();
   const id = params.get('connect');
-  return <StarEditor key={id} origin={id} fromMap={params.get('from') === 'map'} />;
+  const { user } = useSession();
+  return <>
+    {(!user || user.needsDisplayName) && <WorkHeader title="New star" />}
+    <WriteGate><StarEditor key={id} origin={id} fromMap={params.get('from') === 'map'} /></WriteGate>
+  </>;
 }
 
 function StarEditor({ initial, origin = null, fromMap }: { initial?: Star; origin?: string | null; fromMap?: boolean }) {
@@ -40,17 +52,18 @@ function StarEditor({ initial, origin = null, fromMap }: { initial?: Star; origi
   const linked = sky.data?.entries.find(entry => entry.star.id === linkedId)?.star;
   const pendingLink = !!linkedId && !linked;
   const add = useRef<HTMLButtonElement>(null);
-  const rows = useRef<HTMLDivElement>(null);
-  const [expanded, setExpanded] = useState<string[]>([]);
+  const field = useRef<HTMLTextAreaElement>(null);
+  const [active, setActive] = useState<string | null>(null);
+  const [theoryOpen, setTheoryOpen] = useState(true);
+  const [view, setView] = useState<'prompt' | 'answer' | 'preview'>('prompt');
   const [missing, setMissing] = useState('');
-  const [focusRequest, setFocusRequest] = useState(0);
-  function focusQuestion(id: string, index: number) {
-    setExpanded(current => current.includes(id) ? current : [...current, id]);
-    setFocusRequest(value => value + 1);
+  function focusQuestion(id: string) {
+    setTheoryOpen(false);
+    setActive(id);
+    setView('prompt');
     requestAnimationFrame(() => {
-      const field = rows.current?.children[index]?.querySelector('textarea');
-      field?.focus();
-      field?.scrollIntoView({ block: 'center' });
+      field.current?.focus({ preventScroll: true });
+      field.current?.scrollIntoView({ block: 'center' });
     });
   }
   const navigate = useNavigate(); const mutation = useMutation();
@@ -69,7 +82,7 @@ function StarEditor({ initial, origin = null, fromMap }: { initial?: Star; origi
     const invalid = exercises.findIndex(item => !item.prompt.trim());
     if (invalid >= 0) {
       setMissing(exercises[invalid].id);
-      focusQuestion(exercises[invalid].id, invalid);
+      focusQuestion(exercises[invalid].id);
       return;
     }
     void mutation.run(async () => {
@@ -79,8 +92,24 @@ function StarEditor({ initial, origin = null, fromMap }: { initial?: Star; origi
       navigate(`/easy-work/stars/${result.id}`);
     });
   }}>
-    <label>Title<input required maxLength={120} placeholder="e.g. Mathematics" value={title} onChange={e => setTitle(e.target.value)} /></label>
-    {!initial && (choosing ? <div className="star-origin">
+    <div className="star-save">
+      <WorkHeader title={initial ? 'Edit star' : 'New star'}>
+        <div className="actions">
+          <Link to={back ? `/easy-work/stars/${back}` : '/easy-work'}>Cancel</Link>
+          <button className="primary-button" disabled={mutation.busy || pendingLink || !title.trim()}>
+            {mutation.busy ? 'Saving…' : 'Save star'}
+          </button>
+        </div>
+      </WorkHeader>
+      {mutation.error && <p role="alert" className="error-box">{mutation.error}</p>}
+    </div>
+    {initial && <p className="muted edit-notice">Changes are public on every map using this star.</p>}
+    <div className="star-title">
+      <label htmlFor="star-title">Title</label>
+      {!initial && !choosing && <button type="button" className="link-star" onClick={() => setChoosing(true)}>+ Link star</button>}
+      <input id="star-title" required maxLength={120} placeholder="e.g. Mathematics" value={title} onChange={e => setTitle(e.target.value)} />
+    </div>
+    {!initial && choosing && <div className="star-origin">
       <Feedback resource={sky} />
       {sky.data && !sky.data.entries.length && <span>No stars on your map yet.</span>}
       {sky.data && pendingLink && <span role="alert">This star is no longer on your map.</span>}
@@ -96,33 +125,58 @@ function StarEditor({ initial, origin = null, fromMap }: { initial?: Star; origi
       <button type="button" disabled={mutation.busy} onClick={() => {
         setLinkedId(null); setRelation('related'); setChoosing(false);
       }}>{linkedId ? 'Unlink' : 'Close'}</button>
-    </div> : <button type="button" className="link-star" onClick={() => setChoosing(true)}>+ Link star</button>)}
-    <MarkdownEditor allowSinglePane label="Theory" value={theory} onChange={setTheory} />
-    <div ref={rows} className="exercise-rows">
+    </div>}
+    <div hidden={!theoryOpen}>
+      <MarkdownEditor allowSinglePane label="Theory" value={theory} onChange={setTheory} />
+    </div>
+    {!theoryOpen && <button type="button" className="exercise-toggle" aria-expanded="false"
+      onClick={() => { setActive(null); setTheoryOpen(true); }}>
+      Theory{theory.trim() && <span aria-hidden="true">✓</span>}
+    </button>}
+    <section className="exercise-rows" aria-label="Exercises">
+      <div className="section-heading">
+        <h2>Exercises <span>{exercises.length}</span></h2>
+        <button ref={add} type="button" className="add-exercise" disabled={exercises.length >= 50} onClick={() => {
+          const id = crypto.randomUUID();
+          setExercises([...exercises, { id, prompt: '', answer: '' }]);
+          focusQuestion(id);
+        }}>+ Add exercise</button>
+      </div>
       {exercises.map((item, i) => <div className="star-row" key={item.id}>
-        <button type="button" className="exercise-toggle" aria-expanded={expanded.includes(item.id)}
-          onClick={() => setExpanded(expanded.includes(item.id) ? expanded.filter(id => id !== item.id) : [...expanded, item.id])}>
+        <button type="button" className="exercise-toggle" aria-expanded={active === item.id}
+          onClick={() => active === item.id ? setActive(null) : focusQuestion(item.id)}>
           {i + 1}. {item.prompt.trim().slice(0, 72) || 'New exercise'}
         </button>
-        {expanded.includes(item.id) && <div className="exercise-fields">
-        <MarkdownEditor key={missing === item.id ? focusRequest : 0} allowSinglePane label="Question"
-          maxLength={10000} value={item.prompt} onChange={value => updateExercise(i, 'prompt', value)} />
-        {missing === item.id && !item.prompt.trim() && <p role="alert">Enter a question or remove this exercise.</p>}
-        <MarkdownEditor allowSinglePane maxLength={10000} label="Answer (optional)" value={item.answer} onChange={value => updateExercise(i, 'answer', value)} />
-        <button type="button" className="danger" onClick={() => {
-          if (window.confirm('Remove this exercise? The change will be public when you save the star.')) {
-            setExercises(exercises.filter(row => row.id !== item.id));
-            requestAnimationFrame(() => add.current?.focus());
-          }
-        }}>Remove exercise</button>
+        {active === item.id && <div className="exercise-fields">
+          <div className="exercise-views" role="group" aria-label="Exercise view">
+            {(['prompt', 'answer', 'preview'] as const).map(mode =>
+              <button key={mode} type="button" aria-pressed={view === mode} onClick={() => setView(mode)}>
+                {{ prompt: 'Question', answer: 'Answer', preview: 'Preview' }[mode]}
+              </button>)}
+          </div>
+          {view === 'preview' ? <div className="exercise-preview">
+            <span className="field-label">Question</span>
+            {item.prompt.trim() ? <Markdown text={item.prompt} /> : <p className="muted">No question yet.</p>}
+            {item.answer.trim() && <><span className="field-label">Answer</span><Markdown text={item.answer} /></>}
+          </div> : <textarea key={view} ref={field} rows={6} maxLength={10000}
+            aria-label={view === 'prompt' ? 'Question' : 'Answer (optional)'}
+            placeholder={view === 'prompt' ? 'Write a question in Markdown…' : 'Write an optional answer…'}
+            value={item[view]} onChange={event => updateExercise(i, view, event.target.value)} />}
+          {missing === item.id && !item.prompt.trim() && <p role="alert">Enter a question or remove this exercise.</p>}
+          <div className="exercise-footer">
+            <span className="muted">Markdown · $x^2$ · $$…$$</span>
+            <button type="button" className="danger" onClick={() => {
+              if (window.confirm('Remove this exercise? The change will be public when you save the star.')) {
+                setExercises(exercises.filter(row => row.id !== item.id));
+                setActive(null);
+                if (exercises.length === 1) setTheoryOpen(true);
+                requestAnimationFrame(() => add.current?.focus());
+              }
+            }}>Remove exercise</button>
+          </div>
         </div>}
       </div>)}
-    </div>
-    <button ref={add} type="button" className="add-exercise" disabled={exercises.length >= 50} onClick={() => {
-      const id = crypto.randomUUID();
-      setExercises([...exercises, { id, prompt: '', answer: '' }]);
-      focusQuestion(id, exercises.length);
-    }}>+ Add exercise</button>
+    </section>
     <details className="import-panel"><summary>Import a star</summary><p>Download the template, fill in the Markdown fields and import the JSON file. Review the content before saving.</p>
       <a className="text-link" href="/templates/star-v1.json" download>Download star template (JSON)</a>
       <label>Import star file<input type="file" accept=".json,application/json" onChange={async e => {
@@ -130,15 +184,10 @@ function StarEditor({ initial, origin = null, fromMap }: { initial?: Star; origi
         if (dirty && !window.confirm('Replace your unsaved changes with the contents of this file?')) return;
         try { if (file.size > 512000) throw new Error('The file must be 500 kB or smaller.'); const data = parseStarFile(await file.text());
           setTitle(data.title); setTheory(data.theory); setExercises(data.exercises); setMissing('');
-          setExpanded([]);
+          setActive(null); setTheoryOpen(true);
           setImportMessage('Imported. Review the star and save when you’re ready.');
         } catch (cause) { setImportError(cause instanceof SyntaxError ? 'Invalid JSON. Check commas, quotation marks and escaped backslashes in formulas.' : (cause as Error).message); }
       }} /></label>{importError && <p role="alert">{importError}</p>}<p role="status">{importMessage}</p>
     </details>
-    <div className="star-save">
-      {initial && <p className="muted">Changes are public on every map using this star.</p>}
-    {mutation.error && <p role="alert" className="error-box">{mutation.error}</p>}
-    <div className="actions"><button className="primary-button" disabled={mutation.busy || pendingLink || !title.trim()}>{mutation.busy ? 'Saving…' : 'Save star'}</button><Link to={back ? `/easy-work/stars/${back}` : '/easy-work'}>Cancel</Link></div>
-    </div>
   </form>;
 }

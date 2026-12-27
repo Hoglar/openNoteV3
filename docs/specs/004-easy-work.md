@@ -26,12 +26,15 @@ begge feltene og tillater tom tekst og tom liste.
 
 «New star» og «Add linked star» åpner samme skjema. Tittel og teori er
 synlige fra start med samme bredde og Markdown-editor som i Notes.
-Teori, spørsmål og fasit har hver sin forhåndsvisning med matematikk,
-side om side på stor skjerm med mulighet til å skjule forhåndsvisningen.
-På mobil veksler man mellom «Write» og «Preview» per felt. Oppgavene vises
-som sammenleggbare rader med starten av spørsmålet. «Add exercise» åpner
-en ny rad med fokus på spørsmålet. Markdown og matematikk kan forhåndsvises
-ved behov. Lagre og avbryt forblir tilgjengelige mens skjemaet rulles.
+«Cancel» og «Save star» står til høyre i en fast topplinje med sidetittelen,
+også ved redigering. Teori har delt forhåndsvisning på stor skjerm og
+«Write» og «Preview» på mobil, som i Notes.
+
+Oppgavene vises som nummererte rader. «Add exercise» åpner én oppgave
+med fokus i «Question». Teorien og andre oppgaver foldes sammen.
+«Question» og «Answer» deler ett skrivefelt med Markdown og matematikk.
+«Preview» viser spørsmålet og eventuell fasit samlet. Bytte av visning eller
+oppgave beholder det som er skrevet. Fasit er valgfri.
 
 ## Kart og lån
 
@@ -124,7 +127,7 @@ eller valg gir full lysstyrke. Lyset viser aktivitet, ikke mestring.
 14. Bytte av retning eller tilbake til nøytral fra begge ender beholder én
     kobling. Begge stjernesider og kartet viser lagret valg etter omlasting.
 15. Vanlig «New star» kan lagres med kobling. En forhåndsvalgt kobling
-    kan fjernes. Spørsmål og svar kan forhåndsvises hver for seg, og tomt
+    kan fjernes. Spørsmål og svar kan forhåndsvises sammen, og tomt
     spørsmål får fokus ved validering også fra mobilens forhåndsvisning.
 
 ## Avgrensning

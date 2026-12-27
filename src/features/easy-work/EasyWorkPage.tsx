@@ -3,15 +3,14 @@ import { Link, Route, Routes, useSearchParams } from 'react-router';
 import { useSession } from '../auth/Session';
 import { useResource } from '../../shared/api';
 import type { Author, Page, Sky, StarSummary } from '../../shared/api';
-import { Feedback, Pagination, WriteGate } from '../../shared/Content';
-import { WorkHeader } from './WorkHeader';
+import { Feedback, Pagination } from '../../shared/Content';
 import { StarDetail } from './StarDetail';
 import { EditStar, NewStar } from './StarEditor';
 
 export function EasyWorkPage() {
   return <section className="content-page feature-page easy-work-page"><Routes>
     <Route index element={<MapPage />} />
-    <Route path="new" element={<><WorkHeader title="New star" /><WriteGate><NewStar /></WriteGate></>} />
+    <Route path="new" element={<NewStar />} />
     <Route path="stars/:id/edit" element={<EditStar />} />
     <Route path="stars/:id" element={<StarDetail />} />
     <Route path="*" element={<p>Page not found. <Link to="/easy-work">Back to Easy Work</Link></p>} />
