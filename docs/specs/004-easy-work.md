@@ -18,12 +18,17 @@ HTML, bilder og vedlegg støttes ikke. Teori har maks 50 000 tegn, tittel 120,
 hver oppgave/fasit 10 000 tegn. Ved import og lagring kan oppgavelisten være
 inntil 150 000 byte som kompakt JSON i UTF-8, inkludert ID-er og feltnavn.
 
-Det holder å skrive en tittel og velge «Save star». Teori, oppgaver og import
-åpnes ved behov. En vanlig stjerne som «Matte» kan samle flere undertemaer.
+Det holder å skrive en tittel og velge «Save star». Oppgaver og import
+åpnes ved behov. Ny stjerne har ingen fast forklaring ved lagreknappen.
+En vanlig stjerne som «Matte» kan samle flere undertemaer.
 Tom teori og tomme oppgavesett skjules på stjernesiden. Filformat v1 beholder
 begge feltene og tillater tom tekst og tom liste.
 
-Når teori åpnes, beholder tittelen bredde og plassering. Oppgavene vises
+«New star» og «Add linked star» åpner samme skjema. Tittel og teori er
+synlige fra start med samme bredde og Markdown-editor som i Notes.
+Teori, spørsmål og fasit har hver sin forhåndsvisning med matematikk,
+side om side på stor skjerm med mulighet til å skjule forhåndsvisningen.
+På mobil veksler man mellom «Write» og «Preview» per felt. Oppgavene vises
 som sammenleggbare rader med starten av spørsmålet. «Add exercise» åpner
 en ny rad med fokus på spørsmålet. Markdown og matematikk kan forhåndsvises
 ved behov. Lagre og avbryt forblir tilgjengelige mens skjemaet rulles.
@@ -67,7 +72,9 @@ ved behov. Lagre og avbryt forblir tilgjengelige mens skjemaet rulles.
 - «Connect» ved tittelen åpner søk etter tittel i eget kart med eier, eksisterende
   koblinger, koble til/fra og «New connected star». Direkte naboer vises som
   lenker ved tittelen, opptil fire med resten tilgjengelig i dialogen.
-  «New connected star» viser utgangspunktet i editoren.
+  «New connected star» og «Add linked star» forhåndsvelger utgangspunktet.
+  I samme skjema kan man velge én egen eller lånt stjerne i eget kart,
+  bytte den eller fjerne koblingen uten å miste tekst eller oppgaver.
   Lagring oppretter stjerne, plassering og forbindelse samlet eller ingen av dem.
   Nye tilkoblede stjerner plasseres i nærheten når det er plass. Avbryt går tilbake.
 - «Remove from my map» fjerner bare egen forekomst og dens forbindelser.
@@ -116,6 +123,9 @@ eller valg gir full lysstyrke. Lyset viser aktivitet, ikke mestring.
     spørsmål åpnes riktig rad og spørsmålet får fokus.
 14. Bytte av retning eller tilbake til nøytral fra begge ender beholder én
     kobling. Begge stjernesider og kartet viser lagret valg etter omlasting.
+15. Vanlig «New star» kan lagres med kobling. En forhåndsvalgt kobling
+    kan fjernes. Spørsmål og svar kan forhåndsvises hver for seg, og tomt
+    spørsmål får fokus ved validering også fra mobilens forhåndsvisning.
 
 ## Avgrensning
 
@@ -127,7 +137,7 @@ Google/GitHub må konfigureres for manuell skrivetesting; det finnes ingen demo-
 ## Verifikasjon av lokal leveranse
 
 TypeScript og produksjonsbygg består. Samlet består 63 backend-tester mot
-PostgreSQL og 68 nettlesertester på mobil og skrivebord med simulerte API-svar.
+PostgreSQL og 72 nettlesertester på mobil og skrivebord med simulerte API-svar.
 Editoren er kontrollert visuelt i begge bredder. En tidligere nettleserkontroll med to isolerte
 brukere mot ekte Vite/Django/PostgreSQL verifiserte opprettelse, notatkobling,
 kommentar, lån, oppdatering, øving, kartfjerning og sletting av originalen.

@@ -39,7 +39,7 @@ export function MarkdownEditor({ label, value, onChange, maxLength = 50000, allo
       <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>{copy.preview}</button>
     </div>
     <div className="editor-source"><label htmlFor={id}>{label}</label><textarea id={id} value={value} onChange={e => onChange(e.target.value)} maxLength={maxLength} rows={10} /></div>
-    <div className="editor-preview" id={`${id}-preview`}><span className="field-label">{copy.previewHeading}</span>{value ? <Markdown text={value} /> : <p className="muted">{copy.emptyPreview}</p>}</div>
+    <div className="editor-preview" id={`${id}-preview`}><span className="field-label"><span className="preview-source">{label} · </span>{copy.previewHeading}</span>{value ? <Markdown text={value} /> : <p className="muted">{copy.emptyPreview}</p>}</div>
     <p className="editor-help muted">{copy.markdownHelp}</p>
   </div>;
 }

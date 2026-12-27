@@ -291,7 +291,7 @@ test('map selection, search and per-user exercise rounds', async ({ page }, test
   await expect(linked).toBeFocused();
   await expect(linked).toBeInViewport({ ratio: 1 });
   await linked.press('Enter');
-  await expect(page.locator('.star-origin')).toContainText('Integrasjon');
+  await expect(page.getByLabel('Star on my map', { exact: true })).toHaveValue('star-1');
   await page.getByRole('link', { name: 'Cancel' }).click();
   await expect(page).toHaveURL('/easy-work');
   await star.click();
@@ -361,6 +361,40 @@ test('anonymous readers see content and errors, but no editing controls', async 
   await page.goto('/easy-work/stars/missing'); await expect(page.getByRole('alert')).toContainText('may have been deleted');
 });
 
+test('new star uses the Notes editor and can link from an existing draft', async ({ page }, testInfo) => {
+  await fixture(page);
+  await page.goto('/easy-work/new');
+  await page.getByLabel('Title', { exact: true }).fill('Algebra');
+  const theory = page.getByRole('textbox', { name: 'Theory' });
+  await theory.fill('**Polynomial** $x^2$');
+  if (testInfo.project.name === 'desktop') {
+    await page.getByRole('button', { name: 'Hide preview' }).click();
+    await expect(page.locator('.editor-preview')).toBeHidden();
+    await page.getByRole('button', { name: 'Show preview' }).click();
+  }
+  await editorPreview(page, 'Theory', testInfo.project.name === 'mobile');
+  await expect(page.locator('.editor-preview .katex')).toBeVisible();
+  await page.screenshot({ path: testInfo.outputPath('new-star.png') });
+  await page.getByRole('button', { name: '+ Link star' }).click();
+  const choice = page.getByLabel('Star on my map', { exact: true });
+  await choice.selectOption('star-2');
+  await choice.selectOption('star-1');
+  await page.getByLabel('New star relationship').selectOption('foundation_for');
+  await page.getByRole('button', { name: 'Save star' }).click();
+  await expect(page.locator('.star-neighbours')).toContainText('Foundation for Integrasjon');
+  await expect(page.locator('.reading-content .katex')).toBeVisible();
+});
+
+test('unlink a preselected star without losing the draft', async ({ page }) => {
+  await fixture(page);
+  await page.goto('/easy-work/new?connect=star-1');
+  await page.getByLabel('Title', { exact: true }).fill('Physics');
+  await page.getByRole('button', { name: 'Unlink' }).click();
+  const request = page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/api/stars/'));
+  await page.getByRole('button', { name: 'Save star' }).click();
+  expect((await request).postDataJSON()).toEqual({ title: 'Physics', theory: '', exercises: [] });
+});
+
 test('create a connected topic with just a title', async ({ page }, testInfo) => {
   await fixture(page);
   await page.goto('/easy-work/stars/star-1');
@@ -368,7 +402,7 @@ test('create a connected topic with just a title', async ({ page }, testInfo) =>
   const connect = page.getByRole('button', { name: 'Connect', exact: true });
   await connect.press('Enter');
   await create.press('Enter');
-  await expect(page.locator('.star-origin')).toContainText('Integrasjon');
+  await expect(page.getByLabel('Star on my map', { exact: true })).toHaveValue('star-1');
   await page.getByRole('link', { name: 'Cancel' }).click();
   await expect(page).toHaveURL('/easy-work/stars/star-1');
   await connect.click();
@@ -378,8 +412,7 @@ test('create a connected topic with just a title', async ({ page }, testInfo) =>
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   const title = page.getByLabel('Title', { exact: true });
   const bounds = await title.boundingBox();
-  await page.getByText('Theory', { exact: true }).press('Enter');
-  await expect(page.getByLabel('Explanation')).toBeVisible();
+  await expect(page.getByRole('textbox', { name: 'Theory' })).toBeVisible();
   expect(await title.boundingBox()).toEqual(bounds);
   await expect(page.getByRole('button', { name: 'Add exercise' })).toBeVisible();
   await page.getByRole('button', { name: 'Save star' }).click();
@@ -448,12 +481,24 @@ test('exercise rows keep save visible and validate hidden prompts', async ({ pag
   await expect(question).toBeFocused();
   const save = page.getByRole('button', { name: 'Save star' });
   await expect(save).toBeInViewport({ ratio: 1 });
+  await editorPreview(page, 'Question', testInfo.project.name === 'mobile');
+  await save.click();
+  await expect(question).toBeFocused();
   await page.getByText('3. New exercise').click();
   await save.click();
   await expect(question).toBeFocused();
   await question.fill('Find $x^2$');
-  await page.getByRole('button', { name: 'Preview Question' }).click();
-  await expect(page.locator('.star-field .katex')).toBeVisible();
+  const mobile = testInfo.project.name === 'mobile';
+  await editorPreview(page, 'Question', mobile);
+  await expect(page.locator('.exercise-fields .katex')).toBeVisible();
+  await page.getByRole('textbox', { name: 'Answer (optional)' }).fill('**Result** $x^2$');
+  await editorPreview(page, 'Answer (optional)', mobile);
+  await expect(page.locator('.exercise-fields .katex')).toHaveCount(2);
+  await expect(page.locator('.exercise-fields strong')).toHaveText('Result');
+  if (mobile) {
+    const captions = page.locator('.exercise-fields .field-label');
+    await expect(captions).toHaveText(['Question · Preview', 'Answer (optional) · Preview']);
+  }
   await page.screenshot({ path: testInfo.outputPath('question.png') });
   await save.click();
   await expect(page.getByRole('heading', { name: 'Integrasjon' })).toBeVisible();
