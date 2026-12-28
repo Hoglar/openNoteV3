@@ -10,8 +10,10 @@ Vanene og registreringene er private og tilhører den innloggede kontoen.
 - Vaner kan planlegges hver dag, på valgte ukedager eller et valgt antall
   ganger per uke eller måned.
 - En enkel vane krysses av manuelt. Ved måling kan brukeren registrere flere
-  resultater samme dag. De summeres i valgt enhet. Med et tallmål kan eieren
-  velge manuell avkryssing eller automatisk fullføring først når målet er nådd.
+  resultater samme dag. De summeres i valgt enhet. Når dagssummen når eller
+  overstiger tallmålet, fullføres dagen automatisk, også i historikken.
+  «Require goal to complete» sperrer manuell fullføring under målet.
+  Uten tallmål må brukeren selv krysse av.
 - For en vane som «Unngå godteri» kan eieren velge å bare registrere avvik.
   En planlagt dag uten avvik teller som gjennomført når dagen er over.
   Dagens status er «pågår» fram til et avvik registreres eller dagen er over.
@@ -48,15 +50,17 @@ vanens måleenhet. En dag uten måling skilles fra et registrert nullresultat.
   målet nås. Ellers kan den først bryte rekken når perioden er avsluttet.
   Uten tellende perioder vises ingen prosent. Totalt antall er fullførte dager.
 - Dagsmålinger kan legges til, erstattes eller nullstilles til uregistrert.
-  Bare summen lagres. Automatiske mål følger summen også etter retting.
+  Automatisk fullføring følger summen også etter retting. En tidligere
+  manuell avkryssing beholdes til den fjernes eller dagen nullstilles.
 
 ## Akseptansekriterier
 
 1. Eieren kan registrere at en vane er gjennomført og se egne registreringer.
 2. Utloggede og andre kontoer kan verken lese eller endre vanene eller
    registreringene, heller ikke gjennom direkte API-kall.
-3. Med et krav på 30 minutter gir 15 og 20 minutter samme dag automatisk
-   fullføring. Uten kravet kan eieren krysse av etter 15 minutter.
+3. Med mål på 30 minutter gir 15 og 20 minutter samme dag automatisk
+   fullføring i begge moduser. Bare med fleksibelt mål kan eieren også
+   krysse av etter 15 minutter.
 4. En uke uten godteri bortsett fra onsdag viser seks gjennomførte dager
    og ett avvik, også når onsdagens avvik registreres i etterkant.
 5. Dager før startdato og dager utenfor planen gir ingen automatiske fullføringer.

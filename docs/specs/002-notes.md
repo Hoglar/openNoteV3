@@ -92,7 +92,7 @@ avgrenset panel med lysere bakgrunn. «Edit note» har samme knappestil som
 9. Eieren kan redigere et eksisterende notat. Ulagrede endringer erstatter ikke
    den offentlige versjonen; vellykket lagring gjør den oppdaterte versjonen tilgjengelig.
 10. Kommentarer vises under notatet med navn og tidspunkt, uten svartråder.
-11. Markdown, kode og matematikk vises formatert i kommentarer. «Copy Markdown»
+11. Kommentarer viser Markdown, kode, matematikk og linjeskift som notater. «Copy Markdown»
     kopierer Markdown-kilden, slik at den kan limes inn og brukes videre.
 12. Kommentarforfatteren kan redigere og slette egne kommentarer; andre brukere
     har ikke denne tilgangen.

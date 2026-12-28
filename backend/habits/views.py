@@ -8,7 +8,7 @@ from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from common.api import StrictSerializer
-from .calendar import days, scheduled, statistics, today
+from .calendar import days, goal_reached, scheduled, statistics, today
 from .models import Habit, Entry
 
 
@@ -104,7 +104,7 @@ class HabitViewSet(viewsets.ModelViewSet):
             raise serializers.ValidationError('Choose a scheduled day up to today.')
         entry, _ = Entry.objects.get_or_create(habit=habit, date=day)
         if op in ('mark', 'unmark'):
-            if habit.strict:
+            if habit.strict or goal_reached(habit, entry.amount):
                 raise serializers.ValidationError('Completion is determined by the goal.')
             entry.marked = op == 'mark'
         elif op == 'clear':

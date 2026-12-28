@@ -70,6 +70,30 @@ class HabitTests(TestCase):
         self.record(17, 'clear')
         self.assertFalse(Entry.objects.exists())
 
+    def test_flexible_goal_completes_from_total_or_manual_mark(self):
+        self.create(kind='measure', unit='pushups', goal=20)
+        self.record(18, 'add', amount=10)
+        self.assertEqual(self.stats()['completed'], 0)
+        self.record(18, 'add', amount=10)
+        self.assertEqual(self.stats()['current'], 1)
+        self.record(18, 'add', amount=60)
+        self.record(18, 'unmark', code=400)
+        day = self.client.get(self.list_url).json()['habits'][0]['days'][-1]
+        self.assertEqual((day['status'], day['amount']), ('done', 80))
+        self.record(18, 'set', amount=5)
+        self.assertEqual(self.stats()['completed'], 0)
+        self.record(18)
+        self.assertEqual(self.stats()['completed'], 1)
+        self.record(18, 'unmark')
+        self.assertEqual(self.stats()['completed'], 0)
+
+    def test_measurement_without_goal_is_manual(self):
+        self.create(kind='measure', unit='steps')
+        self.record(17, 'add', amount=5000)
+        self.assertEqual(self.stats()['completed'], 0)
+        self.record(17)
+        self.assertEqual(self.stats()['completed'], 1)
+
     def test_weekly(self):
         self.create(frequency='weekly', target=3)
         for d in [2, 3, 4, 5, 9, 10, 11, 16, 17]:

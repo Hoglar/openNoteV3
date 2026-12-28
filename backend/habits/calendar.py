@@ -13,6 +13,10 @@ def scheduled(habit, day):
     return day >= habit.start and (habit.frequency != 'weekdays' or day.weekday() in habit.weekdays)
 
 
+def goal_reached(habit, amount):
+    return habit.goal is not None and amount is not None and amount >= habit.goal
+
+
 def status(habit, day, now, entry):
     if day > now or not scheduled(habit, day):
         return 'off'
@@ -22,9 +26,7 @@ def status(habit, day, now, entry):
             return 'slip'
         return 'done' if day < now else 'pending'
     amount = entry.amount if entry else None
-    if habit.strict:
-        marked = amount is not None and amount >= habit.goal
-    if marked:
+    if goal_reached(habit, amount) or (marked and not habit.strict):
         return 'done'
     return 'recorded' if amount is not None else 'empty'
 

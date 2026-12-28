@@ -20,7 +20,7 @@ test('Habits keeps guest navigation private', async ({ page }) => {
   expect(requests).toBe(0);
 });
 
-test('create, measure, correct and inspect a private habit', async ({ page }, testInfo) => {
+for (const strict of [true, false]) test(`create, measure and correct a private habit (strict=${strict})`, async ({ page }, testInfo) => {
   await session(page);
   const habits: Habit[] = [];
   let amount: number | null = null;
@@ -57,17 +57,18 @@ test('create, measure, correct and inspect a private habit', async ({ page }, te
   await page.getByLabel('Tracking').selectOption('measure');
   await page.getByLabel('Unit').fill('minutes');
   await page.getByLabel('Daily goal').fill('30');
-  await page.getByLabel('Require goal').check();
+  if (strict) await page.getByLabel('Require goal').check();
   await page.getByLabel('Frequency').selectOption('weekly');
   await page.getByLabel('Start date').fill('2025-12-01');
   await page.getByRole('button', { name: 'Violet' }).click();
   await page.getByRole('button', { name: 'Create habit' }).click();
   await expect(page.locator('.habit-cell')).toHaveCount(30);
-  expect(habits[0]).toMatchObject({ frequency: 'weekly', target: 3, strict: true, unit: 'minutes', color: '#bc9aff' });
+  expect(habits[0]).toMatchObject({ frequency: 'weekly', target: 3, strict, unit: 'minutes', color: '#bc9aff' });
   const current = page.locator('[aria-current=date]');
   await expect(current).toBeInViewport({ ratio: 0.95 });
   await current.press('Enter');
   const field = page.getByLabel('Amount (minutes)');
+  await expect(page.getByRole('button', { name: 'Mark complete' })).toHaveCount(strict ? 0 : 1);
   await field.fill('15');
   const add = page.getByRole('button', { name: 'Add amount' });
   await add.click();
@@ -82,6 +83,7 @@ test('create, measure, correct and inspect a private habit', async ({ page }, te
   await expect(page.locator(".habit-list tfoot td").last()).toHaveText("1");
   await expect(current).toHaveAccessibleName(/35 minutes/);
   await current.click();
+  await expect(page.getByRole('button', { name: 'Undo completion' })).toHaveCount(0);
   await field.fill('5');
   await page.getByRole('button', { name: 'Replace total' }).click();
   await expect(page.locator(".habit-list tfoot td").last()).toHaveText("0");
@@ -90,7 +92,7 @@ test('create, measure, correct and inspect a private habit', async ({ page }, te
   await expect(page.locator('.habit-chart button')).toHaveCount(1);
   await expect(page.locator('.habit-grid button')).toHaveCount(365);
   await expect(page.getByText('65%')).toBeVisible();
-  await page.screenshot({ path: testInfo.outputPath('habits.png') });
+  await page.screenshot({ path: testInfo.outputPath(`habits-${strict}.png`) });
   expect(await page.getByRole('main').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.getByRole('button', { name: 'Previous year' }).click();
   await expect(page.getByRole('heading', { name: '2025' })).toBeVisible();

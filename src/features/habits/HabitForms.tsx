@@ -80,6 +80,7 @@ export function NewHabit({ today, close, saved }: Controls & { today: string }) 
 export function LogDay({ habit: h, day, close, saved }: Controls & { habit: Habit; day: Day }) {
   const mutation = useMutation();
   const [amount, setAmount] = useState('');
+  const goalReached = h.goal != null && day.amount !== null && day.amount >= Number(h.goal);
   const marked = h.kind === 'avoid' ? day.status === 'slip' : day.status === 'done';
   function record(operation: string, value?: string) {
     void mutation.run(async () => {
@@ -99,9 +100,11 @@ export function LogDay({ habit: h, day, close, saved }: Controls & { habit: Habi
         value={amount} onChange={e => setAmount(e.target.value)} /></label>
       <div className="habit-options"><button className="primary-button" value="add">Add amount</button>
         {day.amount !== null && <button value="set">Replace total</button>}</div>
-      <p>{h.strict ? 'Automatically completed at ' + Number(h.goal) + ' ' + h.unit + '.' : 'Measurements and the checkmark are saved separately.'}</p>
+      <p>{h.goal
+        ? `Automatically completed at ${Number(h.goal)} ${h.unit}.${h.strict ? '' : ' You can also mark it complete below the goal.'}`
+        : 'Measurements and the checkmark are saved separately.'}</p>
     </form>}
-    {!h.strict && <button disabled={!!amount} onClick={() => record(marked ? 'unmark' : 'mark')}>
+    {!h.strict && !goalReached && <button disabled={!!amount} onClick={() => record(marked ? 'unmark' : 'mark')}>
       {h.kind === 'avoid' ? marked ? 'Undo slip' : 'Register slip' : marked ? 'Undo completion' : 'Mark complete'}
     </button>}
     {day.amount !== null && <button disabled={!!amount} onClick={() => record('clear')}>Clear day</button>}

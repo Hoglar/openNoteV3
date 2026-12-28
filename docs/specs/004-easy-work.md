@@ -28,7 +28,10 @@ begge feltene og tillater tom tekst og tom liste.
 synlige fra start med samme bredde og Markdown-editor som i Notes.
 «Cancel» og «Save star» står til høyre i en fast topplinje med sidetittelen,
 også ved redigering. Teori har delt forhåndsvisning på stor skjerm og
-«Write» og «Preview» på mobil, som i Notes.
+«Write» og «Preview» på mobil, som i Notes. Teorifeltet har samme
+minste høyde og vekst med innholdet som notatfeltet. Ett Enter mellom
+tekstlinjer gir linjeskift i forhåndsvisning og lesing av teori, spørsmål
+og fasit. Sammenslåtte oppgaver beholder en kort overskrift på én linje.
 
 Under lagring låses skjemaet til serveren svarer. Tekst og valg gjenopprettes
 etter omlasting i samme fane, for samme konto, editor og stjerneversjon.

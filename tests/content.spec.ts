@@ -387,12 +387,15 @@ test('new star uses the Notes editor and can link from an existing draft', async
   await page.getByLabel('Title', { exact: true }).fill('Algebra');
   const theory = page.getByRole('textbox', { name: 'Theory' });
   await theory.fill('**Polynomial** $x^2$');
+  await theory.press('Enter');
+  await theory.pressSequentially('Second line');
   if (testInfo.project.name === 'desktop') {
     await page.getByRole('button', { name: 'Hide preview' }).click();
     await expect(page.locator('.editor-preview')).toBeHidden();
     await page.getByRole('button', { name: 'Show preview' }).click();
   }
   await editorPreview(page, 'Theory', testInfo.project.name === 'mobile');
+  await expect(page.locator('.editor-preview p br')).toHaveCount(1);
   await expect(page.locator('.editor-preview .katex')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('new-star.png') });
   await page.getByRole('button', { name: '+ Link star' }).click();
@@ -402,6 +405,7 @@ test('new star uses the Notes editor and can link from an existing draft', async
   await page.getByLabel('New star relationship').selectOption('foundation_for');
   await page.getByRole('button', { name: 'Save star' }).click();
   await expect(page.locator('.star-neighbours')).toContainText('Foundation for Integrasjon');
+  await expect(page.locator('.reading-content p br')).toHaveCount(1);
   await expect(page.locator('.reading-content .katex')).toBeVisible();
 });
 
@@ -522,24 +526,25 @@ test('exercise rows keep save visible and validate hidden prompts', async ({ pag
   await page.getByRole('button', { name: '3. New exercise' }).click();
   await save.click();
   await expect(question).toBeFocused();
-  await question.fill('Find $x^2$');
+  await question.fill('Find\n$x^2$');
   await page.screenshot({ path: testInfo.outputPath('question.png') });
   await views.getByRole('button', { name: 'Answer' }).press('Enter');
   await expect(question).toBeHidden();
-  await page.getByRole('textbox', { name: 'Answer (optional)' }).fill('**Result** $x^2$');
+  await page.getByRole('textbox', { name: 'Answer (optional)' }).fill('**Result**\n$x^2$');
   await preview.click();
   await expect(page.locator('.exercise-fields .katex')).toHaveCount(2);
+  await expect(page.locator('.exercise-preview p br')).toHaveCount(2);
   await expect(page.locator('.exercise-fields strong')).toHaveText('Result');
   await page.screenshot({ path: testInfo.outputPath('exercise-preview.png') });
   await expect(page.locator('.exercise-fields .field-label')).toHaveText(['Question', 'Answer']);
   await expect(page.getByRole('link', { name: 'Cancel' })).toBeInViewport({ ratio: 1 });
   await views.getByRole('button', { name: 'Question' }).click();
-  await expect(question).toHaveValue('Find $x^2$');
+  await expect(question).toHaveValue('Find\n$x^2$');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= innerWidth)).toBe(true);
   await save.click();
   await expect(page.getByRole('heading', { name: 'Integrasjon' })).toBeVisible();
-  expect(state.stars[0].exercises[2].prompt).toBe('Find $x^2$');
-  expect(state.stars[0].exercises[2].answer).toBe('**Result** $x^2$');
+  expect(state.stars[0].exercises[2].prompt).toBe('Find\n$x^2$');
+  expect(state.stars[0].exercises[2].answer).toBe('**Result**\n$x^2$');
 });
 
 test('map zoom, dragging, overview and finding a star preserve positions', async ({ page }) => {

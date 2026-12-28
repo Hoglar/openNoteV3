@@ -18,7 +18,7 @@ export function NotesPage() {
     {import.meta.env.DEV && <Route path="example" element={<>
       <Link className="back-link" to="/notes">← Back to notes</Link>
       <Header title="Why does a shadow change length?" />
-      <article className="reading-content"><Markdown lineBreaks text={exampleNote} /></article>
+      <article className="reading-content"><Markdown text={exampleNote} /></article>
     </>} />}
     <Route path="new" element={<><Header title="New note" /><WriteGate><NoteEditor /></WriteGate></>} />
     <Route path=":id/edit" element={<EditNote />} />
@@ -169,7 +169,7 @@ function NoteEditor({ initial }: { initial?: Note }) {
     {sourceId && <Feedback resource={source} />}
     {book && <div className="actions"><span>Book · {book.title} · {book.author}</span>
       <button type="button" onClick={() => setChosen(null)}>Unlink book</button></div>}
-    <MarkdownEditor lineBreaks allowSinglePane label="Note text" value={body} onChange={setBody} />
+    <MarkdownEditor allowSinglePane label="Note text" value={body} onChange={setBody} />
     <details className="note-options" open={Boolean(initial?.tags.length || initial?.stars.length)}>
       <summary>Topics and links</summary>
       <label>Topics<input value={tags} onChange={e => setTags(e.target.value)} placeholder="math, integration" aria-describedby="topic-help" /></label>
@@ -205,7 +205,7 @@ function NoteDetail() {
     {note.book && <Link className="text-link" to={'/books/' + note.book.id}>Book · {note.book.title}</Link>}
     <Header title={note.title} /><p className="meta"><Link className="text-link" to={profilePath(note.owner)}>{note.owner.displayName}</Link> · Updated {dateLabel(note.updated_at, 'en')}</p>
     <div className="tags">{note.tags.map(tag => <Link key={tag} to={`/notes?tag=${encodeURIComponent(tag)}`}>{tag}</Link>)}</div>
-    <div className="reading-content"><Markdown lineBreaks text={note.body} /></div>
+    <div className="reading-content"><Markdown text={note.body} /></div>
     {note.stars.length > 0 && <div className="related"><h2>Linked stars</h2>{note.stars.map(star => <Link key={star.id} to={`/easy-work/stars/${star.id}`}>✦ {star.title}</Link>)}</div>}
     <div className="actions"><CopyMarkdown text={note.body} /><ReportMenu kind="note" target={note.id} owner={note.owner.id} />{user?.id === note.owner.id && <><Link className="note-edit" to={{ pathname: "edit", search }}>Edit note</Link>
       <button disabled={mutation.busy} onClick={() => void mutation.run(async () => {

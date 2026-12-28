@@ -141,7 +141,7 @@ button:disabled { opacity: .55; cursor: not-allowed; }
 .field-label { display: block; font-size: 11px; color: var(--muted); padding: 10px 0; border-bottom: 1px solid var(--line); }
 .editor-source { display: flex; flex-direction: column; gap: 8px; }
 .editor-source textarea { flex: 1; min-height: 250px; }
-.notes-page .content-form > .markdown-editor .editor-source textarea {
+.content-form .markdown-editor .editor-source textarea {
   flex: 1 0 auto;
   min-height: max(320px, 52dvh);
   field-sizing: content;
