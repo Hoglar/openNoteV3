@@ -17,7 +17,9 @@ og finne innhold etter tema.
   innholdet. Brukeren kan skrive selv eller lime inn Markdown laget utenfor appen.
 - Ved oppretting og redigering av notater starter store skjermer med skrivefelt
   og forhåndsvisning side om side. «Hide preview» gir skrivefeltet hele
-  bredden. «Show preview» åpner delt visning igjen.
+  bredden. Skrivefeltet bruker minst halve skjermhøyden i begge visninger
+  og vokser med teksten der nettleseren støtter det. Høyden kan justeres
+  manuelt. «Show preview» åpner delt visning igjen.
   På mobil bytter brukeren mellom «Write» og «Preview».
 - Visningen støtter overskrifter, fet og kursiv tekst, lister, lenker, kodeblokker
   og matematikkformler med LaTeX-syntaks.
@@ -76,7 +78,8 @@ avgrenset panel med lysere bakgrunn. «Edit note» har samme knappestil som
 ## Akseptansekriterier
 
 1. Markdown-tekst vises formatert i forhåndsvisningen, inkludert kode og matte.
-2. Brukeren kan endre teksten og se endringene i forhåndsvisningen.
+2. Ett Enter mellom to tekstlinjer i notatet gir synlig linjeskift både
+   i forhåndsvisningen og ved lesing. En tom linje skiller avsnitt.
 3. Bytte av editorvisning bevarer ulagret Markdown på både stor skjerm og mobil.
    Forhåndsvisningen viser den gjeldende teksten når den åpnes igjen.
 4. Ved senere redigering er den opprinnelige Markdown-teksten tilgjengelig.

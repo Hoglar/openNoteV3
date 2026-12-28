@@ -62,3 +62,20 @@ test('manual fallback after lookup failure and linking a book to Notes', async (
   await page.getByRole('button', { name: 'Unlink book' }).click();
   await expect(page.getByText('Book · Dune · Frank Herbert')).toHaveCount(0);
 });
+
+test('Open Library page suggestion can be corrected before saving', async ({ page }) => {
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/auth/session/') return route.fulfill({ json: { user: owner, csrfToken: 'csrf', providers: [] } });
+    return route.fulfill({ json: path === '/api/books/lookup/' ? [book] : list([]) });
+  });
+  await page.goto('/books/add');
+  await page.getByPlaceholder('Title, author or ISBN').fill('Dune');
+  await page.getByRole('button', { name: 'Open Library' }).click();
+  await page.getByRole('button', { name: /Dune/ }).click();
+  const pages = page.getByLabel('Pages (optional)');
+  await expect(pages).toHaveValue('300');
+  await expect(page.getByText(/Suggested page count/)).toBeVisible();
+  await pages.fill('315');
+  await expect(pages).toHaveValue('315');
+});

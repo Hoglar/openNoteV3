@@ -68,6 +68,10 @@ andres offentlige bokhyller og skrive vanlige notater om en bok.
     med samme tittel, forfatter og sidetall blant bøker uten ISBN. Ved ulik
     informasjon for samme ISBN skal brukeren velge eksisterende bok eksplisitt.
 
+11. Open Library foreslår utgavens sidetall ved ISBN-søk. Ved søk på
+    tittel eller forfatter foreslås medianen for tilgjengelige utgaver.
+    Brukeren kan rette forslaget. Mangler sidetallet, står feltet tomt.
+
 ## Avgrensning
 
 - Omslag lages lokalt med CSS. Eksterne bilder og forlagstekster hentes ikke.

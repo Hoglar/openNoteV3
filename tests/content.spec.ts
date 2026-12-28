@@ -185,7 +185,7 @@ test('write, preview, retry, edit and find a note; flat Markdown comments', asyn
   const state = await fixture(page); const mobile = testInfo.project.name === 'mobile';
   await page.goto('/notes'); await page.getByRole('link', { name: 'New note' }).click();
   await page.getByLabel('Title', { exact: true }).fill('Min Fourier-logg');
-  const markdown = '## Et lite steg\n\n$$\\int_0^\\pi \\sin(x)\\,dx = 2$$\n\n```js\nconst x = 2;\n```';
+  const markdown = '## Et lite steg\n\nFørste\nAndre\n\n$$\\int_0^\\pi \\sin(x)\\,dx = 2$$\n\n```js\nconst x = 2;\n```';
   await page.getByLabel('Note text', { exact: true }).fill(markdown);
   if (!mobile) {
     const source = page.getByLabel('Note text', { exact: true });
@@ -194,6 +194,11 @@ test('write, preview, retry, edit and find a note; flat Markdown comments', asyn
     await expect(page.locator('.editor-preview')).toBeHidden();
     expect((await source.boundingBox())!.width).toBeGreaterThan(splitWidth);
     await expect(source).toHaveValue(markdown);
+    const height = (await source.boundingBox())!.height;
+    expect(height).toBeGreaterThan(400);
+    await source.fill('Linje\n'.repeat(45));
+    await expect.poll(async () => (await source.boundingBox())!.height).toBeGreaterThan(height);
+    await source.fill(markdown);
     await source.press('Control+End');
     await source.press('Enter');
     await source.pressSequentially('Ny linje');
@@ -202,6 +207,7 @@ test('write, preview, retry, edit and find a note; flat Markdown comments', asyn
     await source.fill(markdown);
   }
   await editorPreview(page, 'Note text', mobile);
+  await expect(page.locator('.editor-preview p br')).toHaveCount(1);
   await expect(page.locator('.editor-preview .katex')).toBeVisible();
   if (mobile) { await page.getByRole('group', { name: 'Note text: view' }).getByRole('button', { name: 'Write', exact: true }).click(); await expect(page.getByLabel('Note text', { exact: true })).toHaveValue(markdown); }
   await expect(page.getByLabel('Topics', { exact: true })).toBeHidden();
@@ -213,6 +219,7 @@ test('write, preview, retry, edit and find a note; flat Markdown comments', asyn
   await expect(page.getByRole('alert')).toContainText('Try again'); await expect(page.getByLabel('Note text', { exact: true })).toHaveValue(markdown);
   state.failSave(false); await page.getByRole('button', { name: 'Publish note', exact: true }).click();
   await expect(page).toHaveURL('/notes/11111111-1111-4111-8111-111111111111'); await expect(page.getByRole('heading', { name: 'Min Fourier-logg' })).toBeVisible();
+  await expect(page.locator('.reading-content p br')).toHaveCount(1);
   await expect(page.getByRole('link', { name: '✦ Integrasjon' })).toBeVisible();
   await expect(page.getByLabel('New comment', { exact: true })).toBeHidden();
   await page.getByRole('button', { name: 'Add comment' }).press('Enter');

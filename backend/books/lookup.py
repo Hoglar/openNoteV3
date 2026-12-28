@@ -24,12 +24,30 @@ def fetch(url, params):
     return data.decode('utf-8')
 
 
+def page_count(value):
+    return value if type(value) is int and 1 <= value <= 1000000 else None
+
+
 def openlibrary(query, isbn):
+    if isbn:
+        key = 'ISBN:' + isbn
+        raw = fetch('https://openlibrary.org/api/books', {
+            'bibkeys': key, 'format': 'json', 'jscmd': 'data',
+        })
+        edition = json.loads(raw).get(key)
+        if edition and edition.get('title'):
+            authors = [author['name'] for author in edition.get('authors', []) if author.get('name')]
+            return [{'title': edition['title'], 'author': ', '.join(authors[:3]),
+                     'isbn': isbn, 'pages': page_count(edition.get('number_of_pages'))}]
+
+    # Search results group editions. Never assign their median to a specific ISBN.
     raw = fetch('https://openlibrary.org/search.json', {
-        'q': 'isbn:' + isbn if isbn else query, 'fields': 'title,author_name', 'limit': 8,
+        'q': 'isbn:' + isbn if isbn else query,
+        'fields': 'title,author_name,number_of_pages_median', 'limit': 8,
     })
     return [{'title': doc['title'], 'author': ', '.join(doc.get('author_name', [])[:3]),
-             'isbn': isbn, 'pages': None} for doc in json.loads(raw)['docs'] if doc.get('title')]
+             'isbn': isbn, 'pages': None if isbn else page_count(doc.get('number_of_pages_median'))}
+            for doc in json.loads(raw)['docs'] if doc.get('title')]
 
 
 def norwegian(query, isbn):

@@ -95,6 +95,17 @@ class BooksTests(TestCase):
         self.assertEqual(self.client.get(self.url).json()['notes'], 0)
 
     @patch('books.lookup.fetch')
+    def test_openlibrary_pages(self, fetch):
+        fetch.return_value = '{"docs":[{"title":"Dune","number_of_pages_median":605},{"title":"Other","number_of_pages_median":-1}]}'
+        self.assertEqual([hit['pages'] for hit in openlibrary('Dune', '')], [605, None])
+        self.assertIn('number_of_pages_median', fetch.call_args.args[1]['fields'])
+        fetch.return_value = '{"ISBN:9780441172719":{"title":"Dune","authors":[{"name":"Frank Herbert"}],"number_of_pages":896}}'
+        self.assertEqual(openlibrary('', '9780441172719'), [
+            {'title': 'Dune', 'author': 'Frank Herbert', 'isbn': '9780441172719', 'pages': 896}])
+        fetch.side_effect = ['{}', '{"docs":[{"title":"Dune","number_of_pages_median":605}]}']
+        self.assertIsNone(openlibrary('', '9780441172719')[0]['pages'])
+
+    @patch('books.lookup.fetch')
     def test_lookup(self, fetch):
         fetch.return_value = '{"docs":[{"title":"Dune","author_name":["Frank Herbert"]}]}'
         self.assertEqual(openlibrary('Dune', '')[0]['author'], 'Frank Herbert')

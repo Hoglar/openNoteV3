@@ -68,6 +68,7 @@ function BookForm({ draft, cancel }: { draft: Draft; cancel: () => void }) {
     <label>Title<input name="title" defaultValue={draft.title} required maxLength={240} /></label>
     <label>Author<input name="author" defaultValue={draft.author} required maxLength={160} /></label>
     <label>Pages (optional)<input name="pages" type="number" min="1" max="1000000" defaultValue={draft.pages ?? ''} /></label>
+    {draft.pages && !draft.isbn && <p className="muted">Suggested page count. Check your edition or search by ISBN.</p>}
     <label>ISBN (optional)<input name="isbn" defaultValue={draft.isbn} maxLength={32} /></label>
     <label>Reading status<select name="status">{Object.entries(statuses).map(([value, title]) =>
       <option key={value} value={value}>{title}</option>)}</select></label>
