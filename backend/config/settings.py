@@ -17,7 +17,7 @@ CSRF_TRUSTED_ORIGINS = [s for s in os.environ.get('DJANGO_CSRF_TRUSTED_ORIGINS',
 INSTALLED_APPS = [
     'django.contrib.auth', 'django.contrib.contenttypes', 'django.contrib.sessions',
     'django.contrib.messages', 'django.contrib.staticfiles',
-    'rest_framework', 'accounts', 'notes', 'easywork', 'todos', 'habits', 'books', 'allauth', 'allauth.account',
+    'rest_framework', 'moderation', 'accounts', 'notes', 'easywork', 'todos', 'habits', 'books', 'allauth', 'allauth.account',
     'allauth.socialaccount', 'allauth.socialaccount.providers.google',
     'allauth.socialaccount.providers.github', 'allauth.headless',
 ]
@@ -156,3 +156,4 @@ if not LOCAL:
     # Replace preconfigured handlers in Django and the Gunicorn worker.
     for name in ('django', 'gunicorn.error'):
         LOGGING['loggers'][name] = {'handlers': [], 'level': 'ERROR', 'propagate': True}
+OPENNOTE_ADMIN_ID = os.environ.get('OPENNOTE_ADMIN_ID', '').strip().lower()

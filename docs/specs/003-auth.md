@@ -165,3 +165,16 @@ misbruksvern for offentlig registrering må være avklart før offentlig åpning
 allauths kontroll `account.W001` er eksplisitt stilnet: den sammenligner
 passordinnlogging med registreringsfelter selv om bare sosial innlogging er
 aktivert. Ingen passord-, e-post- eller kontokoblingsruter er eksponert.
+
+## Offentlig profil
+
+Fra My account eller forfatternavnet kan alle åpne /hoglar (eksempel).
+/hoglar/notes viser samme notater. /hoglar/books og /hoglar/easy-work
+åpner offentlig bokhylle og kart. Oppslag følger navnets unikhetsregel.
+Faste appadresser har prioritet. Reserverte og URL-uegnede navn bruker
+/u/<bruker-ID>. Ukjent, deaktivert eller navnløs bruker gir ingen profil.
+Bare offentlig ID og brukernavn hentes fra kontoen. Todo og Habits er private.
+
+My account viser lenker til retningslinjer og eget skjult innhold.
+Administratorrettigheter kontrolleres per forespørsel etter
+[Spec 011](011-moderation.md). Offentlige profiler viser ingen rolle.

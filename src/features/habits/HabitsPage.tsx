@@ -59,7 +59,7 @@ function Dashboard({ id }: { id?: string }) {
       </header>
       <div className="habit-caption"><span>Today · {prettyDate(data.today)}</span><span>Oslo time</span></div>
       {data.habits.length ? <>
-        <div className="habit-list">{data.habits.map(h => <HabitRow key={h.id} habit={h} pick={pick} />)}</div>
+        <HabitTable habits={data.habits} today={data.today} pick={pick} />
         <p className="habit-hint">Select a day to log or correct it. Open a habit’s name for statistics.</p>
         <Legend />
       </> : <div className="habit-empty"><h2>Start with one small habit</h2>
@@ -94,27 +94,31 @@ function Cell({ habit, day, pick, today }: Selection & { pick: Pick; today: stri
     onClick={() => pick(habit, day)}>{symbols[day.status]}</button>;
 }
 
-function HabitRow({ habit: h, pick }: { habit: Habit; pick: Pick }) {
+function HabitTable({ habits, today, pick }: { habits: Habit[]; today: string; pick: Pick }) {
   const scroller = useRef<HTMLDivElement>(null);
   useLayoutEffect(() => {
     const el = scroller.current!;
     el.scrollLeft = el.scrollWidth;
-  }, []);
-  const today = h.days[h.days.length - 1];
-  return <article className="habit-row" style={tint(h)}>
-    <div className="habit-heading">
-      <div><Link to={'/habits/' + h.id}>{h.name} <span aria-hidden="true">↗</span></Link>
-        <small>{schedule(h)}{h.goal && ' · ' + Number(h.goal) + ' ' + h.unit}
-          {h.kind === 'avoid' && ' · Avoid'}</small></div>
-      <button className="habit-today" disabled={today.status === 'off'} onClick={() => pick(h, today)}>
-        {today.status === 'empty' ? 'Log today' : describeDay(h, today)}
-      </button>
-    </div>
-    <div className="habit-strip" ref={scroller}><div>
-      {h.days.map(day => <div key={day.date}><small>{day.date.slice(-2)}</small>
-        <Cell habit={h} day={day} today={today.date} pick={pick} /></div>)}
-    </div></div>
-  </article>;
+  }, [today]);
+  const days = habits[0].days;
+  return <div className="habit-list" ref={scroller}>
+    <table aria-label="Last 30 days">
+      <thead><tr><th scope="col">Habit</th>{days.map(day =>
+        <th scope="col" key={day.date} className={day.date === today ? 'today' : ''}>
+          <time dateTime={day.date} title={prettyDate(day.date)}>{day.date.slice(-2)}</time>
+        </th>)}</tr></thead>
+      <tbody>{habits.map(h => <tr key={h.id} style={tint(h)}>
+        <th scope="row"><Link to={'/habits/' + h.id} title={h.name + ' · ' + schedule(h)}>{h.name}</Link></th>
+        {h.days.map(day => <td key={day.date}>
+          <Cell habit={h} day={day} today={today} pick={pick} />
+        </td>)}
+      </tr>)}</tbody>
+      <tfoot><tr><th scope="row">Completed</th>{days.map((day, i) => {
+        const total = habits.filter(h => h.days[i]?.status === 'done').length;
+        return <td key={day.date} className={total ? 'active' : ''}>{total}</td>;
+      })}</tr></tfoot>
+    </table>
+  </div>;
 }
 
 function History({ habit: h, today, pick, setYear }: {

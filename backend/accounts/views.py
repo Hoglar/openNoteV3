@@ -5,20 +5,29 @@ from allauth.headless.socialaccount.views import RedirectToProviderView
 from django.conf import settings
 from django.contrib.auth import logout
 from django.db import DatabaseError, IntegrityError, connection, transaction
+from django.db.models import Value
+from django.db.models.functions import Lower
+from django.shortcuts import get_object_or_404
 from django.http import HttpResponseRedirect, JsonResponse
 from django.middleware.csrf import get_token
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_GET, require_POST
 from rest_framework import serializers
-from rest_framework.decorators import api_view
+from rest_framework.decorators import api_view, permission_classes
+from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
+from common.api import AuthorSerializer
 from accounts.models import User
+from moderation.permissions import is_moderator
 
 
 def user_payload(user):
-    return {'id': str(user.pk), 'displayName': user.display_name,
+    data = {'id': str(user.pk), 'displayName': user.display_name,
             'needsDisplayName': not bool(user.display_name)}
+    if is_moderator(user):
+        data['isModerator'] = True
+    return data
 
 
 @require_GET
@@ -114,3 +123,17 @@ def configured_callback(provider, callback):
             return HttpResponseRedirect('/login?error=provider')
         return callback(request, *args, **kwargs)
     return view
+
+
+@api_view(['GET'])
+@permission_classes([AllowAny])
+def public_profile(request):
+    users = User.objects.filter(is_active=True).exclude(display_name='')
+    if 'id' in request.query_params:
+        pk = serializers.UUIDField().run_validation(request.query_params['id'])
+        user = get_object_or_404(users, pk=pk)
+    else:
+        name = serializers.CharField(max_length=40).run_validation(request.query_params.get('name'))
+        user = get_object_or_404(users.alias(username_key=Lower('display_name')),
+                                 username_key=Lower(Value(name)))
+    return Response(AuthorSerializer(user).data)

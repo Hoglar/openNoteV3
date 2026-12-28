@@ -71,7 +71,7 @@ avgrenset panel med lysere bakgrunn. «Edit note» har samme knappestil som
 - Hver kommentar har «Copy Markdown», som kopierer den opprinnelige teksten
   med formateringstegn, kode og formelsyntaks bevart.
 - Innloggede brukere kan legge til kommentarer. Forfatteren kan redigere og
-  slette sine egne kommentarer. Alle kan lese og kopiere kommentarene.
+  slette sine egne kommentarer. Alle kan lese og kopiere synlige kommentarer.
 
 ## Akseptansekriterier
 
@@ -107,7 +107,7 @@ avgrenset panel med lysere bakgrunn. «Edit note» har samme knappestil som
     åpnes uten mus, også når titler og etiketter er lange.
 18. Åpning eller ny innlasting av lesesiden teller én visning for gjester
     og andre brukere. Innlogget forfatter teller aldri, heller ikke ved API-kall. Oversikt, søk og åpning av editoren teller ikke.
-    Visninger endrer verken oppdateringsdato eller sortering.
+    Visninger endrer ikke oppdateringsdato eller standardsortering.
 
 ## Konkret oppførsel og avgrensning
 
@@ -146,3 +146,17 @@ på nytt etter siste stiljustering. En ekstra nettleserkontroll med to isolerte
 brukere mot ekte Vite/Django/PostgreSQL verifiserte opprettelse, notatkobling,
 kommentar, lån, oppdatering, øving, kartfjerning og sletting av originalen.
 Testkontoer og testinnhold ble ryddet bort. Live Google/GitHub krever egne nøkler.
+
+## Delbare notatlister
+
+- /notes viser alle. Forfatternavnet åpner den offentlige profilen med
+  forfatterens notater. Søk, temaer, sortering og side kan deles med «Copy link» på profilen.
+  «Back to notes» gjenoppretter også riktig profil.
+- «Latest» bruker sist oppdatert. «Most viewed» sorterer etter visningstall
+  og deretter sist oppdatert. Begge sorterer før paginering.
+- Bare eieren kan feste og løsne notater fra lesesiden. Festede notater
+  kommer først i profilens standardvisning. Festing påvirker ikke dato,
+  felleslisten eller eksplisitt sortering etter visninger.
+
+[Spec 011](011-moderation.md) gjelder rapportering og skjuling. Bare
+synlige notater og kommentarer er offentlig tilgjengelige.

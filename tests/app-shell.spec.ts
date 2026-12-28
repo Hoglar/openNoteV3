@@ -77,6 +77,7 @@ test('public deep links, reload and unknown URL', async ({ page }) => {
     await expect(page.getByRole('heading', { name: title, exact: true })).toBeVisible();
     await expect(page.getByRole('complementary').getByRole('link', { name: 'Sign in', exact: true })).toBeVisible();
   }
+  await page.route('**/api/profiles/**', route => route.fulfill({ status: 404, json: {} }));
   await page.goto('/does-not-exist');
   await expect(page.getByRole('heading', { name: 'Siden finnes ikke' })).toBeVisible();
   await expect(page.getByRole('navigation', { name: 'Apps' })).toBeVisible();

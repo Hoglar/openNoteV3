@@ -1,9 +1,10 @@
-type IconName = 'brand' | 'notes' | 'todo' | 'books' | 'habits' | 'network' | 'login' | 'logout' | 'account';
+type IconName = 'admin' | 'brand' | 'notes' | 'todo' | 'books' | 'habits' | 'network' | 'login' | 'logout' | 'account';
 
 export function Icon({ name }: { name: IconName }) {
   return (
     <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor"
       strokeWidth="1.4" strokeLinecap="round" strokeLinejoin="round" aria-hidden="true">
+      {name === 'admin' && <path d="M12 2 4 5v6q0 7 8 11 8-4 8-11V5Z M8 12l3 3 5-6" />}
       {name === 'brand' && <><path d="m12 2 9 5v10l-9 5-9-5V7Z" /><path d="M8.5 16V8l7 8V8" /></>}
       {name === 'account' && <><circle cx="12" cy="8" r="3.5" /><path d="M5 21v-2a7 7 0 0 1 14 0v2" /></>}
       {name === 'notes' && <><path d="M6 3.5h10l3 3V21H6Z" /><path d="M15 3.5V8h4M9 12h7M9 16h5M3 7v12" /></>}

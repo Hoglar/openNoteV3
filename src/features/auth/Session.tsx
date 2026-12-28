@@ -2,7 +2,7 @@ import { clearStarDrafts } from '../../shared/starDrafts';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
 
-type User = { id: string; displayName: string; needsDisplayName: boolean };
+type User = { isModerator?: boolean; id: string; displayName: string; needsDisplayName: boolean };
 type Provider = { id: 'google' | 'github'; name: string; enabled: boolean };
 type SessionData = { user: User | null; csrfToken: string; providers: Provider[] };
 type Session = SessionData & {

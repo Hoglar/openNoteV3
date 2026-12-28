@@ -7,7 +7,7 @@ export type Page<T> = { count: number; next: string | null; previous: string | n
 export type StarSummary = { id: string; title: string; owner: Author; exercise_count: number; updated_at: string };
 export type Exercise = { id: string; prompt: string; answer: string };
 export type Star = Omit<StarSummary, 'exercise_count'> & { theory: string; exercises: Exercise[] };
-type NoteBase = { id: string; title: string; owner: Author; tags: string[]; updated_at: string };
+type NoteBase = { pinned?: boolean; id: string; title: string; owner: Author; tags: string[]; updated_at: string };
 export type NoteSummary = NoteBase & { excerpt: string; view_count: number };
 export type Book = { id: string; title: string; author: string; isbn: string; pages: number | null };
 export type Note = NoteBase & { book?: Book | null; body: string; stars: StarSummary[] };
@@ -34,6 +34,8 @@ export async function api<T>(path: string, options: RequestInit = {}, copy = con
   if (!response.ok) {
     if (response.status === 404) throw new Error(copy.missing);
     if (response.status === 403) throw new Error(copy.forbidden);
+    if (response.status === 409 && path.startsWith("/api/moderation/")) throw new Error("Content changed. Refresh before reviewing.");
+    if (response.status === 429 && path.startsWith("/api/moderation/")) throw new Error("Too many requests. Please try again later.");
     const detail = await response.json().catch(() => null);
     throw new Error(response.status === 400 ? describe(detail) || copy.invalid : copy.server);
   }

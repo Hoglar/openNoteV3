@@ -76,3 +76,10 @@ vanens måleenhet. En dag uten måling skilles fra et registrert nullresultat.
 ## Avgrensning
 
 Poengregler og en eventuell egen treningsmodul avklares senere.
+
+## Kompakt oversikt
+
+Alle vanene deler én datolinje og horisontal rulling. Navnet blir stående
+til venstre og åpner statistikken. Dagens rute er synlig ved åpning og
+brukes til registrering. «Completed» viser antall fullførte vaner per dato.
+Bare statusen «done» teller. En retting skal oppdatere summen.

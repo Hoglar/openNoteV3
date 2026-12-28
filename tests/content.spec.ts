@@ -61,8 +61,8 @@ async function fixture(page: BrowserPage, signedIn = true) {
       }
       const q = (url.searchParams.get('q') || '').toLowerCase(); const tags = url.searchParams.getAll('tag');
       return ok(emptyPage(notes.filter(n => (n.title + n.body).toLowerCase().includes(q) && tags.every(tag => n.tags.includes(tag)))
-        .map(({ id, title, owner, tags, updated_at, body }) => ({
-          id, title, owner, tags, updated_at, excerpt: body.slice(0, 300), view_count: views.get(id) ?? 0,
+        .map(({ id, title, owner, tags, updated_at, body, pinned }) => ({
+          id, title, owner, tags, updated_at, pinned, excerpt: body.slice(0, 300), view_count: views.get(id) ?? 0,
         }))));
     }
     const viewRoute = path.match(/^\/api\/notes\/([^/]+)\/views\/$/);
@@ -163,7 +163,7 @@ test('note cards flow across the board and count only opened notes', async ({ pa
   expect(layout[1].x > layout[0].x).toBe(testInfo.project.name === 'desktop');
   expect(layout[1].height).toBeGreaterThan(layout[0].height);
   expect(await cards.evaluateAll(items => new Set(items.map(item => getComputedStyle(item).backgroundImage)).size)).toBeGreaterThan(1);
-  const title = first.getByRole('link');
+  const title = first.getByRole('link', { name: 'Study notes 0' });
   await title.focus();
   await page.keyboard.press('Tab');
   await expect(first.getByRole('button', { name: 'earth' })).toBeFocused();
@@ -694,4 +694,36 @@ test('retrying practice progress never reveals the next answer', async ({ page }
   await expect(page.locator('.exercise-card .eyebrow')).toContainText('Exercise 2 of 2');
   await expect(page.locator('.answer')).toHaveCount(0);
   await expect(page.getByRole('button', { name: 'Show answer' })).toHaveAttribute('aria-expanded', 'false');
+});
+
+test('public author link, profile filters and profile pins', async ({ page }) => {
+  const { notes } = await fixture(page);
+  notes.push({ id: 'note-1', title: 'Calculus', body: 'Integral', updated_at: now, tags: ['math'], owner: author, stars: [] });
+  await page.route('**/api/profiles/?name=Ada', route => route.fulfill({ json: author }));
+  await page.route('**/api/notes/note-1/pin/', route => {
+    notes[0].pinned = route.request().postDataJSON().pinned;
+    return route.fulfill({ json: { pinned: notes[0].pinned } });
+  });
+  await page.goto('/notes');
+  const ownerRequest = page.waitForRequest(req => req.url().includes('/api/notes/?owner=author'));
+  await page.locator('.note-author').click();
+  await ownerRequest;
+  await expect(page).toHaveURL('/Ada');
+  await page.getByLabel('Sort by').selectOption('views');
+  await page.getByLabel('Topics', { exact: true }).fill('math');
+  await page.getByRole('button', { name: 'Search', exact: true }).click();
+  await expect(page).toHaveURL('/Ada?tag=math&sort=views');
+  await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
+    value: { writeText: async (value: string) => { document.body.dataset.copied = value; } },
+  }));
+  await page.getByRole('button', { name: 'Copy link' }).click();
+  await expect(page.locator('body')).toHaveAttribute('data-copied', page.url());
+  await page.getByRole('link', { name: 'Calculus' }).click();
+  await page.getByRole('button', { name: 'Pin to profile' }).click();
+  await expect(page.getByRole('button', { name: 'Unpin from profile' })).toBeVisible();
+  await page.getByRole('link', { name: 'Back to notes' }).click();
+  await expect(page).toHaveURL('/Ada?tag=math&sort=views');
+  await expect(page.locator('.note-card')).toContainText('Pinned');
+  await page.getByRole('navigation', { name: 'Public profile' }).getByText('Easy Work').click();
+  await expect(page).toHaveURL('/easy-work?owner=author');
 });

@@ -79,10 +79,12 @@ test('create, measure, correct and inspect a private habit', async ({ page }, te
   await field.fill('20');
   await add.click();
   await expect(current).toHaveClass(/done/);
+  await expect(page.locator(".habit-list tfoot td").last()).toHaveText("1");
   await expect(current).toHaveAccessibleName(/35 minutes/);
   await current.click();
   await field.fill('5');
   await page.getByRole('button', { name: 'Replace total' }).click();
+  await expect(page.locator(".habit-list tfoot td").last()).toHaveText("0");
   await expect(current).toHaveClass(/recorded/);
   await page.getByRole('link', { name: 'Reading' }).click();
   await expect(page.locator('.habit-chart button')).toHaveCount(1);
@@ -118,4 +120,26 @@ test('record and undo a slip on a previously successful day', async ({ page }) =
   await previous.click();
   await page.getByRole('button', { name: 'Undo slip' }).click();
   await expect(previous).toHaveClass(/done/);
+});
+
+test('one shared calendar keeps names and totals aligned', async ({ page }, testInfo) => {
+  await session(page);
+  const habits = ['Reading', 'Workout', 'Meditation', 'No candy'].map((name, i) => ({
+    id: String(i), name, frequency: 'daily', color: ['#79baff', '#99da83', '#bc9aff', '#ffbd69'][i],
+    days: Array.from({ length: 30 }, (_, j) => ({
+      date: new Date(Date.parse(today) - (29 - j) * 86400000).toISOString().slice(0, 10),
+      status: (j + i) % 2 === 0 ? 'done' : i === 3 ? 'slip' : 'empty', amount: null,
+    })),
+  }));
+  await page.route('**/api/habits/', route => route.fulfill({ json: { today, habits } }));
+  await page.goto('/habits');
+  const table = page.getByRole('table');
+  await expect(table.locator('time')).toHaveCount(30);
+  await expect(table.locator('tbody tr')).toHaveCount(4);
+  await expect(table.locator('tfoot td').last()).toHaveText('2');
+  await expect(table.locator('[aria-current=date]').last()).toBeInViewport({ ratio: 0.95 });
+  await page.screenshot({ path: testInfo.outputPath('overview.png') });
+  await page.locator('.habit-list').evaluate(el => { el.scrollLeft = 0; });
+  await expect(table.getByRole('link', { name: 'Reading' })).toBeInViewport();
+  await expect(table.locator('tbody button').first()).toBeInViewport();
 });

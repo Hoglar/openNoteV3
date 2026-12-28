@@ -45,6 +45,7 @@ og PostgreSQL brukes nå for kontoer og økter, beskrevet i [Spec 003](003-auth.
 | --- | --- |
 | `/` | openNote med «Under construction» under tittelen. |
 | `/notes` | Notatoversikt, søk og temafiltrering etter Spec 002. |
+| `/:brukernavn` | Offentlig notatliste og lenker til kart og bokhylle etter Spec 003. |
 | `/easy-work` | Stjernekart og offentlig stjernebibliotek etter Spec 004. |
 | `/books` og undersider | Offentlige bokhyller, bøker og lesere etter Spec 010. |
 | `/habits` og `/habits/:id` | Private vaner og statistikk etter Spec 009. |
@@ -52,6 +53,7 @@ og PostgreSQL brukes nå for kontoer og økter, beskrevet i [Spec 003](003-auth.
 | `/login` | Google/GitHub-innlogging, navnevalg og feiltilstander etter Spec 003. |
 | `/account` | My account, tilgjengelig fra menyen når brukeren er innlogget. |
 | `/privacy` | Offentlig personverninformasjon på engelsk etter Spec 003. |
+| `/guidelines` og `/admin` | Offentlige retningslinjer og adgangsbegrenset rapportkø etter Spec 011. |
 | Ukjent URL | «Siden finnes ikke» i arbeidsområdet med lenke til startsiden. |
 
 - Serverøkten avgjør om menyen viser Sign in eller Sign out.

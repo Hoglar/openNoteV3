@@ -5,6 +5,7 @@ import { ContentLanguage } from '../shared/contentLanguage';
 import { Icon } from '../shared/Icon';
 
 const titles: Record<string, string> = {
+  '/admin': 'Admin', '/account/hidden': 'My hidden content', '/guidelines': 'Community guidelines',
   '/books': 'Books',
   '/habits': 'Habits',
   '/todo': 'Todo',
@@ -17,7 +18,10 @@ export function AppShell() {
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const { pathname } = useLocation();
-  const title = titles[pathname] ?? (pathname.startsWith('/books/') ? 'Books' : pathname.startsWith('/habits/') ? 'Habits' : pathname.startsWith('/notes/') ? 'Notes' : pathname.startsWith('/easy-work/') ? 'Easy Work' : 'Siden finnes ikke');
+  const app = pathname.split('/')[1];
+  const isProfile = /^\/(?:u\/)?[^/]+(?:\/(?:notes|books|easy-work))?\/?$/.test(pathname);
+  const title = titles[pathname] ?? (['books', 'habits', 'notes', 'easy-work'].includes(app)
+    ? titles['/' + app] : isProfile ? 'Profile' : 'Siden finnes ikke');
   const language = title === 'Siden finnes ikke' ? 'nb' : 'en';
   const navigate = useNavigate();
   const workspace = useRef<HTMLElement>(null);
@@ -63,6 +67,9 @@ export function AppShell() {
         </nav>
         <div className="session-nav">
           <div className="sidebar-divider" />
+          {user?.isModerator && <NavLink to="/admin" className="nav-item" aria-label="Admin">
+            <Icon name="admin" /><span className="nav-tooltip" aria-hidden="true">Admin</span>
+          </NavLink>}
           {user && <NavLink to="/account" className="nav-item" aria-label="My account">
             <Icon name="account" /><span className="nav-tooltip" aria-hidden="true">My account</span>
           </NavLink>}

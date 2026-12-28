@@ -94,7 +94,7 @@ repetisjonsalgoritme og AI i appen er ikke implementert.
 
 ```sh
 backend/.venv/bin/python backend/manage.py check
-backend/.venv/bin/python backend/manage.py test accounts notes easywork
+backend/.venv/bin/python backend/manage.py test accounts notes easywork moderation books habits todos
 npm run build
 npx playwright install chromium
 npm run test:e2e
@@ -170,3 +170,14 @@ Google-innlogging på opennote.no er bekreftet fra testnettverket.
 Se [Spec 006](docs/specs/006-production.md) for aktiv versjon og status før
 offentlig åpning. Publisering og gjenoppretting er beskrevet i
 [driftsveiledningen](docs/deployment.md).
+
+## Moderering
+
+[Spec 011](docs/specs/011-moderation.md) beskriver rapporter og skjuling.
+Kjør migrasjonene ved oppdatering. Sett `OPENNOTE_ADMIN_ID` til bekreftet
+intern UUID for operatørens konto i det aktuelle miljøets `.env` eller
+`.env.production`. Innlogget bruker finner sin egen ID i `user.id` fra
+`/api/auth/session/`. Ikke kopier hele øktsvaret. Start backend med den
+nye konfigurasjonen og last siden på nytt. Tom verdi gir ingen administrator.
+Kontroller /admin med både administrator og vanlig konto. Køen må sjekkes
+manuelt. Den sender ingen varsler.

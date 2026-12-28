@@ -41,6 +41,7 @@ services:
     security_opt: [no-new-privileges:true]
     environment:
       DJANGO_ENV: production
+      OPENNOTE_ADMIN_ID: ${OPENNOTE_ADMIN_ID:-}
       DJANGO_SECRET_KEY: ${DJANGO_SECRET_KEY:?Set DJANGO_SECRET_KEY}
       DJANGO_ALLOWED_HOSTS: ${SITE_DOMAIN:?Set SITE_DOMAIN}
       DJANGO_CSRF_TRUSTED_ORIGINS: https://${SITE_DOMAIN:?Set SITE_DOMAIN}

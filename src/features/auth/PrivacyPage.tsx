@@ -5,7 +5,7 @@ import { useSession } from './Session';
 export function PrivacyPage() {
   const { user } = useSession();
   return (
-    <PlaceholderPage eyebrow="Last updated · 27 December 2026" title="Privacy notice">
+    <PlaceholderPage eyebrow="Last updated · 28 December 2026" title="Privacy notice">
       <Link className="text-link" to={user ? '/account' : '/login'}>
         {user ? 'Back to my account' : 'Back to sign in'}
       </Link>
@@ -69,8 +69,14 @@ export function PrivacyPage() {
       <p>Our server uses your IP address to handle requests. To limit repeated sign-in
         attempts and changes, we count requests under a temporary identifier derived
         from that address. Counters expire in about a minute.</p>
+      <h2>Community reports</h2>
+      <p>To prevent abuse, we store the reporter’s account ID, reason, time and a reference to the
+        note or comment. Moderators review the current text. The review screen does not show who reported it.
+        Dismissal, deletion of the reported item or deletion of the reporting account removes the open report.
+        Hiding an item removes all reporter IDs and keeps one reason and timestamp until restoration or deletion.
+        You can find and delete your own hidden items from My account.</p>
       <p>We rely on our legitimate interests in preventing abuse, diagnosing faults and
-        recovering lost data for request limits, technical logs and backups
+        recovering lost data for moderation, request limits, technical logs and backups
         (Article 6(1)(f)). You can ask how we weighed those interests against your privacy.</p>
 
       <h2>Who handles your data and where?</h2>

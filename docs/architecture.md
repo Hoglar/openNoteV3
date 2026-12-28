@@ -195,3 +195,16 @@ ikke nye appmoduler eller egne agentprosesser. Specs, ADR-er og driftsveiledning
 beholder sine eksisterende roller; fagmappene lenker til dem for å unngå
 motstridende kopier. Se [Spec 007](specs/007-workspaces.md) og
 [fagoversikten](../business/README.md).
+
+## Offentlige profiler
+
+Accounts slår opp offentlig navn eller ID. Frontend bruker den stabile
+ID-en i eksisterende moduler for notater, kart og bøker. Dermed trengs
+ingen egen profilmodell eller samlet tilgang til private brukerdata.
+
+## Moderering
+
+[Moderering](specs/011-moderation.md) bruker fremmednøkler til notater
+og kommentarer slik at rapporter slettes med originalen. Notes avgrenser
+offentlige spørringer, også for Books. Modereringsmodulen leser originalene
+med egen tilgangskontroll. Rollen følger en konfigurert intern konto-ID.

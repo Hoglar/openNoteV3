@@ -116,3 +116,37 @@ class NotesTests(TestCase):
             response = self.client.generic('PATCH', self.detail, json.dumps({'body': body}).encode(), content_type='application/json')
             self.assertEqual(response.status_code, 400)
         self.assertEqual(self.client.post('/api/notes/', ['bad'], format='json').status_code, 400)
+
+    def test_public_profile(self):
+        self.client.force_authenticate(None)
+        author = {'displayName': 'Ada', 'id': str(self.owner.id)}
+        for params in [{'name': 'aDA'}, {'id': author['id']}]:
+            self.assertEqual(self.client.get('/api/profiles/', params).json(), author)
+        self.assertEqual(self.client.get('/api/profiles/', {'name': 'missing'}).status_code, 404)
+        self.owner.is_active = False
+        self.owner.save()
+        self.assertEqual(self.client.get('/api/profiles/', {'id': author['id']}).status_code, 404)
+
+    def test_profile_pins_and_views(self):
+        newer = Note.objects.create(owner=self.owner, title='New', body='Text', view_count=5)
+        Note.objects.create(owner=self.reader, title='Other', body='Text', view_count=10)
+        url = self.detail + 'pin/'
+        data = {'pinned': True}
+        self.assertEqual(self.client.post(url, data, format='json').status_code, 200)
+        self.assertEqual(self.client.get(self.detail).json()['updated_at'],
+                         self.note.updated_at.isoformat().replace('+00:00', 'Z'))
+        self.client.force_authenticate(self.reader)
+        self.assertEqual(self.client.post(url, {'pinned': False}, format='json').status_code, 403)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.post(url, data, format='json').status_code, 403)
+
+        def titles(**params):
+            return [r['title'] for r in self.client.get('/api/notes/', params).json()['results']]
+
+        self.assertEqual(titles(owner=self.owner.id), [self.note.title, newer.title])
+        self.assertEqual(titles(owner=self.owner.id, sort='views'), [newer.title, self.note.title])
+        self.assertEqual(titles(sort='views'), ['Other', newer.title, self.note.title])
+        self.assertEqual(titles(owner=self.owner.id, tag='fourier', q='integral'), [self.note.title])
+        self.client.force_authenticate(self.owner)
+        self.client.post(url, {'pinned': False}, format='json')
+        self.assertEqual(titles(owner=self.owner.id), [newer.title, self.note.title])

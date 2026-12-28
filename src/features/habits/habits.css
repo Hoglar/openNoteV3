@@ -13,15 +13,16 @@
 .habit-caption { margin: 32px 0 12px; font-size: 14px; }
 .habit-hint, .habit-legend { font-size: 13px; }
 .habit-legend { gap: 6px 20px; }
-.habit-row, .habit-empty { border-top: 1px solid #2b404e; padding: 20px 0; }
-.habit-row:last-child { border-bottom: 1px solid #2b404e; }
-.habit-row a { color: var(--habit); font-size: 19px; }
-.habit-row a:hover { text-decoration: underline; }
-.habit-row small { display: block; font-size: 12px; }
-.habit-row .habit-today:not(:disabled) { color: var(--habit); }
-.habit-strip, .habit-scroll { overflow-x: auto; scrollbar-color: #354758 #101a24; }
-.habit-strip > div { display: grid; grid-template-columns: repeat(30,minmax(24px,1fr)); gap: 4px; text-align: center; padding: 14px 2px 6px; }
-.habit-strip small { margin-bottom: 4px; font-variant-numeric: tabular-nums; }
+.habit-empty { border-top: 1px solid #2b404e; padding: 20px 0; }
+.habit-list, .habit-scroll { overflow-x: auto; scrollbar-color: #354758 #101a24; }
+.habit-list { --names: clamp(108px, 18vw, 184px); scroll-padding-left: var(--names); }
+.habit-list table { width: 100%; border-spacing: 0; font-size: 13px; font-variant-numeric: tabular-nums; color: #aabcca; text-align: center; }
+.habit-list th, .habit-list td { min-width: 30px; padding: 5px 3px; border-bottom: 1px solid #253749; font-weight: 500; }
+.habit-list th:first-child { position: sticky; left: 0; z-index: 1; background: #101a24; padding: 6px 10px; text-align: left; min-width: var(--names); max-width: var(--names); }
+.habit-list a { display: block; color: var(--habit); font-size: 15px; padding: 5px 0; }
+.habit-list a:hover { text-decoration: underline; }
+.habit-list .today, .habit-list .active { color: #d9faff; font-weight: 700; }
+.habit-list tfoot td, .habit-list tfoot th { padding-block: 12px; border: 0; }
 .habit-cell { display: block; width: 100%; height: 32px; padding: 0; background: #192735; border: 1px solid #2c4153; color: #acbfcd; border-radius: 4px; font-size: 16px; }
 .habit-cell.done { background: var(--habit); color: #0a1721; border-color: transparent; }
 .habit-cell.recorded { color: var(--habit); background: color-mix(in srgb,var(--habit) 20%,#0a1620); }
@@ -61,7 +62,7 @@
 .habit-legend { margin-top: 14px; }
 @media (max-width: 670px) {
   .habit-history dl { grid-template-columns: repeat(2,1fr); }
-  .habit-strip > div { grid-template-columns: repeat(30,minmax(32px,1fr)); }
+  .habit-list td { min-width: 39px; }
   .habit-year { min-width: 1480px; }
   .habit-grid .habit-cell { height: 26px; font-size: 14px; }
 }

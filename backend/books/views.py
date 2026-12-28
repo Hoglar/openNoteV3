@@ -69,7 +69,7 @@ class BookViewSet(viewsets.ReadOnlyModelViewSet):
         stats = rows.aggregate(average=Avg('rating'), ratings=Count('rating'),
                                reading=Count('id', filter=Q(status='reading')))
         stats['finished'] = rows.filter(readings__finished__isnull=False).distinct().count()
-        stats['notes'] = book.notes.count()
+        stats['notes'] = book.notes.exclude(reports__hidden=True).count()
         mine = rows.filter(owner=request.user).first() if request.user.is_authenticated else None
         return Response({**BookSerializer(book).data, **stats, 'mine': ShelfSerializer(mine).data if mine else None})
 

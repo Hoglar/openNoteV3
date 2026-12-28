@@ -5,6 +5,8 @@ from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
 from rest_framework import serializers, viewsets
+from rest_framework.decorators import action
+from rest_framework.response import Response
 
 from common.api import Pagination, PublicReadOwnerWrite
 from .models import Note, Comment
@@ -14,7 +16,7 @@ from .serializers import NoteSerializer, NoteSummarySerializer, CommentSerialize
 @require_POST
 @csrf_protect
 def record_view(request, note_id):
-    note = Note.objects.filter(pk=note_id)
+    note = Note.visible().filter(pk=note_id)
     readers = note.exclude(owner=request.user) if request.user.is_authenticated else note
     if readers.update(view_count=F('view_count') + 1) or note.exists():
         return HttpResponse(status=204)
@@ -27,8 +29,14 @@ class NoteViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
     def get_queryset(self):
-        queryset = Note.objects.select_related('owner').order_by('-updated_at', 'id')
+        queryset = Note.visible().select_related('owner').order_by('-updated_at', 'id')
         if self.action == 'list':
+            owner = self.request.query_params.get('owner')
+            if owner:
+                queryset = queryset.filter(owner_id=serializers.UUIDField().run_validation(owner))
+                queryset = queryset.order_by('-pinned', '-updated_at', 'id')
+            if self.request.query_params.get('sort') == 'views':
+                queryset = queryset.order_by('-view_count', '-updated_at', 'id')
             q = self.request.query_params.get('q', '')[:160]
             queryset = queryset.filter(Q(title__icontains=q) | Q(body__icontains=q))
             for tag in self.request.query_params.getlist('tag')[:10]:
@@ -39,7 +47,16 @@ class NoteViewSet(viewsets.ModelViewSet):
                 queryset = queryset.filter(stars=serializers.UUIDField().run_validation(star))
             return queryset
         # Saving an edit must not overwrite views recorded since the note was fetched.
-        return queryset.select_related('book').defer('view_count').prefetch_related('stars__owner')
+        return queryset.select_related('book').defer('view_count', 'pinned').prefetch_related('stars__owner')
+
+    @action(detail=True, methods=['post'])
+    def pin(self, request, pk=None):
+        note = self.get_object()
+        if not isinstance(request.data, dict) or not isinstance(request.data.get('pinned'), bool):
+            raise serializers.ValidationError('Expected a boolean pinned value.')
+        note.pinned = request.data['pinned']
+        note.save(update_fields=['pinned'])
+        return Response({'pinned': note.pinned})
 
     def get_serializer_class(self):
         return NoteSummarySerializer if self.action == 'list' else NoteSerializer
@@ -60,9 +77,9 @@ class CommentViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
     def get_queryset(self):
-        get_object_or_404(Note, pk=self.kwargs['note_id'])
-        return Comment.objects.filter(note_id=self.kwargs['note_id']).select_related('owner').order_by('created_at', 'id')
+        get_object_or_404(Note.visible(), pk=self.kwargs['note_id'])
+        return Comment.visible().filter(note_id=self.kwargs['note_id']).select_related('owner').order_by('created_at', 'id')
 
     def perform_create(self, serializer):
-        note = get_object_or_404(Note, pk=self.kwargs['note_id'])
+        note = get_object_or_404(Note.visible(), pk=self.kwargs['note_id'])
         serializer.save(owner=self.request.user, note=note)

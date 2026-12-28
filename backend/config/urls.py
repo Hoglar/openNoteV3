@@ -22,6 +22,8 @@ comment = CommentViewSet.as_view({'get': 'retrieve', 'patch': 'partial_update', 
 
 # Only expose the flows the product supports. No password or account-link routes.
 urlpatterns = [
+    path('api/profiles/', views.public_profile),
+    path('api/moderation/', include('moderation.urls')),
     path('api/', include(router.urls)),
     path('api/notes/<uuid:note_id>/views/', record_view),
     path('api/notes/<uuid:note_id>/comments/', comments),

@@ -1,3 +1,4 @@
+import { profilePath } from '../../shared/profile';
 import { useEffect, useState } from 'react';
 import { Link, Navigate, useLocation, useNavigate, useSearchParams } from 'react-router';
 import { PlaceholderPage } from '../../shared/PlaceholderPage';
@@ -21,7 +22,7 @@ export function LoginPage({ accountPage = false }: { accountPage?: boolean }) {
   return (
     <PlaceholderPage eyebrow="Account" title={user ? (accountPage ? 'My account' : 'Choose a username') : 'Sign in'}>
       <p>Anyone can read your notes, comments, stars, maps and bookshelves, including progress, reviews and ratings. Your Todo list, habits and practice history are private.{' '}
-        <Link className="text-link" to="/privacy">Privacy notice</Link>
+        <Link className="text-link" to="/privacy">Privacy notice</Link> · <Link className="text-link" to="/guidelines">Community guidelines</Link>
       </p>
       {loading ? <p role="status">Checking sign-in…</p> : error ? <>
         <p role="alert">{error}</p>
@@ -49,6 +50,8 @@ export function LoginPage({ accountPage = false }: { accountPage?: boolean }) {
           <button className="primary-button" disabled={saving}>{saving ? 'Saving…' : 'Save permanent username'}</button>
         </form>
         </> : <p>Your username is permanent and appears on the content you share.</p>}
+        {accountPage && !user.needsDisplayName && <p><Link className="text-link" to={profilePath(user)}>View public profile</Link></p>}
+        {accountPage && !user.needsDisplayName && <p><Link className="text-link" to="/account/hidden">My hidden content</Link></p>}
         {accountPage && <DeleteAccount key={user.id} accountId={user.id}
           onDeleted={() => navigate('/login', { replace: true, state: { accountDeleted: true } })} />}
       </> : <>

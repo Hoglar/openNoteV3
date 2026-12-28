@@ -1,9 +1,11 @@
+import { ReportMenu } from '../moderation/ReportMenu';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useSession } from '../auth/Session';
 import { api, dateLabel, useMutation, useResource } from '../../shared/api';
+import { profilePath } from '../../shared/profile';
 import { BookPicker } from "./BookPicker";
-import type { Book, Comment, Note, NoteSummary, Page, StarSummary } from '../../shared/api';
+import type { Author, Book, Comment, Note, NoteSummary, Page, StarSummary } from '../../shared/api';
 import { CopyMarkdown, Feedback, Markdown, MarkdownEditor, Pagination, useUnsaved, WriteGate } from '../../shared/Content';
 import exampleNote from './example-note.md?raw';
 import { StarPicker } from '../easy-work/StarPicker';
@@ -27,34 +29,48 @@ function Header({ title }: { title: string }) {
   return <header className="page-heading"><h1>{title}</h1></header>;
 }
 
-function NoteList() {
+export function NoteList({ author }: { author?: Author }) {
   const { search } = useLocation();
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, Number(params.get('page')) || 1);
-  const resource = useResource<Page<NoteSummary>>(`/api/notes/?${params}`);
-  return <><header className="page-heading toolbar">
+  const query = new URLSearchParams(params);
+  query.delete('owner');
+  query.delete('profile');
+  const detailParams = new URLSearchParams(query);
+  if (author) {
+    query.set('owner', author.id);
+    detailParams.set('profile', '1');
+  }
+  const resource = useResource<Page<NoteSummary>>(`/api/notes/?${query}`);
+  return <>{!author && <header className="page-heading toolbar">
       <h1>Notes</h1>
       <Link className="primary-button" to={{ pathname: "new", search }}>New note</Link>
-    </header>
+    </header>}
     <form key={params.toString()} className="filter-bar" onSubmit={event => {
       event.preventDefault(); const form = new FormData(event.currentTarget); const next = new URLSearchParams();
       if (form.get('q')) next.set('q', String(form.get('q')));
       for (const tag of String(form.get('tags') || '').split(',').map(t => t.trim()).filter(Boolean)) next.append('tag', tag);
+      if (form.get('sort') === 'views') next.set('sort', 'views');
       if (params.get('star')) next.set('star', params.get('star')!);
       setParams(next);
     }}><label>Search notes<input name="q" defaultValue={params.get('q') || ''} placeholder="Title or text" /></label>
-      <label>Topics<input name="tags" defaultValue={params.getAll('tag').join(', ')} placeholder="math, integration" /></label><button type="submit">Search</button>
+      <label>Topics<input name="tags" defaultValue={params.getAll('tag').join(', ')} placeholder="math, integration" /></label>
+      <label>Sort by<select name="sort" defaultValue={params.get('sort') || 'latest'}>
+        <option value="latest">{author ? 'Pinned, then latest' : 'Latest'}</option>
+        <option value="views">Most viewed</option>
+      </select></label>
+      <button type="submit">Search</button>
       {params.size > 0 && <button type="button" onClick={() => setParams({})}>Clear</button>}
     </form>
     {params.get('star') && <p className="callout">Showing notes linked to <Link to={`/easy-work/stars/${params.get('star')}`}>this star</Link>.</p>}
     <Feedback resource={resource} />
-    {resource.data && <><NoteBoard notes={resource.data.results} search={search} onTopic={tag => {
+    {resource.data && <><NoteBoard notes={resource.data.results} search={detailParams.toString()} onTopic={tag => {
       const next = new URLSearchParams(params);
       next.delete('page');
       next.set('tag', tag);
       setParams(next);
     }} />{!resource.data.count && <div className="empty-state"><h2>{params.size ? 'No matching notes' : 'No notes yet'}</h2>
-        {import.meta.env.DEV && !params.size && <Link className="text-link" to="example">Read an example note</Link>}</div>}
+        {import.meta.env.DEV && !author && !params.size && <Link className="text-link" to="example">Read an example note</Link>}</div>}
       <Pagination data={resource.data} page={page} onPage={n => { const next = new URLSearchParams(params); next.set('page', String(n)); setParams(next); }} /></>}
   </>;
 }
@@ -95,7 +111,8 @@ function NoteCard({ note, search, onTopic }: { note: NoteSummary; search: string
   const seed = noteSeed(note.id);
   const topics = expanded ? note.tags : note.tags.slice(0, 2);
   return <article className="note-card" data-tone={tones[seed % tones.length]}>
-    <h2><Link to={{ pathname: note.id, search }}>{note.title}</Link></h2>
+    {note.pinned && new URLSearchParams(search).has('profile') && <span className="eyebrow">Pinned</span>}
+    <h2><Link to={{ pathname: '/notes/' + note.id, search }}>{note.title}</Link></h2>
     {note.excerpt && <p style={{ WebkitLineClamp: 3 + (seed % 5) }}>{note.excerpt}</p>}
     {topics.length > 0 && <div className="note-topics">
       {topics.map(tag => <button key={tag} onClick={() => onTopic(tag)}>{tag}</button>)}
@@ -105,7 +122,7 @@ function NoteCard({ note, search, onTopic }: { note: NoteSummary; search: string
       </button>}
     </div>}
     <footer>
-      <span className="note-author" title={note.owner.displayName}>{note.owner.displayName}</span>
+      <Link className="note-author" to={profilePath(note.owner)} title={note.owner.displayName}>{note.owner.displayName}</Link>
       <time dateTime={note.updated_at} title={dateLabel(note.updated_at, 'en')}>{cardDate.format(new Date(note.updated_at))}</time>
       <span className="note-views">
         <svg aria-hidden="true" width="16" height="16" viewBox="0 0 24 24" fill="none" stroke="currentColor" strokeWidth="1.7">
@@ -172,15 +189,24 @@ function NoteDetail() {
     // A failed counter update must never interrupt reading.
     void api(`/api/notes/${note.id}/views/`, { method: 'POST', headers: { 'X-CSRFToken': csrfToken } }).catch(() => {});
   }, [note, csrfToken, user?.id]);
-  return <><Link className="back-link" to={{ pathname: "/notes", search }}>← Back to notes</Link><Feedback resource={resource} />{note && <>
+  const backParams = new URLSearchParams(search);
+  const backPath = note && backParams.has('profile') ? profilePath(note.owner) : '/notes';
+  backParams.delete('profile');
+  const back = { pathname: backPath, search: backParams.toString() };
+  return <><Link className="back-link" to={back}>← Back to notes</Link><Feedback resource={resource} />{note && <>
     <article className="note-sheet" data-tone={tones[noteSeed(note.id) % tones.length]}>
     {note.book && <Link className="text-link" to={'/books/' + note.book.id}>Book · {note.book.title}</Link>}
-    <Header title={note.title} /><p className="meta">{note.owner.displayName} · Updated {dateLabel(note.updated_at, 'en')}</p>
+    <Header title={note.title} /><p className="meta"><Link className="text-link" to={profilePath(note.owner)}>{note.owner.displayName}</Link> · Updated {dateLabel(note.updated_at, 'en')}</p>
     <div className="tags">{note.tags.map(tag => <Link key={tag} to={`/notes?tag=${encodeURIComponent(tag)}`}>{tag}</Link>)}</div>
     <div className="reading-content"><Markdown text={note.body} /></div>
     {note.stars.length > 0 && <div className="related"><h2>Linked stars</h2>{note.stars.map(star => <Link key={star.id} to={`/easy-work/stars/${star.id}`}>✦ {star.title}</Link>)}</div>}
-    <div className="actions"><CopyMarkdown text={note.body} />{user?.id === note.owner.id && <><Link className="note-edit" to={{ pathname: "edit", search }}>Edit note</Link><button className="danger" disabled={mutation.busy} onClick={() => {
-      if (window.confirm('Delete this note and all its comments? This cannot be undone.')) void mutation.run(async () => { await mutation.send(`/api/notes/${id}/`, 'DELETE'); navigate({ pathname: '/notes', search }); });
+    <div className="actions"><CopyMarkdown text={note.body} /><ReportMenu kind="note" target={note.id} owner={note.owner.id} />{user?.id === note.owner.id && <><Link className="note-edit" to={{ pathname: "edit", search }}>Edit note</Link>
+      <button disabled={mutation.busy} onClick={() => void mutation.run(async () => {
+        const result = await mutation.send<{ pinned: boolean }>(`/api/notes/${id}/pin/`, 'POST', { pinned: !note.pinned });
+        resource.replaceData({ ...note, pinned: result.pinned });
+      })}>{note.pinned ? 'Unpin from profile' : 'Pin to profile'}</button>
+      <button className="danger" disabled={mutation.busy} onClick={() => {
+      if (window.confirm('Delete this note and all its comments? This cannot be undone.')) void mutation.run(async () => { await mutation.send(`/api/notes/${id}/`, 'DELETE'); navigate(back); });
     }}>Delete note</button></>}</div>
     {mutation.error && <p role="alert">{mutation.error}</p>}</article><Comments key={id} noteId={id!} />
   </>}</>;
@@ -225,12 +251,12 @@ function Comments({ noteId }: { noteId: string }) {
     </form></WriteGate>}
     <Feedback resource={resource} />
     {resource.data && <><div className="card-list">{resource.data.results.map(comment => <article className="comment" key={comment.id}>
-      <p className="meta">{comment.owner.displayName} · {dateLabel(comment.created_at, 'en')}</p>
+      <p className="meta"><Link className="text-link" to={profilePath(comment.owner)}>{comment.owner.displayName}</Link> · {dateLabel(comment.created_at, 'en')}</p>
       {editing?.id === comment.id ? <form onSubmit={event => { event.preventDefault(); void mutation.run(async () => {
         await mutation.send(`/api/notes/${noteId}/comments/${comment.id}/`, 'PATCH', { body: editText }); setEditing(null); resource.reload();
       }); }}><MarkdownEditor label="Edit comment" value={editText} onChange={setEditText} maxLength={10000} />
         <div className="actions"><button disabled={mutation.busy || !editText.trim()}>Save comment</button><button type="button" onClick={() => { if (editText === comment.body || window.confirm('Discard your comment changes?')) setEditing(null); }}>Cancel editing</button></div></form>
-        : <><Markdown text={comment.body} /><div className="actions"><CopyMarkdown text={comment.body} />{user?.id === comment.owner.id && <>
+        : <><Markdown text={comment.body} /><div className="actions"><CopyMarkdown text={comment.body} /><ReportMenu kind="comment" target={comment.id} owner={comment.owner.id} />{user?.id === comment.owner.id && <>
           <button disabled={writing || !!editing} onClick={() => { setEditing(comment); setEditText(comment.body); }}>Edit comment</button>
           <button disabled={mutation.busy} className="danger" onClick={() => { if (window.confirm('Delete this comment?')) void mutation.run(async () => {
             await mutation.send(`/api/notes/${noteId}/comments/${comment.id}/`, 'DELETE'); if (resource.data?.results.length === 1 && page > 1) setPage(page - 1); else resource.reload();

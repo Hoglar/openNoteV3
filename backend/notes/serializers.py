@@ -31,8 +31,8 @@ class NoteSerializer(StrictSerializer):
 
     class Meta:
         model = Note
-        fields = ['id', 'owner', 'title', 'body', 'tags', 'stars', 'star_ids', 'book', 'book_id', 'created_at', 'updated_at']
-        read_only_fields = ['id', 'created_at', 'updated_at']
+        fields = ['id', 'owner', 'title', 'body', 'tags', 'pinned', 'stars', 'star_ids', 'book', 'book_id', 'created_at', 'updated_at']
+        read_only_fields = ['pinned', 'id', 'created_at', 'updated_at']
 
 
 class NoteSummarySerializer(serializers.ModelSerializer):
@@ -49,7 +49,7 @@ class NoteSummarySerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Note
-        fields = ['id', 'owner', 'title', 'excerpt', 'tags', 'updated_at', 'view_count']
+        fields = ['id', 'owner', 'title', 'excerpt', 'tags', 'updated_at', 'view_count', 'pinned']
 
 
 class CommentSerializer(StrictSerializer):
