@@ -170,3 +170,9 @@ Editoren er kontrollert visuelt i begge bredder. En tidligere nettleserkontroll 
 brukere mot ekte Vite/Django/PostgreSQL verifiserte opprettelse, notatkobling,
 kommentar, lån, oppdatering, øving, kartfjerning og sletting av originalen.
 Testkontoer og testinnhold ble ryddet bort. Live Google/GitHub krever egne nøkler.
+
+## Deling
+
+/easy-work/hoglar viser hele kartet til Hoglar på denne adressen.
+Eldre eierlenker fungerer fortsatt. Profilen viser inntil 40 aktive
+stjerner på lagrede posisjoner. Velg en stjerne for å åpne den.

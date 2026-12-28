@@ -77,3 +77,8 @@ andres offentlige bokhyller og skrive vanlige notater om en bok.
   avslutter lesingen eksplisitt. Datoer settes automatisk i Oslo-tid.
 - Ulike utgaver kan ha egne oppføringer. Sammenslåing og redigering av
   felles katalogdata er utenfor første versjon.
+
+## Deling
+
+/books/hoglar åpner hele den offentlige bokhyllen til Hoglar med søk
+og statusfiltre. /books/readers/:id og bokdetaljenes adresser beholdes.

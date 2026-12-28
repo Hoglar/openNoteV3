@@ -137,6 +137,9 @@ lagret stjerneinnhold. Utlogging og kontosletting rydder utkast i fanen.
   av rekkefølge snus `builds_on` og `foundation_for`, mens `related` er symmetrisk.
   Kartendringer og øving bruker transaksjoner med lås per bruker. Opprettelse
   av stjerne, kartforekomst og eventuell forbindelse er atomisk.
+  For kart, bibliotek og stjernekoblinger til notater teller PostgreSQL
+  oppgavene med `jsonb_array_length`. API-et henter sammendragsfeltene uten
+  å laste teori og oppgavetekst inn i Python.
   Kartet beregner privat øvingslys fra siste fullføring ved henting, uten nye lagrede data. Sletting følger relasjonenes kaskader.
 - Oppgaver lagres som en liten, validert JSON-samling med stabile ID-er i
   stjernen. Dette passer en enkel innholdsmal uten egen oppgavetjeneste.
@@ -152,7 +155,8 @@ Frontend bruker felles Markdown-editor, renderer og API-hjelpere i `src/shared`.
 `react-markdown`, GFM, remark-math og KaTeX viser tekst, kode og formler uten
 rå HTML, bilder eller betrodde KaTeX-kommandoer. React Router bruker dataruter
 for å kunne varsle om ulagrede endringer. Innholdsmodulene lastes ved behov,
-slik at startsiden ikke trenger å laste matematikkrendereren.
+slik at startsiden, profilen og bokhyllen kan bruke delte komponenter
+uten å laste Markdown og matematikkrendereren.
 
 Stjernens notatlenke åpner filtrert Notater-oversikt. Easy Work trenger dermed
 ikke importere Notaters backend-kode. Felles offentlig innhold holdes adskilt
@@ -198,9 +202,12 @@ motstridende kopier. Se [Spec 007](specs/007-workspaces.md) og
 
 ## Offentlige profiler
 
-Accounts slår opp offentlig navn eller ID. Frontend bruker den stabile
-ID-en i eksisterende moduler for notater, kart og bøker. Dermed trengs
-ingen egen profilmodell eller samlet tilgang til private brukerdata.
+Profiloppslaget i `common/portfolio.py` bruker offentlig navn eller ID
+fra Accounts. Bio ligger på kontoen. Ved `overview=1` får klienten
+også avgrensede offentlige utdrag fra Notes, Easy Work og Books i samme
+svar. PostgreSQL teller notater og kartpunkter før utdragene avgrenses.
+Vanlige navneoppslag i appene henter bare ID og brukernavn.
+Ingen ekstra aktivitetslogg lagres, og private øvingsdata inngår ikke.
 
 ## Moderering
 

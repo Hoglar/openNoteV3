@@ -29,6 +29,28 @@ class EasyWorkTests(TestCase):
         self.client.force_authenticate(self.reader)
         return self.client.post('/api/map/', {'star': str((star or self.star).id)}, format='json')
 
+    def test_summary_queries_do_not_load_star_bodies(self):
+        for i in range(5):
+            star = Star.objects.create(owner=self.reader, title=str(i))
+            Placement.objects.create(owner=self.owner, star=star, x=10, y=20)
+        self.client.force_authenticate(None)
+        with self.assertNumQueries(5):  # Three SELECTs plus the test transaction savepoint pair.
+            sky = self.client.get('/api/map/', {'owner': self.owner.pk}).json()
+        self.assertEqual(len(sky['entries']), 6)
+        first = sky['entries'][0]['star']
+        self.assertEqual(first['exercise_count'], 2)
+        self.assertNotIn('exercises', first)
+        self.assertNotIn('theory', first)
+        self.assertEqual(sky['entries'][1]['star']['exercise_count'], 0)
+        self.assertNotIn('light', sky['entries'][0])
+        with self.assertNumQueries(2):
+            rows = self.client.get('/api/stars/').json()['results']
+        self.assertIn(first, rows)
+        sample = Star.summaries().get(pk=self.star.pk)
+        self.assertTrue({'exercises', 'theory'} <= sample.get_deferred_fields())
+        detail = self.client.get(f'/api/stars/{self.star.pk}/').json()
+        self.assertEqual(detail['exercises'], self.payload['exercises'])
+
     def test_exercise_size_limit_counts_utf8_bytes(self):
         exercises = [{'id': str(i), 'prompt': 'å' * 9000, 'answer': ''} for i in range(8)]
         size = len(json.dumps(exercises, ensure_ascii=False, separators=(',', ':')).encode('utf-8'))

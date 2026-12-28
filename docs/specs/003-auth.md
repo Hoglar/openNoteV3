@@ -168,12 +168,22 @@ aktivert. Ingen passord-, e-post- eller kontokoblingsruter er eksponert.
 
 ## Offentlig profil
 
-Fra My account eller forfatternavnet kan alle åpne /hoglar (eksempel).
-/hoglar/notes viser samme notater. /hoglar/books og /hoglar/easy-work
-åpner offentlig bokhylle og kart. Oppslag følger navnets unikhetsregel.
-Faste appadresser har prioritet. Reserverte og URL-uegnede navn bruker
-/u/<bruker-ID>. Ukjent, deaktivert eller navnløs bruker gir ingen profil.
-Bare offentlig ID og brukernavn hentes fra kontoen. Todo og Habits er private.
+My account og forfatternavn åpner en egen profil, for eksempel /hoglar.
+Bare eieren kan lagre, endre eller tømme en valgfri offentlig bio på opptil
+280 tegn ren tekst. Den slettes med kontoen. Oppslag følger navnets
+unikhetsregel. Ukjent, deaktivert eller navnløs bruker gir ingen profil.
+
+- Vis antall synlige notater, aktive kartstjerner og bøker på hyllen.
+  Lenker åpner /notes/hoglar, /easy-work/hoglar og /books/hoglar.
+- Vis inntil tre festede notater, et interaktivt utsnitt av kartet og
+  inntil tre bøker under lesing. Uten festede notater vises de nyeste.
+- «Recent activity» viser fem nylig oppdaterte offentlige notater, egne
+  stjerner og hylleoppføringer. Skjult innhold, privat øving, Todo og
+  Habits inngår aldri. Ingen egen hendelseslogg lagres.
+- Behold /hoglar/notes, /hoglar/books og /hoglar/easy-work som videresendinger.
+  Gamle notatsøk på /hoglar skal fortsatt åpne riktig filtrert liste.
+  Faste appadresser og innholds-ID-er har prioritet. Bruk /u/:id ved
+  reserverte eller URL-uegnede navn, også under appenes egne adresser.
 
 My account viser lenker til retningslinjer og eget skjult innhold.
 Administratorrettigheter kontrolleres per forespørsel etter

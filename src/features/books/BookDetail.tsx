@@ -1,3 +1,4 @@
+import { appPath } from '../../shared/profile';
 import { useState } from 'react';
 import { Link, useParams } from 'react-router';
 import { useSession } from '../auth/Session';
@@ -56,7 +57,7 @@ function BookView({ book, reload }: { book: Detail; reload: () => void }) {
         {!community.data.count && <p className="muted">No readers yet.</p>}
         {community.data.results.map(row => <article className="book-review" key={row.owner.id}>
           <div className="toolbar">
-            <Link className="text-link" to={'/books/readers/' + row.owner.id}>{row.owner.displayName}</Link>
+            <Link className="text-link" to={appPath(row.owner, 'books')}>{row.owner.displayName}</Link>
             {row.rating && <span className="book-stars">{'★'.repeat(row.rating)}</span>}
           </div>
           <Progress row={row} />

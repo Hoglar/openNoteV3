@@ -1,12 +1,14 @@
+import { Markdown, MarkdownEditor } from '../../shared/Markdown';
 import { ReportMenu } from '../moderation/ReportMenu';
 import { useEffect, useLayoutEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useLocation, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useSession } from '../auth/Session';
 import { api, dateLabel, useMutation, useResource } from '../../shared/api';
-import { profilePath } from '../../shared/profile';
+import { PublicProfile, ProfileNav, ShareLink } from '../../shared/PublicProfile';
+import { appPath, profilePath } from '../../shared/profile';
 import { BookPicker } from "./BookPicker";
 import type { Author, Book, Comment, Note, NoteSummary, Page, StarSummary } from '../../shared/api';
-import { CopyMarkdown, Feedback, Markdown, MarkdownEditor, Pagination, useUnsaved, WriteGate } from '../../shared/Content';
+import { CopyMarkdown, Feedback, Pagination, useUnsaved, WriteGate } from '../../shared/Content';
 import exampleNote from './example-note.md?raw';
 import { StarPicker } from '../easy-work/StarPicker';
 
@@ -20,7 +22,8 @@ export function NotesPage() {
     </>} />}
     <Route path="new" element={<><Header title="New note" /><WriteGate><NoteEditor /></WriteGate></>} />
     <Route path=":id/edit" element={<EditNote />} />
-    <Route path=":id" element={<NoteDetail />} />
+    <Route path=":id" element={<PublicProfile detail={<NoteDetail />}>{author => <NoteList author={author} />}</PublicProfile>} />
+    <Route path="u/:profileId" element={<PublicProfile>{author => <NoteList author={author} />}</PublicProfile>} />
     <Route path="*" element={<p>Page not found. <Link to="/notes">Back to notes</Link></p>} />
   </Routes></section>;
 }
@@ -29,7 +32,7 @@ function Header({ title }: { title: string }) {
   return <header className="page-heading"><h1>{title}</h1></header>;
 }
 
-export function NoteList({ author }: { author?: Author }) {
+function NoteList({ author }: { author?: Author }) {
   const { search } = useLocation();
   const [params, setParams] = useSearchParams();
   const page = Math.max(1, Number(params.get('page')) || 1);
@@ -42,7 +45,11 @@ export function NoteList({ author }: { author?: Author }) {
     detailParams.set('profile', '1');
   }
   const resource = useResource<Page<NoteSummary>>(`/api/notes/?${query}`);
-  return <>{!author && <header className="page-heading toolbar">
+  return <>{author ? <>
+    <header className="page-heading toolbar"><h1>{author.displayName}’s notes</h1><ShareLink /></header>
+    <ProfileNav author={author} current="notes" />
+    <Link className="text-link all-notes" to="/notes">All notes</Link>
+  </> : <header className="page-heading toolbar">
       <h1>Notes</h1>
       <Link className="primary-button" to={{ pathname: "new", search }}>New note</Link>
     </header>}
@@ -190,7 +197,7 @@ function NoteDetail() {
     void api(`/api/notes/${note.id}/views/`, { method: 'POST', headers: { 'X-CSRFToken': csrfToken } }).catch(() => {});
   }, [note, csrfToken, user?.id]);
   const backParams = new URLSearchParams(search);
-  const backPath = note && backParams.has('profile') ? profilePath(note.owner) : '/notes';
+  const backPath = note && backParams.has('profile') ? appPath(note.owner, 'notes') : '/notes';
   backParams.delete('profile');
   const back = { pathname: backPath, search: backParams.toString() };
   return <><Link className="back-link" to={back}>← Back to notes</Link><Feedback resource={resource} />{note && <>

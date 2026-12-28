@@ -19,6 +19,7 @@ export function PrivacyPage() {
         Please do not send passwords, identity documents or sensitive details.</p>
 
       <h2>What everyone can see</h2>
+      <p>Your optional bio, featured notes, map preview, current books and recent public edits appear on your profile. You can edit or clear your bio at any time.</p>
       <p>Saving a note, comment, star or map change makes it public. This includes tags, links, star positions
         and connections on your map. The public API also shows your username, openNote
         account ID and publication or edit times. Your Google ID stays private.

@@ -1,3 +1,4 @@
+import { Markdown, MarkdownEditor } from '../../shared/Markdown';
 import { RelationPicker } from './RelationPicker';
 import { starDraftKey } from '../../shared/starDrafts';
 import { readDraft, writeDraft } from './StarDraft';
@@ -6,7 +7,7 @@ import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useSession } from '../auth/Session';
 import { useMutation, useResource } from '../../shared/api';
 import type { Exercise, Relation, Star, Sky } from '../../shared/api';
-import { Feedback, Markdown, MarkdownEditor, useUnsaved, WriteGate } from '../../shared/Content';
+import { Feedback, useUnsaved, WriteGate } from '../../shared/Content';
 import { WorkHeader } from './WorkHeader';
 
 const ExerciseSummary = memo(function ExerciseSummary({ text }: { text: string }) {

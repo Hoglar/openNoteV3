@@ -2,7 +2,7 @@ import { test, expect, type Page } from '@playwright/test';
 
 const owner = { id: 'writer', displayName: 'Writer' };
 const now = '2026-12-28T08:00:00Z';
-const content = { id: 'note-5', title: 'Algebra', body: 'Example text', owner, updated_at: now, stars: [], tags: [] };
+const content = { id: '55555555-5555-4555-8555-555555555555', title: 'Algebra', body: 'Example text', owner, updated_at: now, stars: [], tags: [] };
 const row = { id: 3, reason: 'hate', kind: 'note', author: 'Writer', title: content.title,
   body: '<strong>Current version</strong>', reported: now, edited: true, version: now };
 const list = (results: unknown[]) => ({ results, count: results.length, next: null, previous: null });
@@ -15,9 +15,9 @@ async function session(page: Page, isModerator = false) {
 
 test('report notes and comments and restrict admin navigation', async ({ page }) => {
   await session(page);
-  await page.route('**/api/notes/note-5/', route => route.fulfill({ json: content }));
-  await page.route('**/api/notes/note-5/views/', route => route.fulfill({ status: 204 }));
-  await page.route('**/api/notes/note-5/comments/**', route => route.fulfill({ json: list([
+  await page.route('**/api/notes/55555555-5555-4555-8555-555555555555/', route => route.fulfill({ json: content }));
+  await page.route('**/api/notes/55555555-5555-4555-8555-555555555555/views/', route => route.fulfill({ status: 204 }));
+  await page.route('**/api/notes/55555555-5555-4555-8555-555555555555/comments/**', route => route.fulfill({ json: list([
     { id: 'reply', owner, body: 'Example comment', created_at: now },
   ]) }));
   const reports: unknown[] = [];
@@ -26,7 +26,7 @@ test('report notes and comments and restrict admin navigation', async ({ page })
     reports.push(route.request().postDataJSON());
     return route.fulfill({ status: 204 });
   });
-  await page.goto('/notes/note-5');
+  await page.goto('/notes/55555555-5555-4555-8555-555555555555');
   for (const kind of ['note', 'comment']) {
     await page.getByLabel('More options for this ' + kind).press('Enter');
     await page.getByRole('button', { name: 'Report', exact: true }).click();
@@ -35,7 +35,7 @@ test('report notes and comments and restrict admin navigation', async ({ page })
     await dialog.getByRole('button', { name: 'Send report' }).click();
     await expect(dialog).toHaveCount(0);
   }
-  expect(reports).toEqual([{ kind: 'note', target: 'note-5', reason: 'hate' },
+  expect(reports).toEqual([{ kind: 'note', target: '55555555-5555-4555-8555-555555555555', reason: 'hate' },
     { kind: 'comment', target: 'reply', reason: 'hate' }]);
   await page.goto('/admin');
   await expect(page.getByText('Access restricted')).toBeVisible();

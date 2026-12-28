@@ -13,7 +13,7 @@ export type Detail = Book & {
   average: number | null; mine: Shelf | null;
 };
 
-export function Cover({ book }: { book: Book }) {
+export function Cover({ book }: { book: Pick<Book, 'id' | 'title' | 'author'> }) {
   const seed = [...book.id].reduce((n, c) => n + c.charCodeAt(0), 0);
   return <div aria-hidden="true" className={'book-cover cover-' + seed % 6}>
     <small>{book.author}</small><strong>{book.title}</strong>

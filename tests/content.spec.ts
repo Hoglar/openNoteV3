@@ -56,7 +56,7 @@ async function fixture(page: BrowserPage, signedIn = true) {
     if (path === '/api/notes/') {
       if (method === 'POST') {
         if (failSave) return ok({ detail: 'Midlertidig feil' }, 503);
-        const note = { ...body, id: 'note-1', owner: author, updated_at: now, stars: stars.filter(s => body.star_ids.includes(s.id)) };
+        const note = { ...body, id: '11111111-1111-4111-8111-111111111111', owner: author, updated_at: now, stars: stars.filter(s => body.star_ids.includes(s.id)) };
         notes.push(note); return ok(note, 201);
       }
       const q = (url.searchParams.get('q') || '').toLowerCase(); const tags = url.searchParams.getAll('tag');
@@ -138,7 +138,7 @@ test('Enter in star search keeps the draft until explicit publication', async ({
   await expect(page.getByLabel('Note text', { exact: true })).toHaveValue('Still writing');
   expect(state.notes).toHaveLength(0);
   await page.getByRole('button', { name: 'Publish note' }).press('Enter');
-  await expect(page).toHaveURL('/notes/note-1');
+  await expect(page).toHaveURL('/notes/11111111-1111-4111-8111-111111111111');
   expect(state.notes).toHaveLength(1);
 });
 
@@ -146,7 +146,7 @@ test('note cards flow across the board and count only opened notes', async ({ pa
   const { notes } = await fixture(page, false);
   for (let i = 0; i < 9; i++) {
     notes.push({
-      id: `note-${i}`, title: i === 1 ? 'X'.repeat(160) : `Study notes ${i}`,
+      id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, title: i === 1 ? 'X'.repeat(160) : `Study notes ${i}`,
       owner: author, updated_at: now, stars: [],
       body: i === 0 ? 'One short idea.' : 'A longer note about the seasons. '.repeat(10),
       tags: i === 0 ? ['earth', 'sky', 'orbit', 'z'.repeat(40)] : [],
@@ -212,7 +212,7 @@ test('write, preview, retry, edit and find a note; flat Markdown comments', asyn
   state.failSave(true); await page.getByRole('button', { name: 'Publish note', exact: true }).click();
   await expect(page.getByRole('alert')).toContainText('Try again'); await expect(page.getByLabel('Note text', { exact: true })).toHaveValue(markdown);
   state.failSave(false); await page.getByRole('button', { name: 'Publish note', exact: true }).click();
-  await expect(page).toHaveURL('/notes/note-1'); await expect(page.getByRole('heading', { name: 'Min Fourier-logg' })).toBeVisible();
+  await expect(page).toHaveURL('/notes/11111111-1111-4111-8111-111111111111'); await expect(page.getByRole('heading', { name: 'Min Fourier-logg' })).toBeVisible();
   await expect(page.getByRole('link', { name: '✦ Integrasjon' })).toBeVisible();
   await expect(page.getByLabel('New comment', { exact: true })).toBeHidden();
   await page.getByRole('button', { name: 'Add comment' }).press('Enter');
@@ -698,21 +698,27 @@ test('retrying practice progress never reveals the next answer', async ({ page }
 
 test('public author link, profile filters and profile pins', async ({ page }) => {
   const { notes } = await fixture(page);
-  notes.push({ id: 'note-1', title: 'Calculus', body: 'Integral', updated_at: now, tags: ['math'], owner: author, stars: [] });
+  notes.push({ id: '11111111-1111-4111-8111-111111111111', title: 'Calculus', body: 'Integral', updated_at: now, tags: ['math'], owner: author, stars: [] });
   await page.route('**/api/profiles/?name=Ada', route => route.fulfill({ json: author }));
-  await page.route('**/api/notes/note-1/pin/', route => {
+  await page.route('**/api/profiles/?name=Ada&overview=1', route => route.fulfill({ json: { ...author, overview: {
+    bio: 'Math student', counts: { notes: 1, stars: 0, books: 0 },
+    notes: [], stars: [], edges: [], activity: [], reading: [] },
+  } }));
+  await page.route('**/api/notes/11111111-1111-4111-8111-111111111111/pin/', route => {
     notes[0].pinned = route.request().postDataJSON().pinned;
     return route.fulfill({ json: { pinned: notes[0].pinned } });
   });
   await page.goto('/notes');
   const ownerRequest = page.waitForRequest(req => req.url().includes('/api/notes/?owner=author'));
   await page.locator('.note-author').click();
-  await ownerRequest;
   await expect(page).toHaveURL('/Ada');
+  await expect(page.getByText('Math student')).toBeVisible();
+  await page.getByRole('navigation', { name: 'Public profile' }).getByText('Notes').click();
+  await ownerRequest;
   await page.getByLabel('Sort by').selectOption('views');
   await page.getByLabel('Topics', { exact: true }).fill('math');
   await page.getByRole('button', { name: 'Search', exact: true }).click();
-  await expect(page).toHaveURL('/Ada?tag=math&sort=views');
+  await expect(page).toHaveURL('/notes/Ada?tag=math&sort=views');
   await page.evaluate(() => Object.defineProperty(navigator, 'clipboard', {
     value: { writeText: async (value: string) => { document.body.dataset.copied = value; } },
   }));
@@ -722,8 +728,9 @@ test('public author link, profile filters and profile pins', async ({ page }) =>
   await page.getByRole('button', { name: 'Pin to profile' }).click();
   await expect(page.getByRole('button', { name: 'Unpin from profile' })).toBeVisible();
   await page.getByRole('link', { name: 'Back to notes' }).click();
-  await expect(page).toHaveURL('/Ada?tag=math&sort=views');
+  await expect(page).toHaveURL('/notes/Ada?tag=math&sort=views');
   await expect(page.locator('.note-card')).toContainText('Pinned');
   await page.getByRole('navigation', { name: 'Public profile' }).getByText('Easy Work').click();
-  await expect(page).toHaveURL('/easy-work?owner=author');
+  await expect(page).toHaveURL('/easy-work/Ada');
+  await expect(page.locator('.map-directory').getByRole('link', { name: 'Ada', exact: true })).toHaveAttribute('href', '/easy-work/Ada');
 });

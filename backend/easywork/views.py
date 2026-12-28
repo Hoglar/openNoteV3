@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import Q
+from django.db.models import F, Q
 from django.shortcuts import get_object_or_404
 from django.utils import timezone
 from rest_framework import serializers, viewsets
@@ -19,10 +19,10 @@ class StarViewSet(viewsets.ModelViewSet):
     http_method_names = ['get', 'post', 'patch', 'delete', 'head', 'options']
 
     def get_queryset(self):
-        queryset = Star.objects.select_related('owner').order_by('-updated_at', 'id')
         if self.action == 'list':
-            queryset = queryset.filter(title__icontains=self.request.query_params.get('q', '')[:120])
-        return queryset
+            query = self.request.query_params.get('q', '')[:120]
+            return Star.summaries().filter(title__icontains=query).order_by('-updated_at', 'id')
+        return Star.objects.select_related('owner')
 
     def get_serializer_class(self):
         if self.action == 'create':
@@ -113,12 +113,18 @@ def sky(request):
             owner = request.user
         else:
             owner = get_object_or_404(User, pk=serializers.UUIDField().run_validation(owner_id))
-    entries = Placement.objects.filter(owner=owner, active=True).select_related('star__owner').order_by('id')
+    stars = (Star.summaries().filter(placement__owner=owner, placement__active=True)
+             .annotate(x=F('placement__x'), y=F('placement__y')).order_by('placement__id'))
     connections = Connection.objects.filter(owner=owner)
-    light = practice_light(owner, [p.star_id for p in entries], connections) if request.user == owner else {}
-    return Response({'owner': AuthorSerializer(owner).data,
-                     'entries': [{'star': StarSummarySerializer(p.star).data, 'x': p.x, 'y': p.y,
-                                  **({'light': light[p.star_id]} if p.star_id in light else {})} for p in entries],
+    light = practice_light(owner, [star.pk for star in stars], connections) if request.user == owner else {}
+    summary = StarSummarySerializer()
+    entries = []
+    for star in stars:
+        entry = {'star': summary.to_representation(star), 'x': star.x, 'y': star.y}
+        if star.pk in light:
+            entry['light'] = light[star.pk]
+        entries.append(entry)
+    return Response({'owner': AuthorSerializer(owner).data, 'entries': entries,
                      'connections': ConnectionSerializer(connections, many=True).data})
 
 

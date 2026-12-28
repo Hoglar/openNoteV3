@@ -1,5 +1,7 @@
-import { Fragment, useEffect, useRef, useState } from 'react';
-import { Link, Route, Routes, useSearchParams } from 'react-router';
+import { PublicProfile } from '../../shared/PublicProfile';
+import { appPath, profilePath } from '../../shared/profile';
+import { Fragment, memo, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
+import { Link, Route, Routes, useNavigate, useSearchParams } from 'react-router';
 import { useSession } from '../auth/Session';
 import { useResource } from '../../shared/api';
 import type { Author, Page, Sky, StarSummary } from '../../shared/api';
@@ -11,6 +13,9 @@ import { EditStar, NewStar } from './StarEditor';
 export function EasyWorkPage() {
   return <section className="content-page feature-page easy-work-page"><Routes>
     <Route index element={<MapPage />} />
+    {[':username', 'u/:profileId'].map(path => <Route key={path} path={path} element={
+      <PublicProfile>{author => <MapPage key={author.id} author={author} />}</PublicProfile>
+    } />)}
     <Route path="new" element={<NewStar />} />
     <Route path="stars/:id/edit" element={<EditStar />} />
     <Route path="stars/:id" element={<StarDetail />} />
@@ -18,21 +23,22 @@ export function EasyWorkPage() {
   </Routes></section>;
 }
 
-function MapPage() {
+function MapPage({ author }: { author?: Author }) {
+  const navigate = useNavigate();
   const { user, loading } = useSession(); const [params, setParams] = useSearchParams();
-  const owner = params.get('owner'); const [query, setQuery] = useState('');
+  const owner = author?.id ?? params.get('owner'); const [query, setQuery] = useState('');
   const resource = useResource<Sky>(loading ? null : `/api/map/${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`);
   return <><div className="map-screen">
     <header className="map-tools">
       <div className="map-title"><h1>Easy Work</h1>
-        <p>{resource.data?.owner ? `${resource.data.owner.displayName}’s map` : 'Your star map'}</p>
+        <p>{author ? <Link className="text-link" to={profilePath(author)}>{author.displayName}’s map</Link> : resource.data?.owner ? `${resource.data.owner.displayName}’s map` : 'Your star map'}</p>
       </div>
       <label className="map-search"><span className="sr-only">Search this map</span>
         <input type="search" value={query} onChange={event => setQuery(event.target.value)} placeholder="Search this map" />
       </label>
       <div className="map-actions">
-        {owner && user && <button onClick={() => { setParams({}); setQuery(''); }}>My map</button>}
-        <Link className="primary-button" to="new">New star</Link>
+        {owner && user && <button onClick={() => { if (author) navigate('/easy-work'); else setParams({}); setQuery(''); }}>My map</button>}
+        <Link className="primary-button" to="/easy-work/new">New star</Link>
       </div>
     </header>
     <Feedback resource={resource} />
@@ -50,7 +56,7 @@ function MapPage() {
       </section>
       <section>
         <h2>Explore other maps</h2>
-        <div><MapOwners onSelect={id => { setParams({ owner: id }); setQuery(''); }} /></div>
+        <div><MapOwners /></div>
       </section>
     </div>
   </div></>;
@@ -72,10 +78,41 @@ function closestStar(button: HTMLButtonElement, x: number, y: number) {
   return nearest;
 }
 
+type SetStar = Dispatch<SetStateAction<string | null>>;
+
+const StarButton = memo(function StarButton({ entry, highlighted, dimmed, isSelected, setHovered, setSelected }: {
+  entry: Sky['entries'][number]; highlighted: boolean; dimmed: boolean; isSelected: boolean;
+  setHovered: SetStar; setSelected: SetStar;
+}) {
+  const { id, title } = entry.star;
+  return <button data-star-id={id} className={`sky-star ${highlighted ? 'highlighted' : ''} ${dimmed ? 'dimmed' : ''}`}
+    style={{ left: `${entry.x}%`, top: `${entry.y}%` }} aria-label={title} aria-pressed={isSelected}
+    onMouseMove={event => setHovered(closestStar(event.currentTarget, event.clientX, event.clientY).dataset.starId!)}
+    onMouseLeave={() => setHovered(null)}
+    onFocus={() => setHovered(id)} onBlur={() => setHovered(null)}
+    onClick={event => {
+      // Keyboard and assistive technology clicks target the focused button directly.
+      const button = event.detail === 0 ? event.currentTarget :
+        closestStar(event.currentTarget, event.clientX, event.clientY);
+      const chosen = button.dataset.starId!;
+      button.focus({ preventScroll: true });
+      setHovered(chosen);
+      setSelected(previous => previous === chosen ? null : chosen);
+    }}>
+    <span className="star-dot"><span className="practice-glow" style={{ opacity: entry.light ?? 0 }} /></span>{!isSelected && <span className="star-name">{title}</span>}
+  </button>;
+});
+
 function StarMap({ sky, query }: { sky: Sky; query: string }) {
   const [selected, setSelected] = useState<string | null>(null); const [hovered, setHovered] = useState<string | null>(null);
   const active = hovered || selected;
-  const matches = sky.entries.filter(e => e.star.title.toLocaleLowerCase().includes(query.toLocaleLowerCase()));
+  const points = useMemo(() => new Map(sky.entries.map(e => [e.star.id, e])), [sky.entries]);
+  const matches = useMemo(() => {
+    if (!query) return [];
+    const term = query.toLocaleLowerCase();
+    return sky.entries.filter(e => e.star.title.toLocaleLowerCase().includes(term));
+  }, [sky.entries, query]);
+  const matchIds = useMemo(() => new Set(matches.map(e => e.star.id)), [matches]);
   const { user } = useSession();
   const ownMap = user && !user.needsDisplayName && user.id === sky.owner?.id;
   const { zoom, zoomBy, center, reset, handlers } = useSkyView();
@@ -89,17 +126,17 @@ function StarMap({ sky, query }: { sky: Sky; query: string }) {
   useEffect(() => {
     popup.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [selected]);
-  if (!sky.entries.length) return <div className="sky-viewport"><div className="star-sky">
-    <div className="sky-empty"><span aria-hidden="true">✧</span><h3>No stars on this map yet</h3><p>Create a star or find one in the library.</p></div>
-  </div></div>;
-  const points = new Map(sky.entries.map(e => [e.star.id, e]));
-  return <>
-    {query && <div className="search-results" aria-live="polite"><p>{matches.length} {matches.length === 1 ? 'match' : 'matches'} on this map</p>{matches.map(entry => <span key={entry.star.id}>
-      <Link to={`stars/${entry.star.id}`}>✦ {entry.star.title}</Link>
+  const results = useMemo(() => query && <div className="search-results" aria-live="polite"><p>{matches.length} {matches.length === 1 ? 'match' : 'matches'} on this map</p>{matches.map(entry => <span key={entry.star.id}>
+      <Link to={`/easy-work/stars/${entry.star.id}`}>✦ {entry.star.title}</Link>
       <button aria-label={`Locate ${entry.star.title}`} onClick={() => {
         setHovered(null); center(entry); setSelected(entry.star.id);
       }}>Locate</button>
-    </span>)}</div>}
+    </span>)}</div>, [query, matches, center]);
+  if (!sky.entries.length) return <div className="sky-viewport"><div className="star-sky">
+    <div className="sky-empty"><span aria-hidden="true">✧</span><h3>No stars on this map yet</h3><p>Create a star or find one in the library.</p></div>
+  </div></div>;
+  return <>
+    {results}
     <div className="sky-controls" role="group" aria-label="Map zoom">
       <button aria-label="Zoom out" disabled={zoom <= 1} onClick={() => zoomBy(0.8)}>−</button>
       <span>{Math.round(zoom * 100)}%</span>
@@ -113,7 +150,7 @@ function StarMap({ sky, query }: { sky: Sky; query: string }) {
       <defs><marker id="foundation-arrow" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto">
         <path d="M1 1 L9 5 L1 9 L3 5 Z" fill="#9af4f6" />
       </marker></defs>
-      {sky.connections.filter(edge => edge.source === active || edge.target === active || (!!query && matches.some(m => m.star.id === edge.source || m.star.id === edge.target))).map(edge => {
+      {sky.connections.filter(edge => edge.source === active || edge.target === active || matchIds.has(edge.source) || matchIds.has(edge.target)).map(edge => {
       const source = points.get(edge.source); const target = points.get(edge.target);
       if (!source || !target) return null;
       if (!edge.relation || edge.relation === 'related') {
@@ -128,31 +165,17 @@ function StarMap({ sky, query }: { sky: Sky; query: string }) {
       const { id, title } = entry.star;
       const isSelected = selected === id;
       return <Fragment key={id}>
-        <button data-star-id={id} className={`sky-star ${active === id ? 'highlighted' : ''} ${query && !matches.includes(entry) ? 'dimmed' : ''}`}
-          style={{ left: `${entry.x}%`, top: `${entry.y}%` }} aria-label={title} aria-pressed={isSelected}
-          onMouseMove={event => setHovered(closestStar(event.currentTarget, event.clientX, event.clientY).dataset.starId!)}
-          onMouseLeave={() => setHovered(null)}
-          onFocus={() => setHovered(id)} onBlur={() => setHovered(null)}
-          onClick={event => {
-            // Keyboard and assistive technology clicks target the focused button directly.
-            const button = event.detail === 0 ? event.currentTarget :
-              closestStar(event.currentTarget, event.clientX, event.clientY);
-            const chosen = button.dataset.starId!;
-            button.focus({ preventScroll: true });
-            setHovered(chosen);
-            setSelected(previous => previous === chosen ? null : chosen);
-          }}>
-          <span className="star-dot"><span className="practice-glow" style={{ opacity: entry.light ?? 0 }} /></span>{!isSelected && <span className="star-name">{title}</span>}
-        </button>
+        <StarButton entry={entry} highlighted={active === id} isSelected={isSelected}
+          dimmed={!!query && !matchIds.has(id)} setHovered={setHovered} setSelected={setSelected} />
         {isSelected && <div ref={popup} className="star-popup"
           style={{
             left: `clamp(.5rem, calc(${entry.x}% - 5.5rem), calc(100% - 11.5rem))`,
             ...(entry.y > 50 ? { bottom: `calc(${100 - entry.y}% + 22px)` } : { top: `calc(${entry.y}% + 22px)` }),
           }}>
-          <Link to={`stars/${id}`}><strong>{title}</strong><span>Open star <span aria-hidden="true">→</span></span></Link>
+          <Link to={`/easy-work/stars/${id}`}><strong>{title}</strong><span>Open star <span aria-hidden="true">→</span></span></Link>
           {sky.connections.some(c => (c.source === id || c.target === id) && (c.relation === 'builds_on' || c.relation === 'foundation_for')) &&
             <small>Foundation → Topic</small>}
-          {ownMap && <Link to={`new?connect=${id}&from=map`}>+ Add linked star</Link>}
+          {ownMap && <Link to={`/easy-work/new?connect=${id}&from=map`}>+ Add linked star</Link>}
         </div>}
       </Fragment>;
     })}
@@ -164,16 +187,16 @@ function StarLibrary() {
   const [query, setQuery] = useState(''); const [page, setPage] = useState(1);
   const resource = useResource<Page<StarSummary>>(`/api/stars/?q=${encodeURIComponent(query)}&page=${page}`);
   return <><label>Search the library<input type="search" value={query} onChange={e => { setQuery(e.target.value); setPage(1); }} placeholder="Fourier, Markdown, physics…" /></label><Feedback resource={resource} />
-    {resource.data && <><div className="library-list">{resource.data.results.map(star => <Link className="library-item" key={star.id} to={`stars/${star.id}`}><span className="star-glyph" aria-hidden="true">✦</span><span><strong>{star.title}</strong><span className="meta">{star.owner.displayName} · {star.exercise_count} {star.exercise_count === 1 ? 'exercise' : 'exercises'}</span></span><span aria-hidden="true">↗</span></Link>)}</div>
+    {resource.data && <><div className="library-list">{resource.data.results.map(star => <Link className="library-item" key={star.id} to={`/easy-work/stars/${star.id}`}><span className="star-glyph" aria-hidden="true">✦</span><span><strong>{star.title}</strong><span className="meta">{star.owner.displayName} · {star.exercise_count} {star.exercise_count === 1 ? 'exercise' : 'exercises'}</span></span><span aria-hidden="true">↗</span></Link>)}</div>
       {!resource.data.count && <p className="muted">No stars found.</p>}<Pagination data={resource.data} page={page} onPage={setPage} /></>}
   </>;
 }
 
-function MapOwners({ onSelect }: { onSelect: (id: string) => void }) {
+function MapOwners() {
   const [query, setQuery] = useState(''); const [page, setPage] = useState(1);
   const resource = useResource<Page<Author>>(`/api/map-owners/?q=${encodeURIComponent(query)}&page=${page}`);
   return <><label>Search by username<input type="search" value={query} onChange={e => { setQuery(e.target.value); setPage(1); }} /></label><Feedback resource={resource} />
-    {resource.data && <><div className="library-list">{resource.data.results.map(owner => <button className="library-item" key={owner.id} onClick={() => onSelect(owner.id)}>{owner.displayName}<span aria-hidden="true">↗</span></button>)}</div>
+    {resource.data && <><div className="library-list">{resource.data.results.map(owner => <Link className="library-item" key={owner.id} to={appPath(owner, 'easy-work')}>{owner.displayName}<span aria-hidden="true">↗</span></Link>)}</div>
       {!resource.data.count && <p className="muted">No maps found.</p>}<Pagination data={resource.data} page={page} onPage={setPage} /></>}
   </>;
 }

@@ -5,6 +5,7 @@ from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
 from accounts import views
+from common.portfolio import portfolio, public_profile
 from todos.views import TaskViewSet
 from habits.views import HabitViewSet
 from books.views import BookViewSet
@@ -22,7 +23,9 @@ comment = CommentViewSet.as_view({'get': 'retrieve', 'patch': 'partial_update', 
 
 # Only expose the flows the product supports. No password or account-link routes.
 urlpatterns = [
-    path('api/profiles/', views.public_profile),
+    path('api/profiles/', public_profile),
+    path('api/profiles/<uuid:pk>/', portfolio),
+    path('api/auth/bio/', views.edit_bio),
     path('api/moderation/', include('moderation.urls')),
     path('api/', include(router.urls)),
     path('api/notes/<uuid:note_id>/views/', record_view),

@@ -1,3 +1,5 @@
+import { appPath } from '../../shared/profile';
+import { ProfileNav, PublicProfile } from '../../shared/PublicProfile';
 import { useState } from 'react';
 import { Link, NavLink, Route, Routes, useParams } from 'react-router';
 import { useSession } from '../auth/Session';
@@ -25,7 +27,12 @@ export default function BooksPage() {
       <Route path="readers" element={<Directory key="readers" readers />} />
       <Route path="explore" element={<Directory key="catalogue" />} />
       <Route path="add" element={<WriteGate><AddBook /></WriteGate>} />
-      <Route path=":id" element={<BookDetail />} />
+      {[':id', 'u/:profileId'].map(path => <Route key={path} path={path} element={
+        <PublicProfile detail={<BookDetail />}>{author => <>
+          <ProfileNav author={author} current="books" />
+          <Library key={author.id} owner={author.id} />
+        </>}</PublicProfile>
+      } />)}
     </Routes>
   </section>;
 }
@@ -71,7 +78,7 @@ function Directory({ readers = false }: { readers?: boolean }) {
     {resource.data && <>
       <div className={readers ? 'library-list' : 'book-grid'}>{resource.data.results.map(item =>
         'title' in item ? <Card key={item.id} book={item} /> :
-          <Link className="library-item" key={item.id} to={'/books/readers/' + item.id}>{item.displayName} →</Link>)}</div>
+          <Link className="library-item" key={item.id} to={appPath(item, 'books')}>{item.displayName} →</Link>)}</div>
       {!resource.data.count && <p className="muted">No {readers ? 'readers' : 'books'} found.</p>}
       <Pagination data={resource.data} page={page} onPage={setPage} />
     </>}

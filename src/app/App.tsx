@@ -34,7 +34,7 @@ export function App() {
           <Route path="account" element={<LoginPage accountPage />} />
           <Route path="login" element={<LoginPage />} />
           <Route path="privacy" element={<PrivacyPage />} />
-          {[':username', 'u/:profileId'].flatMap(base => ['', 'notes', 'easy-work', 'books'].map(tab =>
+          {[':username', 'u/:profileId'].flatMap(base => (['', 'notes', 'easy-work', 'books'] as const).map(tab =>
             <Route key={base + tab} path={tab ? base + '/' + tab : base} element={
               <Suspense fallback={<p role="status">Opening profile…</p>}><ProfilePage tab={tab} /></Suspense>
             } />

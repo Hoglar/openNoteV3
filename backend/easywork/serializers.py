@@ -56,6 +56,9 @@ class StarSummarySerializer(serializers.ModelSerializer):
     exercise_count = serializers.SerializerMethodField()
 
     def get_exercise_count(self, obj):
+        # Newly saved notes may reference ordinary, unannotated Star instances.
+        if hasattr(obj, 'exercise_count'):
+            return obj.exercise_count
         return len(obj.exercises)
 
     class Meta:

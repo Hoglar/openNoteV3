@@ -1,9 +1,10 @@
+import { Markdown } from '../../shared/Markdown';
 import { useImperativeHandle, useRef, useState, type Ref } from 'react';
 import { Link, useNavigate, useParams } from 'react-router';
 import { useSession } from '../auth/Session';
 import { dateLabel, useMutation, useResource } from '../../shared/api';
 import type { Practice, Sky, Star } from '../../shared/api';
-import { Feedback, Markdown } from '../../shared/Content';
+import { Feedback } from '../../shared/Content';
 import { StarConnections } from './StarConnections';
 import { WorkHeader } from './WorkHeader';
 

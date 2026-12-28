@@ -1,49 +1,132 @@
 import { useState } from 'react';
-import { Link, Navigate, useLocation, useParams } from 'react-router';
-import { NoteList } from '../features/notes/NotesPage';
-import { useResource, type Author } from '../shared/api';
-import { Feedback } from '../shared/Content';
-import { useContentText } from '../shared/contentLanguage';
-import { PlaceholderPage } from '../shared/PlaceholderPage';
-import { profilePath } from '../shared/profile';
+import { Link, Navigate, useLocation } from 'react-router';
+import { useSession } from '../features/auth/Session';
+import { Cover } from '../features/books/common';
+import '../features/books/books.css';
+import { ProfileNav, PublicProfile, ShareLink } from '../shared/PublicProfile';
+import { useMutation, type Author, type NoteSummary, type Book } from '../shared/api';
+import { appPath, type PublicApp } from '../shared/profile';
+import './profile.css';
 
-export default function ProfilePage({ tab }: { tab: string }) {
+type Point = { id: string; title: string; x: number; y: number };
+type Portfolio = {
+  bio: string;
+  counts: { notes: number; stars: number; books: number };
+  notes: NoteSummary[];
+  stars: Point[];
+  edges: [string, string][];
+  reading: Pick<Book, 'id' | 'title' | 'author'>[];
+  activity: { kind: 'book' | 'note' | 'star'; id: string; title: string; updated: string }[];
+};
+
+export default function ProfilePage({ tab }: { tab: PublicApp | '' }) {
   const { search } = useLocation();
-  const { username, profileId } = useParams();
-  const params = new URLSearchParams(profileId ? { id: profileId } : { name: username! });
-  const resource = useResource<Author>('/api/profiles/?' + params);
-  const copy = useContentText();
-  const author = resource.data;
-  if (resource.error === copy.missing) return <PlaceholderPage eyebrow="404" title="Siden finnes ikke">
-    <Link className="primary-button" to="/">Til startsiden</Link>
-  </PlaceholderPage>;
-  if (!author) return <section className="content-page"><Feedback resource={resource} /></section>;
-  if (tab === 'books') return <Navigate replace to={'/books/readers/' + author.id} />;
-  if (tab === 'easy-work') return <Navigate replace to={'/easy-work?owner=' + author.id} />;
-  const path = profilePath(author);
-  return <section className="content-page feature-page notes-page">
-    <header className="page-heading toolbar">
-      <h1>{author.displayName}</h1>
-      <ShareLink key={path + search} url={window.location.origin + path + search} />
-    </header>
-    <nav className="profile-tabs" aria-label="Public profile">
-      <Link aria-current="page" to={path}>Notes</Link>
-      <Link to={path + '/easy-work'}>Easy Work</Link>
-      <Link to={path + '/books'}>Books</Link>
-      <Link to="/notes">All notes</Link>
-    </nav>
-    <NoteList author={author} />
+  const params = new URLSearchParams(search);
+  const legacySearch = ['q', 'tag', 'sort', 'star', 'page', 'book'].some(key => params.has(key));
+  return <section className="content-page feature-page portfolio">
+    {tab || legacySearch
+      ? <PublicProfile>{author => <Navigate replace to={{ pathname: appPath(author, tab || 'notes'), search }} />}</PublicProfile>
+      : <PublicProfile<Author & { overview: Portfolio }> overview>{(author, replace) =>
+          <Overview key={author.id} author={author} data={author.overview}
+            saveBio={bio => replace({ ...author, overview: { ...author.overview, bio } })} />}
+        </PublicProfile>}
   </section>;
 }
 
-function ShareLink({ url }: { url: string }) {
-  const [status, setStatus] = useState<'idle' | 'copied' | 'manual'>('idle');
-  return <div className="share-profile">
-    <button type="button" onClick={async () => {
-      try { await navigator.clipboard.writeText(url); setStatus('copied'); }
-      catch { setStatus('manual'); }
-    }}>Copy link</button>
-    <span role="status">{status === 'copied' && 'Copied'}</span>
-    {status === 'manual' && <input aria-label="Link to notes" readOnly value={url} onFocus={e => e.target.select()} />}
-  </div>;
+function Overview({ author, data, saveBio }: { author: Author; data: Portfolio; saveBio: (bio: string) => void }) {
+  const { user } = useSession();
+  const notes = appPath(author, 'notes');
+  const sky = appPath(author, 'easy-work');
+  const books = appPath(author, 'books');
+  const own = user?.id === author.id;
+  return <>
+    <header className="toolbar"><h1>{author.displayName}</h1><ShareLink /></header>
+    <ProfileNav author={author} />
+    <div className="profile-intro">
+      <div>
+        {own ? <Bio text={data.bio} saved={saveBio} />
+          : data.bio && <p className="profile-bio">{data.bio}</p>}
+        <div className="profile-totals">
+          <Link to={notes}><strong>{data.counts.notes}</strong>Notes</Link>
+          <Link to={sky}><strong>{data.counts.stars}</strong>Stars</Link>
+          <Link to={books}><strong>{data.counts.books}</strong>Books</Link>
+        </div>
+      </div>
+      <MiniMap data={data} path={sky} />
+    </div>
+    <section>
+      <div className="section-heading"><h2>{data.notes[0]?.pinned ? 'Featured notes' : 'Latest notes'}</h2>
+        <Link className="text-link" to={notes}>View all →</Link></div>
+      <div className="profile-notes">{data.notes.map(note =>
+        <Link key={note.id} to={'/notes/' + note.id + '?profile=1'}>
+          <strong>{note.title}</strong><p>{note.excerpt}</p>
+        </Link>)}</div>
+      {!data.counts.notes && <p className="muted">No public notes yet.</p>}
+    </section>
+    <div className="profile-bottom">
+      <section>
+        <div className="section-heading"><h2>Currently reading</h2><Link className="text-link" to={books}>Books →</Link></div>
+        <div className="profile-reading">{data.reading.map(book =>
+          <Link key={book.id} to={'/books/' + book.id}><Cover book={book} /><span>{book.title}</span></Link>)}</div>
+        {!data.reading.length && <p className="muted">No books in progress.</p>}
+      </section>
+      <section>
+        <h2>Recent activity</h2>
+        {data.activity.map(item => <Link className="profile-event" key={item.kind + item.id}
+          to={{ note: '/notes/', star: '/easy-work/stars/', book: '/books/' }[item.kind] + item.id}>
+          <small>{item.kind}</small><span>{item.title}</span>
+          <time dateTime={item.updated}>{new Date(item.updated).toLocaleDateString('en-GB', { day: 'numeric', month: 'short' })}</time>
+        </Link>)}
+        {!data.activity.length && <p className="muted">No public activity yet.</p>}
+      </section>
+    </div>
+  </>;
+}
+
+function Bio({ text, saved }: { text: string; saved: (bio: string) => void }) {
+  const [editing, setEditing] = useState(false);
+  const mutation = useMutation();
+  if (!editing) return <>
+    {text && <p className="profile-bio">{text}</p>}
+    <button onClick={() => setEditing(true)}>{text ? 'Edit bio' : 'Add bio'}</button>
+  </>;
+  return <form onSubmit={event => {
+    event.preventDefault();
+    const bio = new FormData(event.currentTarget).get('bio');
+    void mutation.run(async () => {
+      const result = await mutation.send<{ bio: string }>('/api/auth/bio/', 'PATCH', { bio });
+      saved(result.bio);
+      setEditing(false);
+    });
+  }}>
+    <label>Public bio (up to 280 characters)
+      <textarea name="bio" defaultValue={text} maxLength={280} rows={4} disabled={mutation.busy} autoFocus />
+    </label>
+    <div className="actions"><button disabled={mutation.busy}>Save bio</button>
+      <button type="button" disabled={mutation.busy} onClick={() => setEditing(false)}>Cancel</button></div>
+    {mutation.error && <p role="alert">{mutation.error}</p>}
+  </form>;
+}
+
+function MiniMap({ data, path }: { data: Portfolio; path: string }) {
+  const [active, setActive] = useState<Point>();
+  const points = new Map(data.stars.map(p => [p.id, p]));
+  return <section className="profile-sky">
+    <div className="profile-field">
+      <svg aria-hidden="true" className="constellations">
+        {data.edges.map(([a,b]) => {
+          const start = points.get(a), end = points.get(b);
+          return start && end && <line key={a+b} x1={start.x+'%'} y1={start.y+'%'} x2={end.x+'%'} y2={end.y+'%'} />;
+        })}
+      </svg>
+      {data.stars.map(p => <Link key={p.id} className="sky-star" aria-label={p.title}
+        style={{ left: p.x + '%', top: p.y + '%' }} to={'/easy-work/stars/' + p.id}
+        onFocus={() => setActive(p)} onBlur={() => setActive(undefined)}
+        onMouseEnter={() => setActive(p)} onMouseLeave={() => setActive(undefined)}>
+        <span className="star-dot" />
+      </Link>)}
+      {!points.size && <span className="muted">No stars yet</span>}
+    </div>
+    <Link className="profile-sky-link" to={path}><span>{active?.title || 'Knowledge map'}</span> ↗</Link>
+  </section>;
 }

@@ -1,7 +1,9 @@
 # Deling av notater og kompakt vaneoversikt
 
 Valgt 28.12.2026. [Profilen](../../docs/specs/003-auth.md) bruker
-brukernavnet direkte, for eksempel `/hoglar`. [Notater](../../docs/specs/002-notes.md)
+brukernavnet direkte, for eksempel `/hoglar`. Profilen gir en kort oversikt.
+Bruk appnavnet først for å dele hele listen, kartet eller bokhyllen,
+for eksempel `/notes/hoglar`. [Notater](../../docs/specs/002-notes.md)
 skiller forfatterens festevalg fra målte visninger. Gjentatte åpninger
 teller, så visningstall sier lite om kvalitet.
 

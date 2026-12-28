@@ -5,6 +5,13 @@ from django.db import models
 
 
 class Star(models.Model):
+    @classmethod
+    def summaries(cls):
+        return (cls.objects.select_related('owner')
+                .only('id', 'title', 'updated_at', 'owner__id', 'owner__display_name')
+                .annotate(exercise_count=models.Func('exercises', function='jsonb_array_length',
+                                                     output_field=models.IntegerField())))
+
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
     title = models.CharField(max_length=120)

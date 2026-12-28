@@ -1,5 +1,5 @@
 from django.db import transaction
-from django.db.models import F, Q
+from django.db.models import F, Prefetch, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_protect
@@ -8,6 +8,7 @@ from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from easywork.models import Star
 from common.api import Pagination, PublicReadOwnerWrite
 from .models import Note, Comment
 from .serializers import NoteSerializer, NoteSummarySerializer, CommentSerializer
@@ -47,7 +48,8 @@ class NoteViewSet(viewsets.ModelViewSet):
                 queryset = queryset.filter(stars=serializers.UUIDField().run_validation(star))
             return queryset
         # Saving an edit must not overwrite views recorded since the note was fetched.
-        return queryset.select_related('book').defer('view_count', 'pinned').prefetch_related('stars__owner')
+        return queryset.select_related('book').defer('view_count', 'pinned').prefetch_related(
+            Prefetch('stars', queryset=Star.summaries()))
 
     @action(detail=True, methods=['post'])
     def pin(self, request, pk=None):

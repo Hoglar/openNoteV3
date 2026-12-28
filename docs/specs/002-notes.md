@@ -150,12 +150,12 @@ Testkontoer og testinnhold ble ryddet bort. Live Google/GitHub krever egne nøkl
 ## Delbare notatlister
 
 - /notes viser alle. Forfatternavnet åpner den offentlige profilen med
-  forfatterens notater. Søk, temaer, sortering og side kan deles med «Copy link» på profilen.
-  «Back to notes» gjenoppretter også riktig profil.
+  utvalgte notater. /notes/hoglar viser hele listen for Hoglar. Søk, temaer, sortering og side kan deles med «Copy link» på forfatterens notatliste.
+  «Back to notes» gjenoppretter også riktig forfatterliste.
 - «Latest» bruker sist oppdatert. «Most viewed» sorterer etter visningstall
   og deretter sist oppdatert. Begge sorterer før paginering.
 - Bare eieren kan feste og løsne notater fra lesesiden. Festede notater
-  kommer først i profilens standardvisning. Festing påvirker ikke dato,
+  kommer først i forfatterlistens standardvisning. Festing påvirker ikke dato,
   felleslisten eller eksplisitt sortering etter visninger.
 
 [Spec 011](011-moderation.md) gjelder rapportering og skjuling. Bare
