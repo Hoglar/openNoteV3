@@ -168,7 +168,11 @@ aktivert. Ingen passord-, e-post- eller kontokoblingsruter er eksponert.
 
 ## Offentlig profil
 
-My account og forfatternavn åpner en egen profil, for eksempel /hoglar.
+«My profile» i sidemenyen åpner egen profil, for eksempel /hoglar.
+På egen profil åpner tannhjulet «Account settings» /account med mus,
+berøring eller tastatur. Andre besøkende ser ikke tannhjulet. Før
+navnevalg går profilknappen direkte til /account. Forfatternavn og
+«View public profile» i My account fører fortsatt til offentlig profil.
 Bare eieren kan lagre, endre eller tømme en valgfri offentlig bio på opptil
 280 tegn ren tekst. Den slettes med kontoen. Oppslag følger navnets
 unikhetsregel. Ukjent, deaktivert eller navnløs bruker gir ingen profil.

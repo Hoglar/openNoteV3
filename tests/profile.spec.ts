@@ -37,7 +37,10 @@ test('portfolio, bio, old aliases and full named apps', async ({ page }, info) =
       default: return ok({ count: 0, results: [] });
     }
   });
-  await page.goto('/Ada');
+  await page.goto('/');
+  await page.getByRole('link', { name: 'My profile' }).click();
+  await expect(page).toHaveURL('/Ada');
+  await expect(page.getByRole('link', { name: 'Account settings' })).toBeVisible();
   await expect(page.getByText(bio)).toBeVisible();
   const requests = await page.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name));
   expect(requests.filter(url => url.includes('/api/profiles/'))).toHaveLength(1);
@@ -85,4 +88,18 @@ test('reserved editor paths, special usernames and old shared links', async ({ p
   await expect(page.getByRole('heading', { name: 'new’s notes' })).toBeVisible();
   await page.goto('/notes/new');
   await expect(page.getByRole('heading', { name: 'New note' })).toBeVisible();
+});
+
+test('visitors never see another profile’s account settings', async ({ page }) => {
+  await page.route('**/api/profiles/**', route => route.fulfill({ json: {
+    ...author, overview: { bio: '', notes: [], stars: [], edges: [], reading: [], activity: [],
+      counts: { notes: 0, stars: 0, books: 0 } },
+  } }));
+  for (const user of [null, { id: 'other', displayName: 'Linus', needsDisplayName: false }]) {
+    await page.route('**/api/auth/session/', route => route.fulfill({ json: { user, providers: [], csrfToken: 'csrf' } }));
+    await page.goto('/Ada');
+    await expect(page.getByText('No public notes yet.')).toBeVisible();
+    await expect(page.getByRole('link', { name: 'Account settings' })).toHaveCount(0);
+    if (user) await expect(page.getByRole('link', { name: 'My profile' })).toHaveAttribute('href', '/Linus');
+  }
 });

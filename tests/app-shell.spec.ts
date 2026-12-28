@@ -134,6 +134,10 @@ test('new user chooses a permanent username with validation feedback', async ({ 
   await page.route('**/api/auth/session/', route => route.fulfill({ json: {
     ...anonymousSession, user: { id: 'test-id', displayName: '', needsDisplayName: true },
   } }));
+  await page.goto('/');
+  await page.getByRole('link', { name: 'My account' }).click();
+  await expect(page).toHaveURL('/account');
+  await expect(page.getByLabel('Username', { exact: true })).toBeVisible();
   let failure: 'validation' | 'taken' | null = 'validation';
   await page.route('**/api/auth/profile/', async route => {
     if (failure === 'validation') await route.fulfill({ status: 400, json: {} });
@@ -161,7 +165,7 @@ test('new user chooses a permanent username with validation feedback', async ({ 
   await expect(page.getByRole('button', { name: 'Sign out' })).toBeVisible();
 });
 
-test('returning user lands on the home page and opens account settings from the menu', async ({ page }) => {
+test('returning user opens their profile and account settings by keyboard', async ({ page }) => {
   await page.route('**/api/auth/session/', route => route.fulfill({ json: {
     ...anonymousSession, user: { id: 'test-id', displayName: 'Månestjerne', needsDisplayName: false },
   } }));
@@ -169,7 +173,14 @@ test('returning user lands on the home page and opens account settings from the 
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { name: 'openNote', exact: true })).toBeVisible();
   await expect(page.getByText('Under construction', { exact: true })).toBeVisible();
-  await page.getByRole('link', { name: 'My account' }).press('Enter');
+  await page.route('**/api/profiles/**', route => route.fulfill({ json: {
+    id: 'test-id', displayName: 'Månestjerne', overview: {
+      bio: '', notes: [], stars: [], edges: [], reading: [], activity: [], counts: { notes: 0, stars: 0, books: 0 },
+    },
+  } }));
+  await page.getByRole('link', { name: 'My profile' }).press('Enter');
+  await expect(page).toHaveURL('/M%C3%A5nestjerne');
+  await page.getByRole('link', { name: 'Account settings' }).press('Enter');
   await expect(page).toHaveURL('/account');
   await expect(page.getByRole('heading', { name: 'Signed in as Månestjerne' })).toBeVisible();
   await expect(page.getByText('Your username is permanent and appears on the content you share.')).toBeVisible();
@@ -266,8 +277,7 @@ test('account deletion explains shared effects and requires confirmation', async
     expect(route.request().headers()['x-csrftoken']).toBe('test-csrf');
     await route.fulfill({ json: { user: null, csrfToken: 'next-token' } });
   });
-  await page.goto('/');
-  await page.getByRole('link', { name: 'My account' }).click();
+  await page.goto('/account');
   await page.getByRole('button', { name: 'Delete account…' }).click();
   await expect(page.getByText(/other people’s comments on your notes/)).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();

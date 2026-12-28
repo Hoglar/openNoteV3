@@ -30,7 +30,9 @@ Easy Work bruker også engelsk i kartet, stjerneeditoren og øvingen.
   forsvinner når peker/fokus flyttes bort. Menyen utvides ikke og innholdet flyttes ikke.
 - **Sign in** viser en pil inn mot en person. **Sign out** viser en pil ut av en dør.
 - **Sign in** ligger nederst når brukeren er utlogget. **Sign out** vises på samme
-  plass når brukeren er innlogget, med **My account** rett over.
+  plass når brukeren er innlogget, med **My profile** rett over.
+  Profilikonet åpner egen profil. Før brukernavn er valgt, åpner det
+  **My account** med navnevalg.
   På lave skjermer komprimeres menyen for å holde kontoknappene tilgjengelige.
 - Appbytte oppdaterer URL og arbeidsområde uten full sideinnlasting. Menyen blir
   stående. Lange sider ruller i arbeidsområdet uten å flytte menyen.
@@ -51,7 +53,7 @@ og PostgreSQL brukes nå for kontoer og økter, beskrevet i [Spec 003](003-auth.
 | `/habits` og `/habits/:id` | Private vaner og statistikk etter Spec 009. |
 | `/todo` | Privat oppgaveliste eller lenke til innlogging etter Spec 008. |
 | `/login` | Google/GitHub-innlogging, navnevalg og feiltilstander etter Spec 003. |
-| `/account` | My account, tilgjengelig fra menyen når brukeren er innlogget. |
+| `/account` | My account, tilgjengelig via tannhjulet på egen profil eller direkte fra menyen før navnevalg. |
 | `/privacy` | Offentlig personverninformasjon på engelsk etter Spec 003. |
 | `/guidelines` og `/admin` | Offentlige retningslinjer og adgangsbegrenset rapportkø etter Spec 011. |
 | Ukjent URL | «Siden finnes ikke» i arbeidsområdet med lenke til startsiden. |

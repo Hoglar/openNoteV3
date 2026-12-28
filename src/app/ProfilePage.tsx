@@ -3,6 +3,7 @@ import { Link, Navigate, useLocation } from 'react-router';
 import { useSession } from '../features/auth/Session';
 import { Cover } from '../features/books/common';
 import '../features/books/books.css';
+import { Icon } from '../shared/Icon';
 import { ProfileNav, PublicProfile, ShareLink } from '../shared/PublicProfile';
 import { useMutation, type Author, type NoteSummary, type Book } from '../shared/api';
 import { appPath, type PublicApp } from '../shared/profile';
@@ -40,7 +41,15 @@ function Overview({ author, data, saveBio }: { author: Author; data: Portfolio; 
   const books = appPath(author, 'books');
   const own = user?.id === author.id;
   return <>
-    <header className="toolbar"><h1>{author.displayName}</h1><ShareLink /></header>
+    <header className="toolbar">
+      <h1>{author.displayName}</h1>
+      <div className="profile-actions">
+        <ShareLink />
+        {own && <Link className="profile-settings" to="/account" aria-label="Account settings" title="Account settings">
+          <Icon name="settings" />
+        </Link>}
+      </div>
+    </header>
     <ProfileNav author={author} />
     <div className="profile-intro">
       <div>

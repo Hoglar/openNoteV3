@@ -2,6 +2,7 @@ import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useSession } from '../features/auth/Session';
 import { ContentLanguage } from '../shared/contentLanguage';
+import { profilePath } from '../shared/profile';
 import { Icon } from '../shared/Icon';
 
 const titles: Record<string, string> = {
@@ -15,6 +16,7 @@ const titles: Record<string, string> = {
 
 export function AppShell() {
   const { user, signOut } = useSession();
+  const profileLabel = user?.needsDisplayName ? 'My account' : 'My profile';
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const { pathname } = useLocation();
@@ -70,8 +72,8 @@ export function AppShell() {
           {user?.isModerator && <NavLink to="/admin" className="nav-item" aria-label="Admin">
             <Icon name="admin" /><span className="nav-tooltip" aria-hidden="true">Admin</span>
           </NavLink>}
-          {user && <NavLink to="/account" className="nav-item" aria-label="My account">
-            <Icon name="account" /><span className="nav-tooltip" aria-hidden="true">My account</span>
+          {user && <NavLink to={user.needsDisplayName ? '/account' : profilePath(user)} className="nav-item" aria-label={profileLabel}>
+            <Icon name="account" /><span className="nav-tooltip" aria-hidden="true">{profileLabel}</span>
           </NavLink>}
           {user ? (
             <button className="nav-item session-control" aria-label="Sign out" disabled={signingOut} onClick={async () => {

@@ -30,3 +30,6 @@
   .profile-notes { gap: 10px; }
   .profile-field { height: 130px; }
 }
+.profile-actions { display: flex; align-items: center; gap: 4px; max-width: 100%; }
+.profile-settings { display: grid; place-items: center; flex: 0 0 44px; height: 44px; color: #aab9c6; border-radius: 4px; }
+.profile-settings:hover, .profile-settings:focus-visible { color: var(--accent); background: #16232e; }
