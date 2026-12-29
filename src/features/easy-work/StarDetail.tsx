@@ -5,6 +5,7 @@ import { useSession } from '../auth/Session';
 import { dateLabel, useMutation, useResource } from '../../shared/api';
 import type { Practice, Sky, Star } from '../../shared/api';
 import { Feedback } from '../../shared/Content';
+import { BookLinks } from './BookLinks';
 import { StarConnections } from './StarConnections';
 import { WorkHeader } from './WorkHeader';
 
@@ -26,6 +27,7 @@ export function StarDetail() {
       </a>}
       {isOwner && <Link className="star-edit" to="edit">Edit</Link>}
       {canWrite && inMap && <button onClick={() => picker.current?.showModal()}>Connect</button>}
+      {canWrite && inMap && sky.data && <BookLinks key={star.id} topic={star.id} sky={sky.data} replace={sky.replaceData} />}
       {canWrite && !inMap && <button disabled={mutation.busy || sky.loading || !!sky.error} onClick={() => void mutation.run(async () => {
         await mutation.send('/api/map/', 'POST', { star: id });
         sky.reload();

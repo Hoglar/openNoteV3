@@ -1,6 +1,6 @@
 import { useState } from 'react';
-import { useResource, type Book, type Page } from '../../shared/api';
-import { Feedback, Pagination } from '../../shared/Content';
+import { useResource, type Book, type Page } from './api';
+import { Feedback, Pagination } from './Content';
 
 export function BookPicker({ select }: { select: (book: Book) => void }) {
   const [query, setQuery] = useState('');

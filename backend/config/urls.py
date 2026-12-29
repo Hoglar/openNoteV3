@@ -36,6 +36,7 @@ urlpatterns = [
     path('api/notes/<uuid:note_id>/comments/<uuid:pk>/', comment),
     path('api/map-owners/', easywork.owners),
     path('api/map/', easywork.sky),
+    path('api/map/<uuid:star_id>/books/<uuid:book_id>/', easywork.map_book),
     path('api/map/<uuid:star_id>/', easywork.remove_from_sky),
     path('api/connections/', easywork.connect),
     path('api/connections/<int:pk>/', easywork.disconnect),

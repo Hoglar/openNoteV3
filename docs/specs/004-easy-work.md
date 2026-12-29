@@ -67,12 +67,17 @@ oppgave beholder det som er skrevet. Fasit er valgfri.
   område også på mobil. På eget kart viser valget også «Add linked star»,
   som åpner editoren med koblingen valgt. Tab går til «Open star» og så
   til «Add linked star». Avbryt fra denne snarveien går tilbake til kartet.
-  Tekstsøk viser treff i kartet og som tilgjengelige lenker i en liste.
+  Søk gir treff på tema og boktittel en svak glød uten å endre zoom, utsnitt
+  eller lyset til øvrige stjerner. Trefflisten åpnes fra antallet treff.
+- «Link book» i kartet eller på temasiden kobler en bok fra katalogen til eget offentlig kart.
+  Én liten gyllen stjerne per bok plasseres nær første tema og beholder plassen
+  når flere temaer kobles til. Valg viser forbindelsene og lenke til boksiden.
+  Eieren kan fjerne enkeltkoblinger. Når siste tema fjernes eller kobles fra,
+  forsvinner bokstjernen. Bøker har ingen øvingslys eller oppgaver.
 - Kartet kan rulles på små skjermer. Knapper og musehjul zoomer, og
-  bakgrunnen kan dras med mus. «Overview» viser hele kartet. Ett søketreff
-  sentreres så langt kartets kanter tillater. Ved flere treff kan man velge
-  hvilket som skal vises. Ingen visningsvalg flytter lagrede stjerner.
-  Første versjon har inntil 200 aktive stjerner
+  bakgrunnen kan dras med mus. «Overview» viser hele kartet. «Locate» finner
+  valgt treff med gjeldende zoom. Ingen visningsvalg flytter lagrede stjerner.
+  Første versjon har inntil 200 aktive stjerner inkludert bøker
   per kart; stor graf-layout og manuell flytting kommer eventuelt senere.
 - En offentlig stjerne kan legges i eget kart som en referanse, ikke en kopi.
   Eiers lagrede oppdateringer vises ved neste henting; ingen sanntidssynkronisering.
@@ -156,7 +161,9 @@ eller valg gir full lysstyrke. Lyset viser aktivitet, ikke mestring.
 17. Utkast tåler oppfriskning, skiller kontoer og fjernes ved vellykket lagring.
     Et sent svar fra en forlatt editor skal verken fjerne et nyere utkast
     eller navigere bort fra gjeldende side.
-18. Zoom, dra, søk og oversikt fungerer uten å endre kartdata.
+18. Søk bevarer utsnitt og zoom også ved ett treff og etter panorering.
+19. To temaer koblet til samme bok viser én bokstjerne. Fjerning av én
+    kobling bevarer den andre og bokas posisjon.
 
 ## Avgrensning
 

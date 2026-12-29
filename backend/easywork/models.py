@@ -32,6 +32,17 @@ class Placement(models.Model):
         constraints = [models.UniqueConstraint(fields=['owner', 'star'], name='unique_map_star')]
 
 
+class BookPoint(models.Model):
+    owner = models.ForeignKey(settings.AUTH_USER_MODEL, on_delete=models.CASCADE)
+    book = models.ForeignKey('books.Book', on_delete=models.CASCADE)
+    placements = models.ManyToManyField(Placement, related_name='book_points')
+    x = models.FloatField()
+    y = models.FloatField()
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['owner', 'book'], name='unique_map_book')]
+
+
 class Connection(models.Model):
     class Relation(models.TextChoices):
         RELATED = 'related'

@@ -7,7 +7,7 @@ import { api, dateLabel, useMutation, useResource } from '../../shared/api';
 import { PublicProfile, ProfileNav, ShareLink } from '../../shared/PublicProfile';
 import { appPath, profilePath } from '../../shared/profile';
 import { TopicField } from './TopicField';
-import { BookPicker } from "./BookPicker";
+import { BookPicker } from "../../shared/BookPicker";
 import type { Author, Book, Comment, Note, NoteSummary, Page, StarSummary } from '../../shared/api';
 import { CopyMarkdown, Feedback, Pagination, useUnsaved, WriteGate } from '../../shared/Content';
 import exampleNote from './example-note.md?raw';

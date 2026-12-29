@@ -6,6 +6,7 @@ from django.test import TestCase, Client
 from rest_framework.test import APIClient
 
 from accounts.models import User
+from books.models import Book
 from notes.models import Note
 from .models import Star, Placement, Connection, Practice
 from .services import choose_position
@@ -29,12 +30,41 @@ class EasyWorkTests(TestCase):
         self.client.force_authenticate(self.reader)
         return self.client.post('/api/map/', {'star': str((star or self.star).id)}, format='json')
 
+    def test_shared_book_point_is_local_to_map(self):
+        book = Book.objects.create(title='System design', author='A', identity='test')
+        other = self.client.post('/api/stars/', {'title': 'Scaling'}, format='json').data['id']
+        first = f'/api/map/{self.star.pk}/books/{book.pk}/'
+        second = f'/api/map/{other}/books/{book.pk}/'
+        point, = self.client.post(first).json()
+        self.assertEqual(point['topics'], [str(self.star.pk)])
+        self.assertEqual(self.client.post(first).json(), [point])
+        both = [{**point, 'topics': [str(self.star.pk), str(other)]}]
+        self.assertEqual(self.client.post(second).json(), both)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get('/api/map/', {'owner': self.owner.pk}).json()['books'], both)
+        self.assertEqual(self.client.post(first).status_code, 403)
+        self.client.force_authenticate(self.reader)
+        self.assertEqual(self.client.post(first).status_code, 404)
+        self.borrow()
+        self.assertEqual(self.client.delete(first).status_code, 404)
+        self.assertEqual(self.client.get('/api/map/').json()['books'], [])
+        self.client.force_authenticate(self.owner)
+        self.assertEqual(self.client.delete(second).json(), [point])
+        self.client.delete(f'/api/map/{self.star.pk}/')
+        self.assertEqual(self.client.get('/api/map/').json()['books'], [])
+        self.client.post('/api/map/', {'star': str(self.star.pk)}, format='json')
+        self.assertEqual(self.client.get('/api/map/').json()['books'], [])
+        self.assertEqual(self.client.post(first).json(), [point])
+        self.star.delete()
+        self.assertEqual(self.client.get('/api/map/').json()['books'], [])
+        self.assertTrue(Book.objects.filter(pk=book.pk).exists())
+
     def test_summary_queries_do_not_load_star_bodies(self):
         for i in range(5):
             star = Star.objects.create(owner=self.reader, title=str(i))
             Placement.objects.create(owner=self.owner, star=star, x=10, y=20)
         self.client.force_authenticate(None)
-        with self.assertNumQueries(5):  # Three SELECTs plus the test transaction savepoint pair.
+        with self.assertNumQueries(6):  # Four SELECTs plus the test transaction savepoint pair.
             sky = self.client.get('/api/map/', {'owner': self.owner.pk}).json()
         self.assertEqual(len(sky['entries']), 6)
         first = sky['entries'][0]['star']

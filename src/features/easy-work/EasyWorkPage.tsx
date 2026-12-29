@@ -7,6 +7,7 @@ import { useResource } from '../../shared/api';
 import type { Author, Page, Sky, StarSummary } from '../../shared/api';
 import { Feedback, Pagination } from '../../shared/Content';
 import { useSkyView } from './useSkyView';
+import { BookLinks } from './BookLinks';
 import { StarDetail } from './StarDetail';
 import { EditStar, NewStar } from './StarEditor';
 
@@ -42,7 +43,7 @@ function MapPage({ author }: { author?: Author }) {
       </div>
     </header>
     <Feedback resource={resource} />
-    {resource.data && <StarMap key={owner || user?.id || 'empty'} sky={resource.data} query={query} />}
+    {resource.data && <StarMap key={owner || user?.id || 'empty'} sky={resource.data} query={query.trim()} replace={resource.replaceData} />}
     <footer className="map-footer">
       {!!resource.data?.entries.length && <p>Select a star to see its connections.{user && resource.data.owner?.id === user.id && ' Practice brightens a star and its neighbours.'}</p>}
       <a href="#star-library">Star library <span aria-hidden="true">↓</span></a>
@@ -80,13 +81,22 @@ function closestStar(button: HTMLButtonElement, x: number, y: number) {
 
 type SetStar = Dispatch<SetStateAction<string | null>>;
 
-const StarButton = memo(function StarButton({ entry, highlighted, dimmed, isSelected, setHovered, setSelected }: {
-  entry: Sky['entries'][number]; highlighted: boolean; dimmed: boolean; isSelected: boolean;
+type MapPoint = {
+  star: { id: string; title: string };
+  x: number; y: number; light?: number; bookId?: string;
+};
+
+function pointPath(entry: MapPoint) {
+  return entry.bookId ? `/books/${entry.bookId}` : `/easy-work/stars/${entry.star.id}`;
+}
+
+const StarButton = memo(function StarButton({ entry, highlighted, matched, isSelected, setHovered, setSelected }: {
+  entry: MapPoint; highlighted: boolean; matched: boolean; isSelected: boolean;
   setHovered: SetStar; setSelected: SetStar;
 }) {
   const { id, title } = entry.star;
-  return <button data-star-id={id} className={`sky-star ${highlighted ? 'highlighted' : ''} ${dimmed ? 'dimmed' : ''}`}
-    style={{ left: `${entry.x}%`, top: `${entry.y}%` }} aria-label={title} aria-pressed={isSelected}
+  return <button data-star-id={id} className={`sky-star ${entry.bookId ? 'book-star' : ''} ${highlighted ? 'highlighted' : ''} ${matched ? 'matched' : ''}`}
+    style={{ left: `${entry.x}%`, top: `${entry.y}%` }} aria-label={entry.bookId ? `Book: ${title}` : title} aria-pressed={isSelected}
     onMouseMove={event => setHovered(closestStar(event.currentTarget, event.clientX, event.clientY).dataset.starId!)}
     onMouseLeave={() => setHovered(null)}
     onFocus={() => setHovered(id)} onBlur={() => setHovered(null)}
@@ -99,49 +109,68 @@ const StarButton = memo(function StarButton({ entry, highlighted, dimmed, isSele
       setHovered(chosen);
       setSelected(previous => previous === chosen ? null : chosen);
     }}>
-    <span className="star-dot"><span className="practice-glow" style={{ opacity: entry.light ?? 0 }} /></span>{!isSelected && <span className="star-name">{title}</span>}
+    <span className="star-dot">{!entry.bookId && <span className="practice-glow" style={{ opacity: entry.light ?? 0 }} />}</span>{!isSelected && <span className="star-name">{entry.bookId && 'Book · '}{title}</span>}
   </button>;
 });
 
-function StarMap({ sky, query }: { sky: Sky; query: string }) {
+function StarMap({ sky, query, replace }: { sky: Sky; query: string; replace: (sky: Sky) => void }) {
   const [selected, setSelected] = useState<string | null>(null); const [hovered, setHovered] = useState<string | null>(null);
   const active = hovered || selected;
-  const points = useMemo(() => new Map(sky.entries.map(e => [e.star.id, e])), [sky.entries]);
+  const entries = useMemo<MapPoint[]>(() => [
+    ...sky.entries,
+    ...(sky.books ?? []).map(book => ({
+      x: book.x, y: book.y, bookId: book.id, star: { id: 'book-' + book.id, title: book.title },
+    })),
+  ], [sky.entries, sky.books]);
+  const points = useMemo(() => new Map(entries.map(e => [e.star.id, e])), [entries]);
+  const connections = useMemo(() => [
+    ...sky.connections,
+    ...(sky.books ?? []).flatMap(book => book.topics.map(topic => ({
+      id: book.id + topic, source: topic, target: 'book-' + book.id, relation: 'related' as const,
+    }))),
+  ], [sky.connections, sky.books]);
   const matches = useMemo(() => {
     if (!query) return [];
     const term = query.toLocaleLowerCase();
-    return sky.entries.filter(e => e.star.title.toLocaleLowerCase().includes(term));
-  }, [sky.entries, query]);
+    return entries.filter(e => e.star.title.toLocaleLowerCase().includes(term));
+  }, [entries, query]);
   const matchIds = useMemo(() => new Set(matches.map(e => e.star.id)), [matches]);
   const { user } = useSession();
   const ownMap = user && !user.needsDisplayName && user.id === sky.owner?.id;
   const { zoom, zoomBy, center, reset, handlers } = useSkyView();
-  const single = query && matches.length === 1 ? matches[0] : undefined;
+  const list = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     setHovered(null);
     setSelected(null);
-    if (single) center(single);
-  }, [query, single, center]);
+    if (list.current) list.current.open = false;
+  }, [query]);
   const popup = useRef<HTMLDivElement>(null);
   useEffect(() => {
     popup.current?.scrollIntoView({ block: 'nearest', inline: 'nearest' });
   }, [selected]);
-  const results = useMemo(() => query && <div className="search-results" aria-live="polite"><p>{matches.length} {matches.length === 1 ? 'match' : 'matches'} on this map</p>{matches.map(entry => <span key={entry.star.id}>
-      <Link to={`/easy-work/stars/${entry.star.id}`}>✦ {entry.star.title}</Link>
+  const results = query && <details ref={list} className="search-results"
+    onKeyDown={event => { if (event.key === 'Escape') event.currentTarget.open = false; }}>
+    <summary aria-live="polite">{matches.length}<span> {matches.length === 1 ? 'match' : 'matches'}</span></summary>
+    {!!matches.length && <div>{matches.map(entry => <span key={entry.star.id}>
+      <Link to={pointPath(entry)}>{entry.bookId ? 'Book · ' : '✦ '}{entry.star.title}</Link>
       <button aria-label={`Locate ${entry.star.title}`} onClick={() => {
+        if (list.current) list.current.open = false;
         setHovered(null); center(entry); setSelected(entry.star.id);
       }}>Locate</button>
-    </span>)}</div>, [query, matches, center]);
+    </span>)}</div>}
+  </details>;
   if (!sky.entries.length) return <div className="sky-viewport"><div className="star-sky">
     <div className="sky-empty"><span aria-hidden="true">✧</span><h3>No stars on this map yet</h3><p>Create a star or find one in the library.</p></div>
   </div></div>;
   return <>
+    <div className="sky-toolbar">
     {results}
     <div className="sky-controls" role="group" aria-label="Map zoom">
       <button aria-label="Zoom out" disabled={zoom <= 1} onClick={() => zoomBy(0.8)}>−</button>
       <span>{Math.round(zoom * 100)}%</span>
       <button aria-label="Zoom in" disabled={zoom >= 5} onClick={() => zoomBy(1.25)}>+</button>
       <button onClick={() => { reset(); setSelected(null); setHovered(null); }}>Overview</button>
+    </div>
     </div>
     <div className="sky-frame">
     <div {...handlers} className={`sky-viewport${zoom > 1 ? ' zoomed' : ''}`} aria-label="Star map" tabIndex={0}>
@@ -150,7 +179,7 @@ function StarMap({ sky, query }: { sky: Sky; query: string }) {
       <defs><marker id="foundation-arrow" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto">
         <path d="M1 1 L9 5 L1 9 L3 5 Z" fill="#9af4f6" />
       </marker></defs>
-      {sky.connections.filter(edge => edge.source === active || edge.target === active || matchIds.has(edge.source) || matchIds.has(edge.target)).map(edge => {
+      {connections.filter(edge => edge.source === active || edge.target === active).map(edge => {
       const source = points.get(edge.source); const target = points.get(edge.target);
       if (!source || !target) return null;
       if (!edge.relation || edge.relation === 'related') {
@@ -161,21 +190,24 @@ function StarMap({ sky, query }: { sky: Sky; query: string }) {
       return <polyline key={edge.id} markerMid="url(#foundation-arrow)"
         points={`${base.x * 10},${base.y * 6.5} ${middle} ${next.x * 10},${next.y * 6.5}`} />;
     })}</svg>
-    {sky.entries.map(entry => {
+    {entries.map(entry => {
       const { id, title } = entry.star;
       const isSelected = selected === id;
       return <Fragment key={id}>
         <StarButton entry={entry} highlighted={active === id} isSelected={isSelected}
-          dimmed={!!query && !matchIds.has(id)} setHovered={setHovered} setSelected={setSelected} />
+          matched={matchIds.has(id)} setHovered={setHovered} setSelected={setSelected} />
         {isSelected && <div ref={popup} className="star-popup"
           style={{
             left: `clamp(.5rem, calc(${entry.x}% - 5.5rem), calc(100% - 11.5rem))`,
             ...(entry.y > 50 ? { bottom: `calc(${100 - entry.y}% + 22px)` } : { top: `calc(${entry.y}% + 22px)` }),
           }}>
-          <Link to={`/easy-work/stars/${id}`}><strong>{title}</strong><span>Open star <span aria-hidden="true">→</span></span></Link>
+          <Link to={pointPath(entry)}><strong>{title}</strong><span>{entry.bookId ? 'Open book' : 'Open star'} <span aria-hidden="true">→</span></span></Link>
           {sky.connections.some(c => (c.source === id || c.target === id) && (c.relation === 'builds_on' || c.relation === 'foundation_for')) &&
             <small>Foundation → Topic</small>}
-          {ownMap && <Link to={`/easy-work/new?connect=${id}&from=map`}>+ Add linked star</Link>}
+          {ownMap && !entry.bookId && <>
+            <Link to={`/easy-work/new?connect=${id}&from=map`}>+ Add linked star</Link>
+            <BookLinks topic={id} sky={sky} replace={updated => { replace(updated); setSelected(null); }} />
+          </>}
         </div>}
       </Fragment>;
     })}

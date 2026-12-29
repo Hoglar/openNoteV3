@@ -18,7 +18,7 @@ export function useSkyView() {
     const el = viewport.current;
     if (!el) return;
     setView(previous => ({
-      zoom: Math.max(previous.zoom, 2), x: point.x / 100, y: point.y / 100,
+      zoom: previous.zoom, x: point.x / 100, y: point.y / 100,
       offsetX: el.clientWidth / 2, offsetY: el.clientHeight / 2,
     }));
   }, []);

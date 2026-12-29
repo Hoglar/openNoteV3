@@ -342,7 +342,7 @@ test('map selection, search and per-user exercise rounds', async ({ page }, test
   page.once('dialog', dialog => dialog.accept()); await page.getByRole('button', { name: 'Start new round' }).click(); await expect(page.getByRole('button', { name: 'Complete and continue' })).toBeEnabled();
   await expect(page.locator('.round-progress')).toContainText('0 / 2 · 0%');
   await page.getByRole('link', { name: '← Easy Work' }).click(); await page.getByLabel('Search this map').fill('fourier');
-  await expect(page.locator('.search-results')).toContainText('1 match'); await expect(page.locator('.sky-star.dimmed')).toHaveCount(1);
+  await expect(page.locator('.search-results')).toContainText('1 match'); await expect(page.locator('.sky-star.matched')).toHaveAttribute('aria-label', 'Fourier-rekker');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
   await page.screenshot({ path: testInfo.outputPath('sky.png') });
 });
@@ -563,6 +563,44 @@ test('exercise rows keep save visible and validate hidden prompts', async ({ pag
   expect(state.stars[0].exercises[2].answer).toBe('**Result**\n$x^2$');
 });
 
+test('a shared book star links to the catalogue and can be unlinked per topic', async ({ page }, testInfo) => {
+  await fixture(page);
+  const book = { id: 'book1', title: 'System Design', author: 'Ada', isbn: '' };
+  const topics = new Set<string>();
+  await page.route('**/api/books/?*', route => route.fulfill({ json: emptyPage([book]) }));
+  await page.route('**/api/map/*/books/book1/', route => {
+    const request = route.request();
+    const id = new URL(request.url()).pathname.split('/')[3];
+    if (request.method() === 'DELETE') topics.delete(id);
+    else topics.add(id);
+    return route.fulfill({ json: topics.size ? [{ ...book, x: 76, y: 25, topics: [...topics] }] : [] });
+  });
+  await page.goto('/easy-work');
+  const star = page.getByRole('button', { name: 'Book: System Design' });
+  for (const name of ['Integrasjon', 'Fourier-rekker']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await page.getByRole('button', { name: '+ Link book' }).click();
+    await page.getByLabel('Find a book').fill('design');
+    await page.getByRole('button', { name: /System Design · Ada/ }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(star).toHaveCount(1);
+  }
+  await page.getByLabel('Search this map').fill('design');
+  await expect(star).toHaveClass(/matched/);
+  await star.click();
+  await page.screenshot({ path: testInfo.outputPath('book-star.png') });
+  await expect(page.locator('.constellations line')).toHaveCount(2);
+  await expect(page.getByRole('link', { name: /Open book/ })).toHaveAttribute('href', '/books/book1');
+  await star.click();
+  for (const name of ['Fourier-rekker', 'Integrasjon']) {
+    await page.getByRole('button', { name, exact: true }).click();
+    await page.getByRole('button', { name: 'Linked books (1)' }).click();
+    await page.getByRole('button', { name: 'Unlink' }).click();
+    await expect(page.getByRole('dialog')).toHaveCount(0);
+    await expect(star).toHaveCount(name === 'Integrasjon' ? 0 : 1);
+  }
+});
+
 test('map zoom, dragging, overview and finding a star preserve positions', async ({ page }) => {
   await fixture(page);
   await page.goto('/easy-work');
@@ -584,14 +622,25 @@ test('map zoom, dragging, overview and finding a star preserve positions', async
   await page.mouse.move(x - 35, y - 24, { steps: 5 });
   await page.mouse.up();
   expect(await viewport.evaluate(el => el.scrollLeft)).toBeGreaterThan(start + 20);
+  const view = () => viewport.evaluate(el => [el.scrollLeft, el.scrollTop, el.clientHeight, el.getBoundingClientRect().top]);
+  const panned = await view();
+  const search = page.getByLabel('Search this map');
+  for (const term of ['e', 'Fourier', 'Missing', '']) {
+    await search.fill(term);
+    await expect(zoom).toContainText('156%');
+    expect(await view()).toEqual(panned);
+  }
   await page.getByRole('button', { name: 'Overview' }).click();
   await expect(zoom).toContainText('100%');
   expect(await viewport.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
   await page.getByLabel('Search this map').fill('Fourier');
-  await expect(zoom).toContainText('200%');
-  await expect.poll(() => viewport.evaluate(el => Math.abs(el.scrollLeft - el.clientWidth * .3))).toBeLessThan(2);
+  await expect(zoom).toContainText('100%');
+  await expect(point).toHaveClass(/matched/);
+  await expect(page.locator('.constellations line')).toHaveCount(0);
+  await page.locator('.search-results summary').click();
   await page.getByRole('button', { name: 'Locate Fourier-rekker' }).click();
   await expect(page.locator('.star-popup')).toContainText('Fourier-rekker');
+  await expect(zoom).toContainText('100%');
   expect(await point.getAttribute('style')).toEqual(before);
 });
 

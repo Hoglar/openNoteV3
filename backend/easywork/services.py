@@ -7,7 +7,7 @@ from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from accounts.models import User
-from .models import Placement, Practice
+from .models import BookPoint, Placement, Practice
 
 
 def lock_map(user):
@@ -15,13 +15,30 @@ def lock_map(user):
     User.objects.select_for_update().get(pk=user.pk)
 
 
+def available_map(user):
+    points = list(Placement.objects.filter(owner=user, active=True).values_list('x', 'y'))
+    books = BookPoint.objects.filter(owner=user, placements__active=True)
+    points.extend((x, y) for _, x, y in books.values_list('pk', 'x', 'y').distinct())
+    if len(points) >= 200:
+        raise ValidationError('Første versjon støtter inntil 200 stjerner i hvert kart.')
+    return points
+
+
+def link_book(placement, book):
+    point = BookPoint.objects.filter(owner=placement.owner, book=book).first()
+    if not point:
+        x, y = choose_position(available_map(placement.owner), placement, secrets.SystemRandom())
+        point = BookPoint.objects.create(owner=placement.owner, book=book, x=x, y=y)
+    elif not point.placements.exists():
+        available_map(placement.owner)
+    point.placements.add(placement)
+
+
 def add_to_map(user, star, near=None):
     existing = Placement.objects.filter(owner=user, star=star).first()
     if existing and existing.active:
         return existing
-    points = list(Placement.objects.filter(owner=user, active=True).values_list('x', 'y'))
-    if len(points) >= 200:
-        raise ValidationError('Første versjon støtter inntil 200 stjerner i hvert kart.')
+    points = available_map(user)
     if existing:
         existing.active = True
         existing.save(update_fields=['active'])

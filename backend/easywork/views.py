@@ -7,10 +7,11 @@ from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
 
 from accounts.models import User
+from books.models import Book
 from common.api import AuthorSerializer, Pagination, PublicReadOwnerWrite
-from .models import Star, Placement, Connection, Practice
+from .models import BookPoint, Star, Placement, Connection, Practice
 from .serializers import CreateStarSerializer, StarSerializer, StarSummarySerializer, ConnectionSerializer
-from .services import add_to_map, exercise_digest, lock_map, practice_light
+from .services import add_to_map, exercise_digest, link_book, lock_map, practice_light
 
 
 class StarViewSet(viewsets.ModelViewSet):
@@ -94,6 +95,30 @@ def owners(request):
     return paginator.get_paginated_response(AuthorSerializer(paginator.paginate_queryset(queryset, request), many=True).data)
 
 
+def map_books(owner):
+    rows = BookPoint.objects.filter(owner=owner, placements__active=True, placements__owner=owner).values_list(
+        'book_id', 'book__title', 'x', 'y', 'placements__star_id').order_by('id', 'placements__id')
+    books = {}
+    for book_id, title, x, y, star_id in rows:
+        point = books.setdefault(book_id, {'id': book_id, 'title': title, 'x': x, 'y': y, 'topics': []})
+        point['topics'].append(star_id)
+    return list(books.values())
+
+
+@api_view(['POST', 'DELETE'])
+@permission_classes([PublicReadOwnerWrite])
+@transaction.atomic
+def map_book(request, star_id, book_id):
+    lock_map(request.user)
+    placement = get_object_or_404(Placement, owner=request.user, star_id=star_id, active=True)
+    if request.method == 'POST':
+        link_book(placement, get_object_or_404(Book, pk=book_id))
+    else:
+        point = get_object_or_404(placement.book_points, owner=request.user, book_id=book_id)
+        placement.book_points.remove(point)
+    return Response(map_books(request.user))
+
+
 @api_view(['GET', 'POST'])
 @permission_classes([PublicReadOwnerWrite])
 @transaction.atomic
@@ -109,7 +134,7 @@ def sky(request):
         owner_id = request.query_params.get('owner')
         if not owner_id:
             if not request.user.is_authenticated:
-                return Response({'owner': None, 'entries': [], 'connections': []})
+                return Response({'owner': None, 'entries': [], 'books': [], 'connections': []})
             owner = request.user
         else:
             owner = get_object_or_404(User, pk=serializers.UUIDField().run_validation(owner_id))
@@ -124,7 +149,7 @@ def sky(request):
         if star.pk in light:
             entry['light'] = light[star.pk]
         entries.append(entry)
-    return Response({'owner': AuthorSerializer(owner).data, 'entries': entries,
+    return Response({'owner': AuthorSerializer(owner).data, 'entries': entries, 'books': map_books(owner),
                      'connections': ConnectionSerializer(connections, many=True).data})
 
 
@@ -134,6 +159,7 @@ def sky(request):
 def remove_from_sky(request, star_id):
     lock_map(request.user)
     placement = get_object_or_404(Placement, owner=request.user, star_id=star_id, active=True)
+    placement.book_points.clear()
     placement.active = False
     placement.save(update_fields=['active'])
     Connection.objects.filter(owner=request.user).filter(Q(source_id=star_id) | Q(target_id=star_id)).delete()

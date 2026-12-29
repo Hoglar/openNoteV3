@@ -132,6 +132,9 @@ lagret stjerneinnhold. Utlogging og kontosletting rydder utkast i fanen.
   Øving kontrolleres mot innlogget bruker, ikke eieren av den lånte stjernen.
   JSON-parseren begrenser forespørsler til 512 kB og avviser tegn som databasen
   ikke kan lagre; innholdsfeltene har egne, strengere grenser.
+- Easy Work eier bokas kartposisjon og koblingene til temaer i samme kart.
+  En unik referanse per kart og katalogbok lar flere temaer dele posisjonen.
+  Books eier fortsatt bokdata. Bare punkter med aktive koblinger vises.
 - Databasebegrensninger hindrer duplikate kartforekomster og forbindelser.
   Endepunktene til en forbindelse sorteres fortsatt på ID for å sikre ett par
   per kart. Feltet `relation` beskriver source i forhold til target. Ved bytte

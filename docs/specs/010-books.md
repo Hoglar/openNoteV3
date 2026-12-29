@@ -9,6 +9,9 @@ andres offentlige bokhyller og skrive vanlige notater om en bok.
 
 ## Oppførsel
 
+- Bøker i katalogen kan kobles til temaer på Easy Work-kartet. Bokstjernen
+  åpner den vanlige boksiden. Kobling og frakobling endrer ikke bokhyllen.
+
 - Første visning er en bokhylle med ett kort per bok i et rutenett.
   Kortet viser omslag, tittel, forfatter og aktuell lesestatus. Bøker
   uten omslagsbilde får et typografisk omslag laget med CSS.

@@ -13,7 +13,9 @@ export type Book = { id: string; title: string; author: string; isbn: string; pa
 export type Note = NoteBase & { book?: Book | null; body: string; stars: StarSummary[] };
 export type Comment = { id: string; body: string; owner: Author; created_at: string; updated_at: string };
 export type Relation = 'related' | 'builds_on' | 'foundation_for';
+export type BookPoint = Pick<Book, "id" | "title"> & { x: number; y: number; topics: string[] };
 export type Sky = { owner: Author | null; entries: { star: StarSummary; x: number; y: number; light?: number }[];
+  books?: BookPoint[];
   connections: { id: number; source: string; target: string; relation: Relation }[] };
 export type Practice = { completed: string[]; repetitions: number; last_practiced: string | null };
 
