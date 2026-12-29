@@ -20,7 +20,8 @@ Finn området i tabellen og les specen. Følg lenkene etter behov.
 
 - I [Notes](../src/features/notes/) ligger liste og filtrering i `NoteList`, lesing i
   `NoteDetail`, skriving i `NoteEditor` og kommentarer i `Comments`. Notatet eier
-  koblingene til stjerner og bok. Kartets bokstjerner hører til Easy Work.
+  koblingene til stjerner og bok. Easy Work og profilkartet deler
+  [bokoppslag](../backend/easywork/services.py) og [valg ved overlapp](../src/shared/closestStar.ts).
   [BookMenu](../src/features/books/BookMenu.tsx) og [katalogregler](../backend/books/catalogue.py)
   styrer bokrettelser. Feilmeldinger vises i modereringskøen.
   [BookTopics](../src/features/books/BookTopics.tsx) viser og fjerner koblinger fra boksiden.

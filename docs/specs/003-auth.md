@@ -182,6 +182,10 @@ unikhetsregel. Ukjent, deaktivert eller navnløs bruker gir ingen profil.
   Lenker åpner /notes/hoglar, /easy-work/hoglar og /books/hoglar.
 - Vis inntil tre festede notater, et interaktivt utsnitt av kartet og
   inntil tre bøker under lesing. Uten festede notater vises de nyeste.
+- Profilkartet viser opptil 40 temaer og de synlige bokstjernene knyttet
+  til disse. Hver bok vises én gang på lagret plass med linjer til temaene.
+  Gylne bokstjerner åpner boksiden og påvirker ikke antall temaer eller
+  bøker på hyllen. «Currently reading» følger fortsatt lesestatus.
 - «Recent activity» viser fem nylig oppdaterte offentlige notater, egne
   stjerner og hylleoppføringer. Skjult innhold, privat øving, Todo og
   Habits inngår aldri. Ingen egen hendelseslogg lagres.

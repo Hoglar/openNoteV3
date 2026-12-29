@@ -1,25 +1,10 @@
+import { closestStar } from '../../shared/closestStar';
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Link, useNavigate } from 'react-router';
 import type { Sky } from '../../shared/api';
 import { useSession } from '../auth/Session';
 import { useSkyView } from './useSkyView';
 import { BookLinks } from './BookLinks';
-
-// Keep full touch targets, resolving overlaps in screen pixels at the current zoom.
-function closestStar(button: HTMLButtonElement, x: number, y: number) {
-  let nearest = button;
-  let best = Infinity;
-  for (const hit of document.elementsFromPoint(x, y)) {
-    if (!(hit instanceof HTMLButtonElement) || !hit.dataset.starId || hit.parentElement !== button.parentElement) continue;
-    const rect = hit.getBoundingClientRect();
-    const distance = Math.hypot(x - rect.left - rect.width / 2, y - rect.top - rect.height / 2);
-    if (distance < best) {
-      best = distance;
-      nearest = hit;
-    }
-  }
-  return nearest;
-}
 
 type SetStar = Dispatch<SetStateAction<string | null>>;
 

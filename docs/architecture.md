@@ -232,6 +232,8 @@ Profiloppslaget i `common/portfolio.py` bruker offentlig navn eller ID
 fra Accounts. Bio ligger på kontoen. Ved `overview=1` får klienten
 også avgrensede offentlige utdrag fra Notes, Easy Work og Books i samme
 svar. PostgreSQL teller notater og kartpunkter før utdragene avgrenses.
+Easy Work og profilen bruker samme oppslag for bokstjerner. Profilen avgrenser
+koblingene til de viste temaene i én spørring, uavhengig av antall bøker.
 Vanlige navneoppslag i appene henter bare ID og brukernavn.
 Ingen ekstra aktivitetslogg lagres, og private øvingsdata inngår ikke.
 

@@ -7,6 +7,7 @@ from django.utils import timezone
 from rest_framework.exceptions import ValidationError
 
 from accounts.models import User
+from books.models import Book
 from .models import BookPoint, Placement, Practice
 
 
@@ -22,6 +23,20 @@ def available_map(user):
     if len(points) >= 200:
         raise ValidationError('Første versjon støtter inntil 200 stjerner i hvert kart.')
     return points
+
+
+def map_books(owner, star_ids=None):
+    filters = {'placements__active': True, 'placements__owner': owner}
+    if star_ids is not None:
+        filters['placements__star_id__in'] = star_ids
+    rows = (BookPoint.objects.filter(book__in=Book.visible(), owner=owner, **filters)
+            .values_list('book_id', 'book__title', 'x', 'y', 'placements__star_id')
+            .order_by('id', 'placements__id'))
+    books = {}
+    for book_id, title, x, y, star_id in rows:
+        point = books.setdefault(book_id, {'id': book_id, 'title': title, 'x': x, 'y': y, 'topics': []})
+        point['topics'].append(star_id)
+    return list(books.values())
 
 
 def link_book(placement, book):

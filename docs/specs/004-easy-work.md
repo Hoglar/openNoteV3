@@ -76,7 +76,8 @@ oppgave beholder det som er skrevet. Fasit er valgfri.
   når flere temaer kobles til. Bokstjernen åpner boksiden direkte.
   Eieren kan fjerne enkeltkoblinger. Når siste tema fjernes eller kobles fra,
   forsvinner bokstjernen. Skjulte bøker skjuler også bokstjernen til gjenoppretting.
-  Bøker har ingen øvingslys eller oppgaver.
+  Profilkartet bruker samme posisjoner, bokmerker og forbindelser for
+  temaene i utsnittet. Bøker har ingen øvingslys eller oppgaver.
 - Kartet kan rulles på små skjermer. Knapper og musehjul zoomer, og
   bakgrunnen kan dras med mus. «Overview» viser hele kartet. «Locate» finner
   valgt treff med gjeldende zoom. Ingen visningsvalg flytter lagrede stjerner.

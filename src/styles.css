@@ -204,6 +204,7 @@ summary { cursor: pointer; line-height: 1.6; }
 }
 
 .star-dot { position: relative; }
+.book-star .star-dot { background: #ffdf9c; border-radius: 1px; transform: rotate(45deg); box-shadow: 0 0 5px 2px #ffca7099, 0 0 15px 5px #ffca7033; }
 @media (max-height: 340px) {
   .sidebar { overflow-y: auto; }
 }

@@ -50,7 +50,6 @@
 .search-results > div > span { display: flex; align-items: center; gap: 8px; overflow-wrap: anywhere; }
 .sky-frame .star-sky { overflow: clip; }
 
-.book-star .star-dot { background: #ffdf9c; border-radius: 1px; transform: rotate(45deg); box-shadow: 0 0 5px 2px #ffca7099, 0 0 15px 5px #ffca7033; }
 .sky-star.matched .star-dot { outline: 1px solid currentColor; outline-offset: 5px; box-shadow: 0 0 9px 4px #a2ffffbd, 0 0 25px 9px #73cbd364; }
 .book-star.matched .star-dot { color: #ffe1a8; box-shadow: 0 0 10px 5px #ffca7099; }
 .star-name { display: none; position: absolute; top: 40px; left: 50%; transform: translateX(-50%); max-width: 180px; width: max-content; white-space: normal; overflow-wrap: anywhere; background: #101f2bef; padding: 7px 10px; border: 1px solid #375966; border-radius: 3px; font-size: 12px; z-index: 1; pointer-events: none; }

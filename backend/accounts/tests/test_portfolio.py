@@ -3,7 +3,7 @@ from rest_framework.test import APIClient
 
 from accounts.models import User
 from books.models import Book, Shelf
-from easywork.models import Placement, Star
+from easywork.models import BookPoint, Placement, Star
 from moderation.models import Report
 from notes.models import Note
 
@@ -52,7 +52,7 @@ class PortfolioTests(TestCase):
         Note.objects.bulk_create([Note(owner=self.user, title=str(i), body='Text') for i in range(7)])
         stars = Star.objects.bulk_create([Star(owner=self.user, title=str(i)) for i in range(43)])
         Placement.objects.bulk_create([Placement(owner=self.user, star=s, x=25, y=50) for s in stars])
-        with self.assertNumQueries(9):
+        with self.assertNumQueries(10):
             data = self.client.get('/api/profiles/', {'name': 'ada', 'overview': '1'}).json()
         self.assertEqual(data['displayName'], 'Ada')
         preview = data['overview']
@@ -60,3 +60,20 @@ class PortfolioTests(TestCase):
         self.assertEqual(len(preview['notes']), 3)
         self.assertEqual(len(preview['stars']), 40)
         self.assertEqual(preview, self.client.get(self.url).json())
+
+    def test_preview_shows_each_linked_book_once_without_requiring_a_shelf(self):
+        book = Book.objects.create(title='Dune', author='Frank Herbert', identity='dune')
+        point = BookPoint.objects.create(book=book, owner=self.user, x=31, y=50)
+        for title in ('A', 'B'):
+            star = Star.objects.create(owner=self.user, title=title)
+            point.placements.add(Placement.objects.create(owner=self.user, star=star, x=20, y=50))
+        data = self.client.get(self.url).json()
+        self.assertEqual(data['counts'], {'notes': 0, 'stars': 2, 'books': 0})
+        self.assertEqual(data['reading'], [])
+        key = 'book-' + str(book.pk)
+        self.assertEqual(data['stars'][2:], [{'id': key, 'bookId': str(book.pk), 'title': 'Dune', 'x': 31, 'y': 50}])
+        self.assertCountEqual(data['edges'], [[p['id'], key] for p in data['stars'][:2]])
+        Report.objects.create(book=book, hidden=True, reason='admin')
+        hidden = self.client.get(self.url).json()
+        self.assertEqual(hidden['edges'], [])
+        self.assertEqual(len(hidden['stars']), 2)

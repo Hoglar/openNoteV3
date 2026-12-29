@@ -13,7 +13,7 @@ from books.models import Book
 from common.api import AuthorSerializer, Pagination, PublicReadOwnerWrite
 from .models import BookPoint, Star, Placement, Connection, Practice
 from .serializers import CreateStarSerializer, StarSerializer, StarSummarySerializer, ConnectionSerializer
-from .services import add_to_map, exercise_digest, link_book, lock_map, practice_light
+from .services import add_to_map, exercise_digest, link_book, lock_map, map_books, practice_light
 
 
 class StarViewSet(viewsets.ModelViewSet):
@@ -95,16 +95,6 @@ def owners(request):
     queryset = queryset.filter(display_name__icontains=request.query_params.get('q', '')[:40])
     paginator = Pagination()
     return paginator.get_paginated_response(AuthorSerializer(paginator.paginate_queryset(queryset, request), many=True).data)
-
-
-def map_books(owner):
-    rows = BookPoint.objects.filter(book__in=Book.visible(), owner=owner, placements__active=True, placements__owner=owner).values_list(
-        'book_id', 'book__title', 'x', 'y', 'placements__star_id').order_by('id', 'placements__id')
-    books = {}
-    for book_id, title, x, y, star_id in rows:
-        point = books.setdefault(book_id, {'id': book_id, 'title': title, 'x': x, 'y': y, 'topics': []})
-        point['topics'].append(star_id)
-    return list(books.values())
 
 
 @api_view(['GET', 'DELETE'])

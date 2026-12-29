@@ -1,3 +1,4 @@
+import { closestStar } from '../shared/closestStar';
 import { useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
 import { useSession } from '../features/auth/Session';
@@ -9,7 +10,7 @@ import { useMutation, type Author, type NoteSummary, type Book } from '../shared
 import { appPath, type PublicApp } from '../shared/profile';
 import './profile.css';
 
-type Point = { id: string; title: string; x: number; y: number };
+type Point = { id: string; bookId?: string; title: string; x: number; y: number };
 type Portfolio = {
   bio: string;
   counts: { notes: number; stars: number; books: number };
@@ -128,10 +129,22 @@ function MiniMap({ data, path }: { data: Portfolio; path: string }) {
           return start && end && <line key={a+b} x1={start.x+'%'} y1={start.y+'%'} x2={end.x+'%'} y2={end.y+'%'} />;
         })}
       </svg>
-      {data.stars.map(p => <Link key={p.id} className="sky-star" aria-label={p.title}
-        style={{ left: p.x + '%', top: p.y + '%' }} to={'/easy-work/stars/' + p.id}
+      {data.stars.map(p => <Link key={p.id} data-star-id={p.id} className={p.bookId ? 'sky-star book-star' : 'sky-star'}
+        aria-label={p.bookId ? 'Book: ' + p.title : p.title}
+        style={{ left: p.x + '%', top: p.y + '%' }} to={p.bookId ? '/books/' + p.bookId : '/easy-work/stars/' + p.id}
+        onClick={event => {
+          if (!event.detail || event.metaKey || event.ctrlKey || event.shiftKey || event.altKey) return;
+          const nearest = closestStar(event.currentTarget, event.clientX, event.clientY);
+          if (nearest !== event.currentTarget) {
+            event.preventDefault();
+            nearest.click();
+          }
+        }}
         onFocus={() => setActive(p)} onBlur={() => setActive(undefined)}
-        onMouseEnter={() => setActive(p)} onMouseLeave={() => setActive(undefined)}>
+        onMouseMove={event => {
+          const nearest = closestStar(event.currentTarget, event.clientX, event.clientY);
+          setActive(points.get(nearest.dataset.starId!));
+        }} onMouseLeave={() => setActive(undefined)}>
         <span className="star-dot" />
       </Link>)}
       {!points.size && <span className="muted">No stars yet</span>}

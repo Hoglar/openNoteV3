@@ -108,3 +108,31 @@ test('visitors never see another profile’s account settings', async ({ page })
     if (user) await expect(page.getByRole('link', { name: 'My profile' })).toHaveAttribute('href', '/Linus');
   }
 });
+
+test('nearby profile stars open their own topic or book', async ({ page }, info) => {
+  const point = { id: 'book-' + book.id, bookId: book.id, title: book.title, x: 50, y: 59 };
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/auth/session/') return route.fulfill({ json: { user: null, providers: [], csrfToken: 'csrf' } });
+    if (path === '/api/profiles/') return route.fulfill({ json: { ...author, overview: {
+      bio: '', notes: [], reading: [], activity: [], counts: { notes: 0, stars: 1, books: 0 },
+      stars: [{ ...stars[0], x: 50, y: 50 }, point], edges: [['0', point.id]],
+    } } });
+    return route.fulfill({ json: { count: 0, results: [] } });
+  });
+  await page.goto('/Ada');
+  const link = page.getByRole('link', { name: 'Book: Dune' });
+  await expect(link).toHaveAttribute('href', '/books/' + book.id);
+  await expect(page.locator('.profile-field line')).toHaveCount(1);
+  await link.focus();
+  await expect(page.locator('.profile-sky-link')).toContainText('Dune');
+  await page.screenshot({ path: info.outputPath('profile-book.png') });
+  for (const [name, target] of [['Integration', '/easy-work/stars/0'], ['Book: Dune', '/books/' + book.id]]) {
+    const box = (await page.getByRole('link', { name, exact: true }).boundingBox())!;
+    const x = box.x + box.width / 2, y = box.y + box.height / 2;
+    if (info.project.name === 'mobile') await page.touchscreen.tap(x, y);
+    else await page.mouse.click(x, y);
+    await expect(page).toHaveURL(target);
+    await page.goBack();
+  }
+});

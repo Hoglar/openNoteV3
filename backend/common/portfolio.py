@@ -10,6 +10,7 @@ from accounts.models import User
 from books.models import Book, Shelf
 from common.api import AuthorSerializer
 from easywork.models import Connection, Placement, Star
+from easywork.services import map_books
 from notes.models import Note
 from notes.serializers import NoteSummarySerializer
 
@@ -51,6 +52,13 @@ def overview(user):
     ids = [s['star_id'] for s in stars]
     edges = Connection.objects.filter(owner=user, source_id__in=ids, target_id__in=ids)
 
+    points = [{'id': s['star_id'], 'title': s['star__title'], 'x': s['x'], 'y': s['y']} for s in stars]
+    links = list(edges.values_list('source_id', 'target_id'))
+    for book in map_books(user, ids):
+        key = f"book-{book['id']}"
+        points.append({'id': key, 'bookId': book['id'], 'title': book['title'], 'x': book['x'], 'y': book['y']})
+        links.extend((topic, key) for topic in book['topics'])
+
     # Latest public edits, one entry per item. No reading sessions or practice data.
     activity = []
     for kind, rows, fields in [
@@ -66,8 +74,8 @@ def overview(user):
         'counts': {'notes': preview[0].total if preview else 0,
                    'stars': stars[0]['total'] if stars else 0, 'books': shelf.count()},
         'notes': NoteSummarySerializer(featured or preview, many=True).data,
-        'stars': [{'id': s['star_id'], 'title': s['star__title'], 'x': s['x'], 'y': s['y']} for s in stars],
-        'edges': list(edges.values_list('source_id', 'target_id')),
+        'stars': points,
+        'edges': links,
         'reading': [{'id': row.book_id, 'title': row.book.title, 'author': row.book.author, 'isbn': row.book.isbn,
                      'cover_id': row.book.cover_id}
                     for row in shelf.filter(status='reading').select_related('book')[:3]],
