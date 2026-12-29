@@ -121,3 +121,25 @@ test('admin can inspect account growth and refresh system status', async ({ page
   await expect(page.getByText('Unavailable')).toBeVisible();
   expect(checks).toBe(2);
 });
+
+test('admin can open reported books and restore hidden catalogue entries', async ({ page }) => {
+  await session(page, true);
+  await page.route('**/api/moderation/dashboard/', route => route.fulfill({ json: dashboard }));
+  const report = { ...row, kind: 'book', bookId: content.id, reason: 'pages', body: 'ISBN — · Pages 200' };
+  let restored = false;
+  await page.route('**/api/moderation/queue/**', route => {
+    if (route.request().method() === 'POST') {
+      expect(route.request().postDataJSON()).toEqual({ action: 'restore', version: now });
+      restored = true;
+      return route.fulfill({ status: 204 });
+    }
+    return route.fulfill({ json: list(restored ? [] : [report]) });
+  });
+  await page.goto('/admin');
+  await page.getByRole('button', { name: 'Open reports' }).click();
+  await expect(page.getByText('Incorrect page count')).toBeVisible();
+  await expect(page.getByRole('link', { name: 'Open book' })).toHaveAttribute('href', '/books/' + content.id);
+  await page.getByRole('button', { name: 'Hidden content' }).click();
+  await page.getByRole('button', { name: 'Restore book' }).click();
+  await expect(page.getByText('No hidden content.')).toBeVisible();
+});

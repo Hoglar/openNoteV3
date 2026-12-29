@@ -7,7 +7,7 @@ from rest_framework.permissions import AllowAny
 from rest_framework.response import Response
 
 from accounts.models import User
-from books.models import Shelf
+from books.models import Book, Shelf
 from common.api import AuthorSerializer
 from easywork.models import Connection, Placement, Star
 from notes.models import Note
@@ -44,7 +44,7 @@ def overview(user):
     preview = list(notes.select_related('owner').annotate(total=Window(Count('*')))
                    .order_by('-pinned', '-updated_at', 'id')[:3])
     featured = [note for note in preview if note.pinned]
-    shelf = Shelf.objects.filter(owner=user)
+    shelf = Shelf.objects.filter(owner=user, book__in=Book.visible())
     placements = Placement.objects.filter(owner=user, active=True)
     stars = list(placements.annotate(total=Window(Count('*'))).order_by('id')
                  .values('star_id', 'star__title', 'x', 'y', 'total')[:40])

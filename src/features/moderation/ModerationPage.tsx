@@ -8,7 +8,7 @@ import { Dashboard, System } from './Overview';
 import { reasons } from './reasons';
 
 type Row = {
-  id: number; kind: 'note' | 'comment'; title: string; body: string; author: string;
+  id: number; kind: 'note' | 'comment' | 'book'; bookId?: string; title: string; body: string; author: string;
   reason: keyof typeof reasons; reported: string; edited: boolean; version: string;
 };
 
@@ -46,6 +46,7 @@ function Queue({ mode }: { mode: 'mine' | 'hidden' | 'open' }) {
   const mutation = useMutation();
   function decide(row: Row, action: 'delete' | 'hide' | 'restore' | 'dismiss') {
     if (action === 'delete' && !window.confirm('Permanently delete this ' + row.kind + (row.kind === 'note' ? ' and all its comments?' : '?'))) return;
+    if (action === 'hide' && row.kind === 'book' && !window.confirm('Hide this book from the catalogue, shelves, notes and maps?')) return;
     setNotice('');
     void mutation.run(async () => {
       const path = base + row.id + '/';
@@ -65,11 +66,12 @@ function Queue({ mode }: { mode: 'mine' | 'hidden' | 'open' }) {
       {resource.data.results.map(row => <article className="review-item" key={row.id}>
         <p className="eyebrow">{reasons[row.reason]}</p>
         <h2>{row.title || 'Comment'}</h2>
-        <p className="meta">{row.author} · Reported {dateLabel(row.reported, 'en')}</p>
+        <p className="meta">{row.author} · {row.reason === 'admin' ? 'Hidden' : 'Reported'} {dateLabel(row.reported, 'en')}</p>
         {row.edited && <p className="callout">Edited after reporting. You are reading the current version.</p>}
         <pre tabIndex={0}>{row.body}</pre>
         <div className="actions">
           {mode === 'open' ? <>
+            {row.bookId && <Link className="text-link" to={'/books/' + row.bookId}>Open book</Link>}
             <button disabled={mutation.busy} onClick={() => decide(row, 'dismiss')}>Dismiss report</button>
             <button className="danger" disabled={mutation.busy} onClick={() => decide(row, 'hide')}>Hide {row.kind}</button>
           </> : mode === 'mine'

@@ -12,14 +12,25 @@ from .models import Note, Comment
 
 
 class NoteSerializer(StrictSerializer):
-    book = BookSerializer(read_only=True)
-    book_id = serializers.PrimaryKeyRelatedField(source='book', pk_field=serializers.UUIDField(), queryset=Book.objects.all(), write_only=True, required=False, allow_null=True)
+    book = serializers.SerializerMethodField()
+    book_id = serializers.PrimaryKeyRelatedField(source='book', pk_field=serializers.UUIDField(), queryset=Book.visible(), write_only=True, required=False, allow_null=True)
     owner = AuthorSerializer(read_only=True)
     title = serializers.CharField(max_length=160)
     body = serializers.CharField(max_length=50000)
     tags = serializers.ListField(child=serializers.CharField(max_length=40), max_length=10, default=list)
     star_ids = serializers.PrimaryKeyRelatedField(source='stars', queryset=Star.objects.all(), many=True, write_only=True, required=False)
     stars = StarSummarySerializer(many=True, read_only=True)
+
+    def get_book(self, note):
+        if note.book_id and Book.visible().filter(pk=note.book_id).exists():
+            return BookSerializer(note.book).data
+        return None
+
+    def validate(self, data):
+        if self.instance and self.instance.book_id and data.get('book', False) is None:
+            if not Book.visible().filter(pk=self.instance.book_id).exists():
+                data.pop('book')
+        return data
 
     def validate_tags(self, values):
         return list(dict.fromkeys(' '.join(value.lower().split()) for value in values))

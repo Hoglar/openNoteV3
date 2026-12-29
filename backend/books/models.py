@@ -5,6 +5,11 @@ from django.db import models
 
 
 class Book(models.Model):
+    @classmethod
+    def visible(cls):
+        return cls.objects.exclude(reports__hidden=True)
+
+    updated_at = models.DateTimeField(auto_now=True)
     id = models.UUIDField(primary_key=True, default=uuid.uuid4, editable=False)
     title = models.CharField(max_length=240)
     author = models.CharField(max_length=160)

@@ -10,6 +10,8 @@ from rest_framework import permissions, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
+from books.catalogue import locked_visible_book
+from books.models import Book
 from easywork.models import Star
 from common.api import Pagination, PublicReadOwnerWrite
 from .models import Note, Comment
@@ -45,7 +47,7 @@ class NoteViewSet(viewsets.ModelViewSet):
             for tag in self.request.query_params.getlist('tag')[:10]:
                 queryset = queryset.filter(tags__contains=[' '.join(tag.lower().split())])
             if book := self.request.query_params.get('book'):
-                queryset = queryset.filter(book_id=serializers.UUIDField().run_validation(book))
+                queryset = queryset.filter(book__in=Book.visible(), book_id=serializers.UUIDField().run_validation(book))
             if star := self.request.query_params.get('star'):
                 queryset = queryset.filter(stars=serializers.UUIDField().run_validation(star))
             return queryset
@@ -71,12 +73,18 @@ class NoteViewSet(viewsets.ModelViewSet):
     def get_serializer_class(self):
         return NoteSummarySerializer if self.action == 'list' else NoteSerializer
 
+    def lock_book(self, serializer):
+        if book := serializer.validated_data.get('book'):
+            locked_visible_book(book.pk)
+
     @transaction.atomic
     def perform_create(self, serializer):
+        self.lock_book(serializer)
         serializer.save(owner=self.request.user)
 
     @transaction.atomic
     def perform_update(self, serializer):
+        self.lock_book(serializer)
         serializer.save()
 
 

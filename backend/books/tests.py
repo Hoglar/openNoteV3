@@ -198,22 +198,52 @@ class BooksTests(TestCase):
         self.assertEqual(saved['cover_id'], 1234)
         self.assertEqual(self.client.get(self.base + saved['id'] + '/').json()['cover_id'], 1234)
 
-    def test_page_count_is_scoped_to_shelf_and_preserves_progress(self):
+    def manage(self, action, fields=None, version=None):
+        if version is None:
+            version = self.client.get(self.url).json()['management']['version']
+        return self.client.post(self.url + 'manage/', {
+            'action': action, 'version': version, **({'fields': fields} if fields else {}),
+        }, format='json')
+
+    def test_only_admin_edits_shared_data(self):
         self.change('progress', reading=self.reading, page=150)
-        for invalid in (0, 149, 1000001):
-            self.change('pages', 400, pages=invalid)
-        self.change('pages', 400)
-        self.change('pages', pages=200)
-        self.change('progress', 400, reading=self.reading, page=201)
-        self.assertIsNone(self.change('pages', pages=None)['page_count'])
-        self.change('pages', pages=400)
-        self.change('progress', reading=self.reading, page=350)
-        self.change('pages', 400, pages=None)
-        self.client.force_authenticate(self.b)
-        self.change('pages', 404, pages=201)
-        self.assertIsNone(self.client.post(self.shelf, {'status': 'reading'}, format='json').json()['page_count'])
-        self.assertEqual(self.client.get(self.url).json()['pages'], 300)
-        self.client.force_authenticate(self.a)
-        self.assertEqual(self.client.get(self.url).json()['mine']['page_count'], 400)
-        self.assertEqual(self.change('finish', reading=self.reading)['readings'][0]['page'], 400)
-        self.assertEqual(self.change('pages', pages=321)['readings'][0]['page'], 400)
+        self.change('pages', 400, pages=450)
+        self.assertNotIn('management', self.client.get(self.url).json())
+        for action in ('edit', 'delete', 'hide'):
+            self.assertEqual(self.manage(action, version='2026-01-01T00:00:00Z').status_code, 403)
+        with self.settings(OPENNOTE_ADMIN_ID=str(self.b.pk)):
+            self.client.force_authenticate(self.b)
+            details = self.client.get(self.url).json()['management']
+            self.assertTrue(details['inUse'])
+            self.assertEqual(self.manage('delete').status_code, 400)
+            self.assertEqual(self.manage('edit', {**self.payload, 'pages': 100}).status_code, 400)
+            self.assertEqual(self.manage('edit', {**self.payload, 'isbn': 'bad'}).status_code, 400)
+            other = {**self.payload, 'title': 'Other'}
+            self.client.post(self.base, other, format='json')
+            self.assertEqual(self.manage('edit', other).status_code, 400)
+            Shelf.objects.filter(owner=self.a).update(page_count=450)
+            fields = {**self.payload, 'title': 'Corrected', 'pages': 400, 'isbn': '0-306-40615-2'}
+            self.assertEqual(self.manage('edit', fields).status_code, 204)
+            self.assertEqual(self.manage('hide', version=details['version']).status_code, 409)
+            self.assertEqual(self.client.get(self.url).json()['isbn'], '9780306406157')
+            self.client.force_authenticate(self.a)
+            self.assertIsNone(self.client.get(self.url).json()['mine']['page_count'])
+            self.assertEqual(self.change('finish', reading=self.reading)['readings'][0]['page'], 400)
+
+    def test_deletion_rechecks_all_links(self):
+        from notes.models import Note
+        from easywork.models import BookPoint, Star, Placement
+        self.client.delete(self.shelf)
+        with self.settings(OPENNOTE_ADMIN_ID=str(self.a.pk)):
+            details = self.client.get(self.url).json()['management']
+            self.assertFalse(details['inUse'])
+            note = Note.objects.create(owner=self.a, book_id=self.book['id'], title='T', body='B')
+            self.assertEqual(self.manage('delete', version=details['version']).status_code, 400)
+            note.delete()
+            point = BookPoint.objects.create(owner=self.a, book_id=self.book['id'], x=20, y=33)
+            point.placements.add(Placement.objects.create(owner=self.a, x=30, y=30,
+                                 star=Star.objects.create(owner=self.a, title='T')))
+            self.assertEqual(self.manage('delete').status_code, 400)
+            point.placements.clear()
+            self.assertEqual(self.manage('delete').status_code, 204)
+            self.assertEqual(self.client.get(self.url).status_code, 404)

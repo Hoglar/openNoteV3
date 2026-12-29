@@ -1,3 +1,4 @@
+import { BookMenu } from './BookMenu';
 import { BookTopics } from './BookTopics';
 import { appPath } from '../../shared/profile';
 import { useState } from 'react';
@@ -33,7 +34,7 @@ function BookView({ book, reload, replace }: { book: Detail; reload: () => void;
     <section className="book-profile">
       <Cover book={book} />
       <div>
-        <h2>{book.title}</h2>
+        <div className="book-heading"><h2>{book.title}</h2><BookMenu book={book} reload={reload} /></div>
         <p>{book.author}</p>
         <p className="meta">{[pages && pages + ' pages' + (book.mine?.page_count ? ' (my edition)' : ''), book.isbn && 'ISBN ' + book.isbn].filter(Boolean).join(' · ')}</p>
         <p><span className="book-stars">{book.average == null ? 'No ratings yet' : '★ ' + book.average.toFixed(1) + ' / 5'}</span>
@@ -83,7 +84,7 @@ function ShelfControls({ book, reload, updateShelf }: {
   const row = book.mine;
   const current = row?.readings[0];
   const pages = row?.page_count ?? book.pages;
-  const [editing, setEditing] = useState<'pages' | 'review' | null>(null);
+  const [editing, setEditing] = useState(false);
   const [dirty, setDirty] = useState(false);
   const markSaved = useUnsaved(dirty);
   const { send, run, error, busy } = useMutation();
@@ -91,10 +92,8 @@ function ShelfControls({ book, reload, updateShelf }: {
     void run(async () => {
       const saved = await send<Shelf>('/api/books/' + book.id + '/shelf/', !payload ? 'DELETE' : row ? 'PATCH' : 'POST', payload);
       markSaved();
-      if (payload?.action === 'progress' || payload?.action === 'pages') {
+      if (payload?.action === 'progress') {
         updateShelf(saved);
-        setDirty(false);
-        setEditing(null);
       } else reload();
     });
   }
@@ -105,16 +104,7 @@ function ShelfControls({ book, reload, updateShelf }: {
         <button className="primary-button" onClick={() => save({ status: 'reading' })}>Start reading</button>
         <button onClick={() => save({ status: 'want' })}>Want to read</button>
         <button onClick={() => save({ status: 'finished' })}>Already read</button>
-      </div> : editing === 'pages' ?
-        <form className="content-form" onChange={() => setDirty(true)} onSubmit={e => {
-          e.preventDefault();
-          save({ action: 'pages', pages: Number(new FormData(e.currentTarget).get('pages')) || null });
-        }}>
-          <label>Pages in my edition<input type="number" name="pages" min="1" max="1000000" defaultValue={pages ?? ''} /></label>
-          <p className="meta">Only affects your shelf. Leave blank to use the catalogue value ({book.pages ?? 'unknown'}).</p>
-          <div className="actions"><button className="primary-button">Save page count</button>
-            <button type="button" onClick={() => { setDirty(false); setEditing(null); }}>Cancel</button></div>
-        </form> : editing === 'review' ?
+      </div> : editing ?
         <form className="content-form" onChange={() => setDirty(true)} onSubmit={e => {
           e.preventDefault();
           const form = new FormData(e.currentTarget);
@@ -126,7 +116,7 @@ function ShelfControls({ book, reload, updateShelf }: {
           </select></label>
           <label>Review<textarea maxLength={1500} name="review" rows={4} defaultValue={row.review} /></label>
           <div className="actions"><button className="primary-button">Save review</button>
-            <button type="button" onClick={() => { setDirty(false); setEditing(null); }}>Cancel</button></div>
+            <button type="button" onClick={() => { setDirty(false); setEditing(false); }}>Cancel</button></div>
         </form> : <>
           <Progress row={row} />
           {row.status === 'reading' && current && <form className="actions" onSubmit={e => {
@@ -139,8 +129,7 @@ function ShelfControls({ book, reload, updateShelf }: {
           <div className="actions">
             {row.status === 'reading' && current ? <button onClick={() => save({ action: 'finish', reading: current.id })}>Finish book</button> :
               <button className="primary-button" onClick={() => save({ action: 'start' })}>{row.status === 'want' ? 'Start reading' : 'Read again'}</button>}
-            <button onClick={() => setEditing('pages')}>Edit page count</button>
-            <button onClick={() => setEditing('review')}>Rate &amp; review</button>
+            <button onClick={() => setEditing(true)}>Rate &amp; review</button>
             <button className="danger" onClick={() => {
               if (window.confirm('Remove this book, your reading history, review and rating from your shelf? Notes will be kept.')) save();
             }}>Remove from shelf</button>

@@ -8,6 +8,7 @@ from rest_framework.response import Response
 from rest_framework.permissions import IsAuthenticated
 
 from accounts.models import User
+from books.catalogue import locked_visible_book
 from books.models import Book
 from common.api import AuthorSerializer, Pagination, PublicReadOwnerWrite
 from .models import BookPoint, Star, Placement, Connection, Practice
@@ -97,7 +98,7 @@ def owners(request):
 
 
 def map_books(owner):
-    rows = BookPoint.objects.filter(owner=owner, placements__active=True, placements__owner=owner).values_list(
+    rows = BookPoint.objects.filter(book__in=Book.visible(), owner=owner, placements__active=True, placements__owner=owner).values_list(
         'book_id', 'book__title', 'x', 'y', 'placements__star_id').order_by('id', 'placements__id')
     books = {}
     for book_id, title, x, y, star_id in rows:
@@ -110,6 +111,7 @@ def map_books(owner):
 @permission_classes([IsAuthenticated, PublicReadOwnerWrite])
 @transaction.atomic
 def book_topics(request, book_id):
+    get_object_or_404(Book.visible(), pk=book_id)
     if request.method == 'DELETE':
         lock_map(request.user)
         point = get_object_or_404(BookPoint, owner=request.user, book_id=book_id)
@@ -126,8 +128,9 @@ def book_topics(request, book_id):
 def map_book(request, star_id, book_id):
     lock_map(request.user)
     placement = get_object_or_404(Placement, owner=request.user, star_id=star_id, active=True)
+    book = locked_visible_book(book_id)
     if request.method == 'POST':
-        link_book(placement, get_object_or_404(Book, pk=book_id))
+        link_book(placement, book)
     else:
         point = get_object_or_404(placement.book_points, owner=request.user, book_id=book_id)
         placement.book_points.remove(point)

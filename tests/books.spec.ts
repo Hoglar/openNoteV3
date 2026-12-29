@@ -226,8 +226,8 @@ test('book registration locks the form and ignores a response after leaving', as
   await expect(page).toHaveURL('/books/explore');
 });
 
-test('change edition length and progress without reloading the cover', async ({ page }, info) => {
-  let mine = { ...row, page_count: null as number | null };
+test('readers report errors and update progress without editing the catalogue', async ({ page }, info) => {
+  let mine = { ...row, page_count: 400 };
   let loads = 0;
   await page.route('**/api/**', route => {
     const request = route.request();
@@ -241,17 +241,24 @@ test('change edition length and progress without reloading the cover', async ({ 
     if (path.endsWith('/shelf/')) {
       const data = request.postDataJSON();
       expect(request.method()).toBe('PATCH');
-      if (data.action === 'pages') mine = { ...mine, page_count: data.pages };
-      else mine = { ...mine, readings: [{ ...row.readings[0], page: data.page }] };
+      expect(data.action).toBe('progress');
+      mine = { ...mine, readings: [{ ...row.readings[0], page: data.page }] };
       return ok(mine);
     }
     if (path.startsWith('/api/map/')) return ok([]);
     return ok(list(path.endsWith('/community/') ? [mine] : []));
   });
   await page.goto('/books/' + book.id);
-  await page.getByRole('button', { name: 'Edit page count' }).click();
-  await page.getByLabel('Pages in my edition').fill('400');
-  await page.getByRole('button', { name: 'Save page count' }).click();
+  await page.route('**/api/moderation/reports/', route => {
+    expect(route.request().postDataJSON()).toEqual({ kind: 'book', target: book.id, reason: 'pages' });
+    return route.fulfill({ status: 204 });
+  });
+  await page.getByLabel('More options for this book').press('Enter');
+  await expect(page.getByRole('button', { name: /Edit book|Edit page count|Hide book|Delete book/ })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Report incorrect information' }).click();
+  await page.getByLabel('Reason').selectOption('pages');
+  await page.getByRole('button', { name: 'Send report' }).click();
+  await expect(page.getByText('Report sent for review.')).toBeVisible();
   await expect(page.getByLabel('Current page')).toHaveAttribute('max', '400');
   await page.getByLabel('Current page').fill('350');
   await page.getByRole('button', { name: 'Update progress' }).click();
@@ -314,4 +321,57 @@ test('rapid catalogue input sends only the settled search', async ({ page }) => 
   await expect(search).toHaveValue('Dune');
   await expect(page.locator('.book-card')).toHaveCount(1);
   expect(searches).toEqual(['Dune']);
+});
+
+test('admin edits shared metadata, hides used books and deletes only unused books', async ({ page }, info) => {
+  const version = '2026-12-29T19:30:00Z';
+  let inUse = true;
+  let pages = 300;
+  const actions: string[] = [];
+  await page.route('**/api/**', route => {
+    const req = route.request();
+    const path = new URL(req.url()).pathname;
+    const ok = (json: unknown) => route.fulfill({ json });
+    if (path === '/api/auth/session/') return ok({ user: { ...owner, isModerator: true }, csrfToken: 'csrf', providers: [] });
+    if (path === `/api/books/${book.id}/`) return ok({ ...book, pages, mine: null, management: { version, inUse },
+      reading: inUse ? 1 : 0, finished: 0, ratings: 0, notes: 0 });
+    if (path === `/api/books/${book.id}/manage/`) {
+      const data = req.postDataJSON();
+      expect(data.version).toEqual(version);
+      actions.push(data.action);
+      if (data.action === 'edit') {
+        expect(data.fields).toEqual({ title: book.title, author: book.author, pages: 410, isbn: '' });
+        pages = data.fields.pages;
+      }
+      return route.fulfill({ status: 204 });
+    }
+    return ok(path.startsWith('/api/map/') ? [] : list([]));
+  });
+  const menu = page.getByLabel('More options for this book');
+  await page.goto('/books/' + book.id);
+  await menu.click();
+  await expect(page.getByRole('button', { name: 'Delete book' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Edit book' }).click();
+  const dialog = page.getByRole('dialog');
+  await dialog.getByLabel('Pages').fill('410');
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+  await expect(dialog.getByRole('button', { name: 'Save book' })).toBeInViewport({ ratio: 1 });
+  await page.screenshot({ path: info.outputPath('book-admin.png') });
+  await dialog.getByRole('button', { name: 'Save book' }).click();
+  await expect(page.getByText('410 pages')).toBeVisible();
+  await menu.click();
+  page.once('dialog', d => d.accept());
+  await page.getByRole('button', { name: 'Hide book' }).click();
+  await expect(page).toHaveURL('/books/explore');
+  inUse = false;
+  await page.goto('/books/' + book.id);
+  await menu.click();
+  const remove = page.getByRole('button', { name: 'Delete book' });
+  page.once('dialog', d => d.dismiss());
+  await remove.click();
+  expect(actions).toEqual(['edit', 'hide']);
+  page.once('dialog', d => d.accept());
+  await remove.click();
+  await expect(page).toHaveURL('/books/explore');
+  expect(actions).toEqual(['edit', 'hide', 'delete']);
 });

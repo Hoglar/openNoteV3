@@ -82,6 +82,9 @@ avgrenset panel med lysere bakgrunn. «Edit note» har samme knappestil som
 - Innloggede brukere kan legge til kommentarer. Forfatteren kan redigere og
   slette sine egne kommentarer. Alle kan lese og kopiere synlige kommentarer.
 
+Skjulte bøker vises ikke i notater og kan ikke velges. Redigering av
+notatteksten bevarer en skjult bokkobling frem til gjenoppretting.
+
 ## Akseptansekriterier
 
 1. Markdown-tekst vises formatert i forhåndsvisningen, inkludert kode og matte.

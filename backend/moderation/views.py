@@ -10,16 +10,28 @@ from rest_framework.exceptions import PermissionDenied, Throttled
 from rest_framework.response import Response
 
 from accounts.models import User
+from books.models import Book
 from common.api import Pagination
 from notes.models import Comment, Note
 from .models import Report
 from .permissions import Moderator
 
 
+TARGETS = {'note': Note, 'comment': Comment, 'book': Book}
+BOOK_REASONS = ('title', 'author', 'isbn', 'pages', 'book_other')
+TEXT_REASONS = ('hate', 'harassment', 'spam', 'inappropriate', 'other')
+
+
 class Submission(serializers.Serializer):
-    kind = serializers.ChoiceField(choices=['note', 'comment'])
+    kind = serializers.ChoiceField(choices=list(TARGETS))
     target = serializers.UUIDField()
-    reason = serializers.ChoiceField(choices=['hate', 'harassment', 'spam', 'inappropriate', 'other'])
+    reason = serializers.CharField(max_length=16)
+
+    def validate(self, data):
+        allowed = BOOK_REASONS if data['kind'] == 'book' else TEXT_REASONS
+        if data['reason'] not in allowed:
+            raise serializers.ValidationError('Choose a valid reason.')
+        return data
 
 
 @api_view(['POST'])
@@ -32,10 +44,10 @@ def submit(request):
     data = form.validated_data
     # Serialize the per-account limit and changes to this item's visibility.
     user = User.objects.select_for_update().get(pk=request.user.pk)
-    model = Note if data['kind'] == 'note' else Comment
+    model = TARGETS[data['kind']]
     item = get_object_or_404(model.objects.select_for_update(), pk=data['target'])
     get_object_or_404(model.visible(), pk=item.pk)
-    if item.owner_id == user.pk:
+    if model is not Book and item.owner_id == user.pk:
         raise PermissionDenied()
     reports = Report.objects.filter(reporter=user)
     target = {data['kind']: item}
@@ -49,15 +61,17 @@ def submit(request):
 
 def queue(request, reports):
     pager = Pagination()
-    page = pager.paginate_queryset(reports.select_related('note__owner', 'comment__owner')
+    page = pager.paginate_queryset(reports.select_related('note__owner', 'comment__owner', 'book')
                                    .order_by('created_at', 'id'), request)
     rows = []
     for report in page:
-        item = report.note or report.comment
+        item = report.note or report.comment or report.book
+        book = report.book
         rows.append({
-            'id': report.pk, 'kind': 'note' if report.note_id else 'comment',
-            'author': item.owner.display_name, 'title': getattr(item, 'title', ''),
-            'body': item.body, 'reason': report.reason, 'reported': report.created_at,
+            'id': report.pk, 'kind': item._meta.model_name,
+            **({'bookId': book.pk} if book else {}),
+            'author': book.author if book else item.owner.display_name, 'title': getattr(item, 'title', ''),
+            'body': (f"ISBN {book.isbn or '—'} · Pages {book.pages or '—'}" if book else item.body), 'reason': report.reason, 'reported': report.created_at,
             'edited': item.updated_at > report.created_at, 'version': item.updated_at.isoformat(),
         })
     return pager.get_paginated_response(rows)
@@ -76,14 +90,15 @@ def mine(request):
 
 
 def locked_item(report):
-    model = Note if report.note_id else Comment
-    return get_object_or_404(model.objects.select_for_update(), pk=report.note_id or report.comment_id)
+    for kind, model in TARGETS.items():
+        if target := getattr(report, kind + '_id'):
+            return get_object_or_404(model.objects.select_for_update(), pk=target)
 
 
 @api_view(['DELETE'])
 @transaction.atomic
 def remove(request, pk):
-    report = get_object_or_404(Report, pk=pk, hidden=True)
+    report = get_object_or_404(Report, pk=pk, hidden=True, book=None)
     item = locked_item(report)
     get_object_or_404(Report, pk=pk, hidden=True)
     if item.owner_id != request.user.pk:

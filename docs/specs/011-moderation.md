@@ -2,7 +2,8 @@
 
 ## Formål og avgrensning
 
-Innloggede med brukernavn kan rapportere andres notater og kommentarer.
+Innloggede med brukernavn kan rapportere andres notater og kommentarer
+og melde feil i felles bokdata.
 Retningslinjene på /guidelines åpnes fra innlogging, konto og rapportering.
 Vanlig banning alene og saklige diskusjoner gir ingen automatisk reaksjon.
 Ingen eksterne filtre, kontosperring, stjerner, bokomtaler eller private data inngår.
@@ -23,4 +24,8 @@ Ingen eksterne filtre, kontosperring, stjerner, bokomtaler eller private data in
 5. Skjult innhold er borte fra offentlige lister, tellinger, søk og direkte API.
    Skjulte notater skjuler også kommentarer. Gjenoppretting fjerner bare den
    valgte markeringen. Sletting av innhold fjerner tilhørende rapporter.
-   Eieren kan finne og slette eget skjult innhold fra My account.
+   Eieren kan finne og slette egne skjulte notater og kommentarer fra My account.
+6. Feil i bokdata rapporteres uten fritekst med én kategori for tittel,
+   forfatter, ISBN, sidetall eller annen bokfeil. Køen viser gjeldende data
+   og lenke til boka for retting. Skjulte bøker kan gjenopprettes via Hidden
+   content. Bare admin styrer katalogen, også ved direkte API-kall.

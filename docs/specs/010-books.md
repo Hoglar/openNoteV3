@@ -95,14 +95,20 @@ andres offentlige bokhyller og skrive vanlige notater om en bok.
     for eldre bøker. Senere visninger trenger ikke nytt søk etter ID-en.
     Bøker med ISBN kan fortsatt hente bildet direkte uten metadataoppslag.
 
-14. «Edit page count» endrer sidetallet for egen hylle, også ved delt ISBN.
-    Fremdrift, prosent og fullføring bruker dette tallet. Katalogen, andres
-    hyller og tidligere leselogger beholdes. Et mål under aktiv leseside avvises.
-    Tomt felt gjenoppretter katalogverdien. Fjerning fra hyllen fjerner rettelsen.
+14. Etter registrering kan bare admin rette tittel, forfatter, ISBN og sidetall
+    via «⋯» på boksiden. Avvis duplikater og nye sidetall under aktiv fremdrift.
+    Første felles rettelse av sidetall erstatter tidligere lokale sidetall
+    på hyllene. Historiske lesinger beholdes.
 15. Boksiden viser egne kartkoblinger også uten hylleplass. «Unlink» fjerner
     én. «Remove from map» krever bekreftelse og fjerner alle for denne boka.
 16. Ved rask skriving samles katalog- og hyllesøk til ett oppslag etter en kort pause.
     Oppdatering av fremdrift beholder omslaget på skjermen.
+
+17. Innloggede med brukernavn kan melde feil i bokdata via «⋯».
+    Admin kan etter bekreftelse slette bøker uten hylleplass, notat eller
+    kartkobling. Bøker i bruk kan skjules og gjenopprettes uten tap av data.
+    Skjuling fjerner boka fra katalog, hyller, profiler, notatvisning og kart.
+    Notatteksten og temaene forblir synlige.
 
 ## Avgrensning
 
@@ -112,8 +118,7 @@ andres offentlige bokhyller og skrive vanlige notater om en bok.
   sendes videre fra Django, uten openNote-konto eller leserhistorikk.
 - En bok med kjent sidetall tillater 0 til og med siste side. «Finish book»
   avslutter lesingen eksplisitt. Datoer settes automatisk i Oslo-tid.
-- Ulike utgaver kan ha egne oppføringer. Sammenslåing og redigering av
-  felles katalogdata er utenfor første versjon.
+- Ulike utgaver kan ha egne oppføringer. Sammenslåing av katalogoppføringer er utenfor første versjon.
 
 ## Deling
 

@@ -9,11 +9,11 @@ ved direkte API-kall. Ingen individsporing, eksterne analyseverktøy eller bruke
 ## Oppførsel og akseptansekriterier
 
 1. Dashboard åpnes først. Open reports og Hidden content beholder eksisterende
-   moderering. System hentes når fanen åpnes. Hver oversikt kan oppdateres.
+   moderering og inkluderer bøker med innmeldte feil eller skjuling. System hentes når fanen åpnes. Hver oversikt kan oppdateres.
 2. Dashboard viser antall kontoer, nye siste 7 og 30 kalenderdager og en graf
    per dag i Oslo-tid, inkludert i dag. Bare kontoer som fortsatt finnes teller.
 3. Vis synlige notater, visninger og kommentarer, stjerner og oppgaver,
-   bøker i katalogen, vaner og hovedoppgaver i Todo. Bare summer vises,
+   synlige bøker i katalogen, vaner og hovedoppgaver i Todo. Bare summer vises,
    uten innhold, identifikatorer eller fordeling per bruker.
 4. System viser tidspunkt, svar fra app og database, databasestørrelse,
    oppetid og minne fra Linux, filsystemet appen ser og siste kontrollerte

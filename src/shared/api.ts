@@ -36,6 +36,7 @@ export async function api<T>(path: string, options: RequestInit = {}, copy = con
   if (!response.ok) {
     if (response.status === 404) throw new Error(copy.missing);
     if (response.status === 403) throw new Error(copy.forbidden);
+    if (response.status === 409 && path.startsWith('/api/books/')) throw new Error('This book changed. Refresh before editing.');
     if (response.status === 409 && path.startsWith("/api/moderation/")) throw new Error("Content changed. Refresh before reviewing.");
     if (response.status === 429 && path.startsWith("/api/moderation/")) throw new Error("Too many requests. Please try again later.");
     const detail = await response.json().catch(() => null);

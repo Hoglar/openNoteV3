@@ -10,6 +10,7 @@ export type Shelf = {
   rating: number | null; review: string;
 };
 export type Detail = Book & {
+  management?: { version: string; inUse: boolean };
   reading: number; finished: number; notes: number; ratings: number;
   average: number | null; mine: Shelf | null;
 };

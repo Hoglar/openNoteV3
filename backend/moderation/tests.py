@@ -121,3 +121,62 @@ class ModerationTests(TestCase):
         self.assertEqual(Report.objects.count(), 1)
         self.assertIsNone(Report.objects.get().reporter)
         self.assertEqual(self.client.get('/api/notes/', {'book': book.pk}).data['count'], 0)
+
+    def test_book_reports_hide_and_restore_links_without_losing_data(self):
+        self.client.force_authenticate(self.owner)
+        data = {'title': 'Algebra', 'author': 'Ada', 'pages': 120}
+        book = self.client.post('/api/books/', data, format='json').json()['book']
+        pk = book['id']
+        url = f'/api/books/{pk}/'
+        self.note.book_id = pk
+        self.note.save()
+        star = self.client.post('/api/stars/', {'title': 'Math'}, format='json').json()['id']
+        link = f'/api/map/{star}/books/{pk}/'
+        self.assertEqual(self.client.post(link).status_code, 200)
+        report = {'kind': 'book', 'target': pk, 'reason': 'pages'}
+        for _ in range(2):
+            self.assertEqual(self.client.post('/api/moderation/reports/', report, format='json').status_code, 204)
+        self.assertEqual(Report.objects.count(), 1)
+        self.client.force_authenticate(self.admin)
+        row = self.client.get(self.queue).json()['results'][0]
+        self.assertEqual(row['bookId'], pk)
+        self.assertEqual(row['reason'], 'pages')
+        self.assertEqual(self.decide(row, 'hide').status_code, 204)
+        hidden = self.client.get(self.queue + '?status=hidden').json()['results'][0]
+        self.assertEqual(self.client.delete(self.mine + str(hidden['id']) + '/').status_code, 404)
+        self.client.force_authenticate(self.owner)
+        for path in (url, url + 'cover/', url + 'community/', f'/api/map/books/{pk}/'):
+            self.assertEqual(self.client.get(path).status_code, 404)
+        for path in ('/api/books/', '/api/books/readers/', f'/api/books/library/?owner={self.owner.pk}',
+                     f'/api/notes/?book={pk}'):
+            self.assertEqual(self.client.get(path).json()['count'], 0)
+        self.assertEqual(self.client.get('/api/map/').json()['books'], [])
+        self.assertEqual(self.client.post(link).status_code, 404)
+        self.assertEqual(self.client.post('/api/books/', data, format='json').status_code, 400)
+        self.assertEqual(self.client.post(url + 'shelf/').status_code, 404)
+        self.assertIsNone(self.client.get(self.detail).json()['book'])
+        self.assertEqual(self.client.patch(self.detail, {'book_id': pk}, format='json').status_code, 400)
+        self.client.patch(self.detail, {'book_id': None, 'title': 'Changed'}, format='json')
+        self.client.force_authenticate(self.admin)
+        self.assertEqual(self.decide(hidden, 'restore').status_code, 204)
+        self.client.force_authenticate(self.owner)
+        self.assertEqual(self.client.get(self.detail).json()['book']['id'], pk)
+        self.assertEqual(self.client.get('/api/map/').json()['books'][0]['id'], pk)
+        self.assertEqual(self.client.get(url).json()['mine']['status'], 'reading')
+
+    def test_admin_hides_in_use_book_without_a_prior_report(self):
+        self.client.force_authenticate(self.owner)
+        entry = self.client.post('/api/books/', {'title': 'B', 'author': 'A'}, format='json').json()
+        url = f"/api/books/{entry['book']['id']}/"
+        self.client.force_authenticate(self.admin)
+        version = self.client.get(url).json()['management']['version']
+        change = {'action': 'hide', 'version': version}
+        self.assertEqual(self.client.post(url + 'manage/', change, format='json').status_code, 204)
+        profile = self.client.get(f'/api/profiles/{self.owner.pk}/').json()
+        self.assertEqual(profile['counts']['books'], 0)
+        self.assertEqual(profile['reading'], [])
+        self.assertFalse(any(item['kind'] == 'book' for item in profile['activity']))
+        hidden = self.client.get(self.queue + '?status=hidden').json()['results'][0]
+        self.assertEqual(hidden['reason'], 'admin')
+        self.assertEqual(self.decide(hidden, 'restore').status_code, 204)
+        self.assertEqual(self.client.get(url).status_code, 200)

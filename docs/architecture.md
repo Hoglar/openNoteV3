@@ -35,8 +35,8 @@ atomisk. Manglende treff og feil mellomlagres kort per bok.
 Nettleseren laster bildet direkte fra Open Library
 med ISBN eller numerisk omslags-ID uten henvisningsadresse.
 Manuell registrering og lesing fungerer uavhengig av dem.
-Korrigert sidetall tilhører hylleplassen fordi katalogen deles og sidetall
-kan inngå i bokas identitet. Easy Work eier også frakobling fra boksiden.
+Books låser katalograden ved administrasjon og fremdrift slik at kontrollen av
+sidetall og koblinger gjelder når endringen lagres. Easy Work eier også frakobling fra boksiden.
 Et eget oppslag for én bok unngår å laste hele kartet.
 
 ## Backend og videre drift
@@ -237,10 +237,12 @@ Ingen ekstra aktivitetslogg lagres, og private øvingsdata inngår ikke.
 
 ## Moderering
 
-[Moderering](specs/011-moderation.md) bruker fremmednøkler til notater
+[Moderering](specs/011-moderation.md) bruker fremmednøkler til notater, bøker
 og kommentarer slik at rapporter slettes med originalen. Notes avgrenser
 offentlige spørringer, også for Books. Modereringsmodulen leser originalene
 med egen tilgangskontroll. Rollen følger en konfigurert intern konto-ID.
+Books bruker samme skjulemarkør som Notes. Hylle, notater og kart leser
+synlige bøker via `Book.visible()` for å bevare koblinger gjennom skjuling.
 
 [Admin](specs/012-admin.md) bruker eksisterende moderatortilgang. Egne
 leseendepunkter samler summer fra modulene og målinger ved forespørsel.

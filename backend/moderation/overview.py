@@ -69,7 +69,7 @@ def dashboard(request):
         **Note.visible().aggregate(notes=Count('pk'), views=Sum('view_count', default=0)),
         'comments': Comment.visible().count(),
         **Star.summaries().aggregate(stars=Count('pk'), exercises=Sum('exercise_count', default=0)),
-        'books': Book.objects.count(),
+        'books': Book.visible().count(),
         'habits': Habit.objects.count(),
         'tasks': Task.objects.count(),
     })

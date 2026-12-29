@@ -11,6 +11,8 @@ from rest_framework.response import Response
 
 from accounts.models import User
 from common.api import AuthorSerializer, Pagination, PublicReadOwnerWrite
+from moderation.permissions import Moderator, is_moderator
+from .catalogue import CatalogueChange, apply_change, in_use, locked_visible_book
 from .models import Book, Reading, Shelf
 from .serializers import BookSerializer, OpinionSerializer, ShelfSerializer, identity, isbn13
 from .lookup import cover_id, editions, lookup
@@ -44,7 +46,7 @@ def add(owner, book, status):
 
 
 def shelves():
-    return Shelf.objects.select_related('book', 'owner').prefetch_related('readings')
+    return Shelf.objects.filter(book__in=Book.visible()).select_related('book', 'owner').prefetch_related('readings')
 
 
 class BookViewSet(viewsets.ReadOnlyModelViewSet):
@@ -53,7 +55,7 @@ class BookViewSet(viewsets.ReadOnlyModelViewSet):
     pagination_class = Pagination
 
     def get_queryset(self):
-        books = Book.objects.all()
+        books = Book.visible()
         if self.action == 'list':
             books = books.filter(search(self.request.query_params.get('q', '')))
         return books
@@ -76,11 +78,24 @@ class BookViewSet(viewsets.ReadOnlyModelViewSet):
         stats['finished'] = rows.filter(readings__finished__isnull=False).distinct().count()
         stats['notes'] = book.notes.exclude(reports__hidden=True).count()
         mine = rows.filter(owner=request.user).first() if request.user.is_authenticated else None
+        if is_moderator(request.user):
+            stats['management'] = {'version': book.updated_at.isoformat(), 'inUse': in_use(book)}
         return Response({**BookSerializer(book).data, **stats, 'mine': ShelfSerializer(mine).data if mine else None})
+
+    @action(detail=True, methods=['post'], permission_classes=[Moderator])
+    @transaction.atomic
+    def manage(self, request, pk=None):
+        form = CatalogueChange(data=request.data)
+        form.is_valid(raise_exception=True)
+        book = locked_visible_book(pk)
+        if form.validated_data['version'] != book.updated_at:
+            return Response(status=409)
+        apply_change(book, form.validated_data)
+        return Response(status=204)
 
     @action(detail=False)
     def readers(self, request):
-        owners = User.objects.filter(shelves__isnull=False,
+        owners = User.objects.filter(shelves__book__in=Book.visible(),
                                      display_name__icontains=request.query_params.get('q', '')[:40])
         return self.page_of(owners.distinct().order_by('display_name', 'id'), AuthorSerializer)
 
@@ -129,7 +144,9 @@ class BookViewSet(viewsets.ReadOnlyModelViewSet):
                 raise serializers.ValidationError('Invalid edition. Please select the edition again.')
             if (title, isbn) == (fields['title'], fields['isbn']):
                 fields['cover_id'] = cover
-        book, created = Book.objects.get_or_create(identity=identity(fields), defaults=fields)
+        book, created = Book.objects.select_for_update().get_or_create(identity=identity(fields), defaults=fields)
+        if not created and book.reports.filter(hidden=True).exists():
+            raise serializers.ValidationError('This edition is unavailable.')
         if not created and book.isbn and any(fields[k] != getattr(book, k) for k in ('title', 'author', 'pages')):
             raise serializers.ValidationError('This ISBN already exists. Search the catalogue by ISBN to select it.')
         return add(request.user, book, status)
@@ -137,7 +154,7 @@ class BookViewSet(viewsets.ReadOnlyModelViewSet):
     @action(detail=True, methods=['post', 'patch', 'delete'])
     @transaction.atomic
     def shelf(self, request, pk=None):
-        book = get_object_or_404(Book, pk=pk)
+        book = locked_visible_book(pk)
         data = serializers.DictField().run_validation(request.data)
         if request.method == 'POST':
             return add(request.user, book, data.get('status', 'want'))
@@ -146,15 +163,7 @@ class BookViewSet(viewsets.ReadOnlyModelViewSet):
             row.delete()
             return Response(status=204)
         op = data.pop('action', None)
-        if op == 'pages':
-            pages = serializers.IntegerField(min_value=1, max_value=1000000, allow_null=True).run_validation(
-                data.get('pages', serializers.empty))
-            total = pages or book.pages
-            if total and row.readings.filter(finished=None, page__gt=total).exists():
-                raise serializers.ValidationError('Update your current page before reducing the page count.')
-            row.page_count = pages
-            row.save()
-        elif op == 'opinion':
+        if op == 'opinion':
             serializer = OpinionSerializer(row, data=data, partial=True)
             serializer.is_valid(raise_exception=True)
             serializer.save()

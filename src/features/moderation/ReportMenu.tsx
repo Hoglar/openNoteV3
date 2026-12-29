@@ -3,9 +3,9 @@ import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useSession } from '../auth/Session';
 import { useMutation } from '../../shared/api';
-import { reasons } from './reasons';
+import { bookReasons, textReasons } from './reasons';
 
-type Props = { kind: 'note' | 'comment'; target: string; owner: string };
+type Props = { target: string } & ({ kind: 'note' | 'comment'; owner: string } | { kind: 'book'; owner?: never });
 
 export function ReportMenu({ kind, target, owner }: Props) {
   const { user } = useSession();
@@ -14,6 +14,8 @@ export function ReportMenu({ kind, target, owner }: Props) {
 }
 
 function ReportForm({ kind, target }: Omit<Props, 'owner'>) {
+  const book = kind === 'book';
+  const reasons = book ? bookReasons : textReasons;
   const dialog = useRef<HTMLDialogElement>(null);
   const menu = useRef<HTMLDetailsElement>(null);
   const mutation = useMutation();
@@ -26,7 +28,7 @@ function ReportForm({ kind, target }: Omit<Props, 'owner'>) {
         menu.current!.open = false;
         menu.current!.querySelector('summary')?.focus();
         dialog.current!.showModal();
-      }}>Report</button>
+      }}>{book ? 'Report incorrect information' : 'Report'}</button>
     </details>
     <dialog className="report-dialog" ref={dialog} aria-label={'Report ' + kind}
       onCancel={event => { if (mutation.busy) event.preventDefault(); }}>
@@ -40,7 +42,7 @@ function ReportForm({ kind, target }: Omit<Props, 'owner'>) {
         });
       }}>
         <h2>Report {kind}</h2>
-        <p>Choose the closest reason. A moderator will review this {kind}.</p>
+        <p>{book ? 'Which detail needs correcting?' : `Choose the closest reason. A moderator will review this ${kind}.`}</p>
         <label>Reason<select name="reason" required defaultValue="">
           <option value="" disabled>Select a reason</option>
           {Object.entries(reasons).map(([key, label]) => <option key={key} value={key}>{label}</option>)}
