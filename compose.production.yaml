@@ -81,8 +81,8 @@ services:
       SITE_DOMAIN: ${SITE_DOMAIN:?Set SITE_DOMAIN}
       LOGIN_ALLOWED_IPS: ${LOGIN_ALLOWED_IPS:?Set LOGIN_ALLOWED_IPS explicitly}
     ports:
-      - "80:80"
-      - "443:443"
+      - "${OPENNOTE_HTTP_BIND:-80}:80"
+      - "${OPENNOTE_HTTPS_BIND:-443}:443"
     volumes:
       - ./deploy/Caddyfile:/etc/caddy/Caddyfile:ro
       - caddy_data:/data

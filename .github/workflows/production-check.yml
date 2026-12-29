@@ -18,6 +18,7 @@ jobs:
     timeout-minutes: 20
     env:
       OPENNOTE_PROJECT: opennote-smoke
+      OPENNOTE_SMOKE_PORT: '18443'
     steps:
       - name: Hent kode
         uses: actions/checkout@d23441a48e516b6c34aea4fa41551a30e30af803 # v6
@@ -26,6 +27,9 @@ jobs:
       - name: Lag separat testkonfigurasjon
         run: |
           echo "DOCKER_CONFIG=$(mktemp -d)" >> "$GITHUB_ENV"
+          echo "OPENNOTE_HTTP_BIND=127.0.0.1:18080" >> "$GITHUB_ENV"
+          echo "OPENNOTE_HTTPS_BIND=127.0.0.1:$OPENNOTE_SMOKE_PORT" >> "$GITHUB_ENV"
+          echo "OPENNOTE_CHECK_URL=https://localhost:$OPENNOTE_SMOKE_PORT" >> "$GITHUB_ENV"
           umask 077
           cat > .env.production <<'ENV'
           SITE_DOMAIN=localhost
@@ -68,7 +72,7 @@ jobs:
       - name: Kontroller nettverksbegrenset innlogging
         run: |
           LOGIN_ALLOWED_IPS=192.0.2.1 bash scripts/production.sh up -d --no-deps --force-recreate web
-          python3 scripts/login-access-check.py
+          python3 scripts/login-access-check.py --base-url "$OPENNOTE_CHECK_URL"
           bash scripts/production.sh up -d --no-deps --force-recreate web
           python3 scripts/production-smoke.py
       - name: Kontroller databaserolle og lag syntetisk innhold
