@@ -95,6 +95,15 @@ andres offentlige bokhyller og skrive vanlige notater om en bok.
     for eldre bøker. Senere visninger trenger ikke nytt søk etter ID-en.
     Bøker med ISBN kan fortsatt hente bildet direkte uten metadataoppslag.
 
+14. «Edit page count» endrer sidetallet for egen hylle, også ved delt ISBN.
+    Fremdrift, prosent og fullføring bruker dette tallet. Katalogen, andres
+    hyller og tidligere leselogger beholdes. Et mål under aktiv leseside avvises.
+    Tomt felt gjenoppretter katalogverdien. Fjerning fra hyllen fjerner rettelsen.
+15. Boksiden viser egne kartkoblinger også uten hylleplass. «Unlink» fjerner
+    én. «Remove from map» krever bekreftelse og fjerner alle for denne boka.
+16. Ved rask skriving samles katalog- og hyllesøk til ett oppslag etter en kort pause.
+    Oppdatering av fremdrift beholder omslaget på skjermen.
+
 ## Avgrensning
 
 - Omslag hentes automatisk fra Open Library når boka vises. Nettleseren

@@ -5,6 +5,7 @@ from django.utils import timezone
 from rest_framework import serializers, viewsets
 from rest_framework.decorators import action, api_view, permission_classes
 from rest_framework.response import Response
+from rest_framework.permissions import IsAuthenticated
 
 from accounts.models import User
 from books.models import Book
@@ -103,6 +104,20 @@ def map_books(owner):
         point = books.setdefault(book_id, {'id': book_id, 'title': title, 'x': x, 'y': y, 'topics': []})
         point['topics'].append(star_id)
     return list(books.values())
+
+
+@api_view(['GET', 'DELETE'])
+@permission_classes([IsAuthenticated, PublicReadOwnerWrite])
+@transaction.atomic
+def book_topics(request, book_id):
+    if request.method == 'DELETE':
+        lock_map(request.user)
+        point = get_object_or_404(BookPoint, owner=request.user, book_id=book_id)
+        point.placements.clear()
+        return Response(status=204)
+    topics = Placement.objects.filter(owner=request.user, active=True, book_points__owner=request.user,
+                                      book_points__book_id=book_id).order_by('star__title', 'pk')
+    return Response([{'id': pk, 'title': title} for pk, title in topics.values_list('star_id', 'star__title')])
 
 
 @api_view(['POST', 'DELETE'])

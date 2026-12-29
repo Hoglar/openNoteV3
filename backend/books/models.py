@@ -22,6 +22,7 @@ class Shelf(models.Model):
     owner = models.ForeignKey(settings.AUTH_USER_MODEL, related_name='shelves', on_delete=models.CASCADE)
     book = models.ForeignKey(Book, related_name='shelves', on_delete=models.CASCADE)
     status = models.CharField(max_length=10, choices=[(s, s) for s in ('want', 'reading', 'finished')])
+    page_count = models.PositiveIntegerField(null=True)
     rating = models.PositiveSmallIntegerField(null=True)
     review = models.CharField(max_length=1500, blank=True)
     updated = models.DateTimeField(auto_now=True)

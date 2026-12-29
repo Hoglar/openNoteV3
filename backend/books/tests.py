@@ -197,3 +197,23 @@ class BooksTests(TestCase):
         saved = self.client.post(self.base, data, format='json').json()['book']
         self.assertEqual(saved['cover_id'], 1234)
         self.assertEqual(self.client.get(self.base + saved['id'] + '/').json()['cover_id'], 1234)
+
+    def test_page_count_is_scoped_to_shelf_and_preserves_progress(self):
+        self.change('progress', reading=self.reading, page=150)
+        for invalid in (0, 149, 1000001):
+            self.change('pages', 400, pages=invalid)
+        self.change('pages', 400)
+        self.change('pages', pages=200)
+        self.change('progress', 400, reading=self.reading, page=201)
+        self.assertIsNone(self.change('pages', pages=None)['page_count'])
+        self.change('pages', pages=400)
+        self.change('progress', reading=self.reading, page=350)
+        self.change('pages', 400, pages=None)
+        self.client.force_authenticate(self.b)
+        self.change('pages', 404, pages=201)
+        self.assertIsNone(self.client.post(self.shelf, {'status': 'reading'}, format='json').json()['page_count'])
+        self.assertEqual(self.client.get(self.url).json()['pages'], 300)
+        self.client.force_authenticate(self.a)
+        self.assertEqual(self.client.get(self.url).json()['mine']['page_count'], 400)
+        self.assertEqual(self.change('finish', reading=self.reading)['readings'][0]['page'], 400)
+        self.assertEqual(self.change('pages', pages=321)['readings'][0]['page'], 400)

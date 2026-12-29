@@ -21,6 +21,7 @@ Finn området i tabellen og les specen. Følg lenkene etter behov.
 - I [Notes](../src/features/notes/) ligger liste og filtrering i `NoteList`, lesing i
   `NoteDetail`, skriving i `NoteEditor` og kommentarer i `Comments`. Notatet eier
   koblingene til stjerner og bok. Kartets bokstjerner hører til Easy Work.
+  [BookTopics](../src/features/books/BookTopics.tsx) viser og fjerner koblinger fra boksiden.
 - Notes og Easy Work deler [Markdown](../src/shared/Markdown.tsx).
   De deler også [skjemalagring](../src/shared/useEditorSave.ts) med Books.
   [API-klienten](../src/shared/api.ts) håndterer felles forespørsler og feil.

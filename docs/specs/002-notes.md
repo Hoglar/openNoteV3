@@ -20,7 +20,8 @@ og finne innhold etter tema.
   bredden. Skrivefeltet bruker minst halve skjermhøyden i begge visninger
   og vokser med teksten der nettleseren støtter det. Høyden kan justeres
   manuelt. «Show preview» åpner delt visning igjen.
-  På mobil bytter brukeren mellom «Write» og «Preview». Notatlisten og
+  På mobil bytter brukeren mellom «Write» og «Preview». Den synlige
+  forhåndsvisningen kan vente en kort skrivepause før formatering. Notatlisten og
   skjult forhåndsvisning skal ikke kreve lasting av Markdown og KaTeX.
   Hvis formateringsmodulen ikke kan lastes, vises kildeteksten og
   brukeren kan fortsette å skrive.

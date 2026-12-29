@@ -70,7 +70,7 @@ test('portfolio, bio, old aliases and full named apps', async ({ page }, info) =
   await page.goto('/Ada/easy-work');
   await expect(page).toHaveURL('/easy-work/Ada');
   await page.getByRole('button', { name: 'Integration', exact: true }).click();
-  await expect(page.locator('.star-popup a').first()).toHaveAttribute('href', '/easy-work/stars/0');
+  await expect(page).toHaveURL('/easy-work/stars/0');
   await page.goto('/Ada/notes?tag=physics');
   await expect(page).toHaveURL('/notes/Ada?tag=physics');
   await page.goto('/Ada?sort=views');

@@ -1,3 +1,4 @@
+import { useSettledText } from '../../shared/useSettledText';
 import { appPath } from '../../shared/profile';
 import { preconnect } from 'react-dom';
 import { ProfileNav, PublicProfile } from '../../shared/PublicProfile';
@@ -47,8 +48,9 @@ function Reader() {
 function Library({ owner }: { owner: string }) {
   const [filter, setFilter] = useState('');
   const [query, setQuery] = useState('');
+  const search = useSettledText(query.trim());
   const [page, setPage] = useState(1);
-  const params = new URLSearchParams({ owner, status: filter, page: String(page), q: query });
+  const params = new URLSearchParams({ owner, status: filter, page: String(page), q: search });
   const resource = useResource<Page<Shelf> & { owner: Author }>('/api/books/library/?' + params);
   return <>
     <div className="toolbar">
@@ -70,8 +72,9 @@ function Library({ owner }: { owner: string }) {
 
 function Directory({ readers = false }: { readers?: boolean }) {
   const [query, setQuery] = useState('');
+  const search = useSettledText(query.trim());
   const [page, setPage] = useState(1);
-  const resource = useResource<Page<Author | Book>>(`/api/books/${readers ? 'readers/' : ''}?q=${encodeURIComponent(query)}&page=${page}`);
+  const resource = useResource<Page<Author | Book>>(`/api/books/${readers ? 'readers/' : ''}?q=${encodeURIComponent(search)}&page=${page}`);
   return <>
     <label>{readers ? 'Find a reader' : 'Search the shared catalogue'}
       <input type="search" placeholder={readers ? 'Username' : 'Title, author or ISBN'} value={query}

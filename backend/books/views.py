@@ -146,7 +146,15 @@ class BookViewSet(viewsets.ReadOnlyModelViewSet):
             row.delete()
             return Response(status=204)
         op = data.pop('action', None)
-        if op == 'opinion':
+        if op == 'pages':
+            pages = serializers.IntegerField(min_value=1, max_value=1000000, allow_null=True).run_validation(
+                data.get('pages', serializers.empty))
+            total = pages or book.pages
+            if total and row.readings.filter(finished=None, page__gt=total).exists():
+                raise serializers.ValidationError('Update your current page before reducing the page count.')
+            row.page_count = pages
+            row.save()
+        elif op == 'opinion':
             serializer = OpinionSerializer(row, data=data, partial=True)
             serializer.is_valid(raise_exception=True)
             serializer.save()
@@ -159,10 +167,10 @@ class BookViewSet(viewsets.ReadOnlyModelViewSet):
             reading = get_object_or_404(row.readings, pk=reading_id, finished=None)
             if op == 'finish':
                 reading.finished = today()
-                reading.page = book.pages or reading.page
+                reading.page = row.page_count or book.pages or reading.page
                 row.status = 'finished'
             else:
-                reading.page = serializers.IntegerField(min_value=0, max_value=book.pages or 1000000).run_validation(data.get('page'))
+                reading.page = serializers.IntegerField(min_value=0, max_value=row.page_count or book.pages or 1000000).run_validation(data.get('page'))
             reading.save()
             row.save()
         else:

@@ -35,6 +35,9 @@ atomisk. Manglende treff og feil mellomlagres kort per bok.
 Nettleseren laster bildet direkte fra Open Library
 med ISBN eller numerisk omslags-ID uten henvisningsadresse.
 Manuell registrering og lesing fungerer uavhengig av dem.
+Korrigert sidetall tilhører hylleplassen fordi katalogen deles og sidetall
+kan inngå i bokas identitet. Easy Work eier også frakobling fra boksiden.
+Et eget oppslag for én bok unngår å laste hele kartet.
 
 ## Backend og videre drift
 

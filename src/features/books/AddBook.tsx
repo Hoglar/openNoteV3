@@ -1,3 +1,4 @@
+import { useSettledText } from '../../shared/useSettledText';
 import { useEditorSave } from '../../shared/useEditorSave';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -9,13 +10,14 @@ import { Editions, Thumbnail, type Draft } from './Editions';
 
 export function AddBook() {
   const [query, setQuery] = useState('');
+  const search = useSettledText(query.trim());
   const [work, setWork] = useState<Draft>();
   const [draft, setDraft] = useState<Draft>();
   const [page, setPage] = useState(1);
   const [hits, setHits] = useState<Draft[]>();
   const lookup = useMutation();
-  const results = useResource<Page<Book>>(query.trim() && !draft ?
-    `/api/books/?q=${encodeURIComponent(query.trim())}&page=${page}` : null);
+  const results = useResource<Page<Book>>(search && search === query.trim() && !draft ?
+    `/api/books/?q=${encodeURIComponent(search)}&page=${page}` : null);
   function external(source: string) {
     setHits(undefined);
     void lookup.run(async () => {
@@ -41,7 +43,7 @@ export function AddBook() {
       {!results.data.count && <p>No matching books in openNote.</p>}
       <Pagination page={page} onPage={setPage} data={results.data} />
     </>}
-    {query.trim().length >= 2 && !results.loading && <>
+    {search === query.trim() && search.length >= 2 && !results.loading && <>
       <p className="muted">Missing a book? Send your search text to one of these catalogues.</p>
       <div className="actions">
         <button disabled={lookup.busy} onClick={() => external('openlibrary')}>Open Library</button>

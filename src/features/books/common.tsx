@@ -6,7 +6,7 @@ export const statuses = { reading: 'Reading', want: 'Want to read', finished: 'F
 export type Status = keyof typeof statuses;
 type Reading = { id: number; started: string; finished: string | null; page: number };
 export type Shelf = {
-  book: Book; owner: Author; status: Status; readings: Reading[];
+  book: Book; page_count?: number | null; owner: Author; status: Status; readings: Reading[];
   rating: number | null; review: string;
 };
 export type Detail = Book & {
@@ -29,7 +29,7 @@ export function Cover({ book }: { book: Pick<Book, 'id' | 'title' | 'author' | '
 
 export function Progress({ row }: { row: Shelf }) {
   const page = row.readings[0]?.page ?? 0;
-  const pages = row.book.pages;
+  const pages = row.page_count ?? row.book.pages;
   if (row.status !== 'reading') return <span>{statuses[row.status]}</span>;
   return <div className="book-progress">Page {page}{pages && <> of {pages} · {Math.round(100 * page / pages)}%
     <progress aria-label="Reading progress" value={page} max={pages} /></>}</div>;

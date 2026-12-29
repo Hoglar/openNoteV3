@@ -1,3 +1,4 @@
+import { useSettledText } from './useSettledText';
 import { lazy, memo, Suspense, useId, useState, useSyncExternalStore } from 'react';
 import { useContentText } from './contentLanguage';
 
@@ -36,6 +37,11 @@ type MarkdownEditorProps = {
   allowSinglePane?: boolean;
 };
 
+function LivePreview({ value }: { value: string }) {
+  const text = useSettledText(value, 150);
+  return <Markdown text={text} />;
+}
+
 export function MarkdownEditor({ label, value, onChange, maxLength = 50000, allowSinglePane = false }: MarkdownEditorProps) {
   const copy = useContentText();
   const [preview, setPreview] = useState(false);
@@ -55,7 +61,7 @@ export function MarkdownEditor({ label, value, onChange, maxLength = 50000, allo
     <div className="editor-source"><label htmlFor={id}>{label}</label><textarea id={id} value={value} onChange={e => onChange(e.target.value)} maxLength={maxLength} rows={10} /></div>
     <div className="editor-preview" id={`${id}-preview`}>{showPreview && <>
       <span className="field-label"><span className="preview-source">{label} · </span>{copy.previewHeading}</span>
-      {value ? <Markdown text={value} /> : <p className="muted">{copy.emptyPreview}</p>}
+      {value ? <LivePreview value={value} /> : <p className="muted">{copy.emptyPreview}</p>}
     </>}</div>
     <p className="editor-help muted">{copy.markdownHelp}</p>
   </div>;

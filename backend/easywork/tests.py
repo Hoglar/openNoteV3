@@ -302,3 +302,23 @@ class EasyWorkTests(TestCase):
             self.client.force_authenticate(viewer)
             public = self.client.get(f'/api/map/?owner={self.owner.pk}').json()
             self.assertFalse(any('light' in entry for entry in public['entries']))
+
+    def test_book_topics_and_unlink_all_only_affect_own_map(self):
+        book = Book.objects.create(title='Design', author='A', identity='edition')
+        url = f'/api/map/books/{book.pk}/'
+        first = f'/api/map/{self.star.pk}/books/{book.pk}/'
+        other = self.client.post('/api/stars/', {'title': 'Scaling'}, format='json').data['id']
+        self.client.post(first)
+        self.client.post(f'/api/map/{other}/books/{book.pk}/')
+        self.assertEqual(len(self.client.get(url).json()), 2)
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.delete(url).status_code, 403)
+        self.borrow()
+        self.assertEqual(self.client.get(url).json(), [])
+        self.assertEqual(self.client.delete(url).status_code, 404)
+        self.client.post(first)
+        self.client.force_authenticate(self.owner)
+        self.assertEqual(self.client.delete(url).status_code, 204)
+        self.assertEqual(self.client.get('/api/map/').json()['books'], [])
+        self.client.force_authenticate(self.reader)
+        self.assertEqual(self.client.get(url).json(), [{'id': str(self.star.pk), 'title': 'Integrasjon'}])

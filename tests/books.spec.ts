@@ -225,3 +225,93 @@ test('book registration locks the form and ignores a response after leaving', as
   await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
   await expect(page).toHaveURL('/books/explore');
 });
+
+test('change edition length and progress without reloading the cover', async ({ page }, info) => {
+  let mine = { ...row, page_count: null as number | null };
+  let loads = 0;
+  await page.route('**/api/**', route => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const ok = (json: unknown) => route.fulfill({ json });
+    if (path === '/api/auth/session/') return ok({ user: owner, csrfToken: 'csrf', providers: [] });
+    if (path === `/api/books/${book.id}/`) {
+      loads++;
+      return ok({ ...book, mine, reading: 1, finished: 0, ratings: 1, average: 5, notes: 0 });
+    }
+    if (path.endsWith('/shelf/')) {
+      const data = request.postDataJSON();
+      expect(request.method()).toBe('PATCH');
+      if (data.action === 'pages') mine = { ...mine, page_count: data.pages };
+      else mine = { ...mine, readings: [{ ...row.readings[0], page: data.page }] };
+      return ok(mine);
+    }
+    if (path.startsWith('/api/map/')) return ok([]);
+    return ok(list(path.endsWith('/community/') ? [mine] : []));
+  });
+  await page.goto('/books/' + book.id);
+  await page.getByRole('button', { name: 'Edit page count' }).click();
+  await page.getByLabel('Pages in my edition').fill('400');
+  await page.getByRole('button', { name: 'Save page count' }).click();
+  await expect(page.getByLabel('Current page')).toHaveAttribute('max', '400');
+  await page.getByLabel('Current page').fill('350');
+  await page.getByRole('button', { name: 'Update progress' }).click();
+  await expect(page.getByText('Page 350 of 400 · 88%')).toHaveCount(2);
+  await expect(page.locator('.book-profile')).toContainText('400 pages (my edition)');
+  expect(loads).toBe(1);
+  await page.screenshot({ path: info.outputPath('my-edition.png'), fullPage: true });
+});
+
+test('open a book star directly and remove map links without a shelf entry', async ({ page }) => {
+  const topics = [{ id: 'a', title: 'Fiction' }, { id: 'b', title: 'Reading' }];
+  const deleted: string[] = [];
+  await page.route('**/api/**', route => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const ok = (json: unknown) => route.fulfill({ json });
+    if (path === '/api/auth/session/') return ok({ user: owner, csrfToken: 'csrf', providers: [] });
+    if (request.method() === 'DELETE') {
+      deleted.push(path);
+      return route.fulfill({ status: 204 });
+    }
+    if (path === '/api/map/') return ok({ owner, connections: [],
+      entries: topics.map((star, index) => ({ star, x: 25 + 50 * index, y: 70 })),
+      books: [{ ...book, topics: ['a', 'b'], x: 50, y: 25 }] });
+    if (path === `/api/map/books/${book.id}/`) return ok(topics);
+    if (path === `/api/books/${book.id}/`) return ok({ ...book, mine: null, reading: 0, finished: 0, ratings: 0, notes: 0 });
+    return ok(list([]));
+  });
+  await page.goto('/easy-work');
+  const point = page.getByRole('button', { name: 'Book: Dune' });
+  await point.hover();
+  await expect(point.locator('.star-name')).toBeVisible();
+  await expect(page.locator('.constellations line')).toHaveCount(2);
+  await point.click();
+  await expect(page).toHaveURL('/books/' + book.id);
+  await page.getByRole('button', { name: 'Unlink Fiction' }).click();
+  await expect(page.getByRole('link', { name: 'Fiction' })).toHaveCount(0);
+  const remove = page.getByRole('button', { name: 'Remove from map' });
+  page.once('dialog', dialog => dialog.dismiss());
+  await remove.click();
+  await expect(remove).toBeVisible();
+  page.once('dialog', dialog => dialog.accept());
+  await remove.click();
+  await expect(remove).toHaveCount(0);
+  expect(deleted).toEqual([`/api/map/a/books/${book.id}/`, `/api/map/books/${book.id}/`]);
+});
+
+test('rapid catalogue input sends only the settled search', async ({ page }) => {
+  const searches: string[] = [];
+  await page.route('**/api/**', route => {
+    const url = new URL(route.request().url());
+    if (url.pathname === '/api/auth/session/') return route.fulfill({ json: { user: null, csrfToken: 'csrf', providers: [] } });
+    const q = url.searchParams.get('q');
+    if (url.pathname === '/api/books/' && q) searches.push(q);
+    return route.fulfill({ json: list(q === 'Dune' ? [book] : []) });
+  });
+  await page.goto('/books/explore');
+  const search = page.getByRole('searchbox');
+  await search.pressSequentially('Dune');
+  await expect(search).toHaveValue('Dune');
+  await expect(page.locator('.book-card')).toHaveCount(1);
+  expect(searches).toEqual(['Dune']);
+});

@@ -304,11 +304,6 @@ test('map selection, search and per-user exercise rounds', async ({ page }, test
   const star = page.getByRole('button', { name: 'Integrasjon', exact: true });
   await expect(page.locator('.constellations line')).toHaveCount(0);
   await star.focus(); await expect(page.locator('.constellations line')).toHaveCount(1);
-  await star.press('Enter');
-  const open = page.getByRole('link', { name: /Integrasjon.*Open star/ });
-  await expect(open).toBeInViewport({ ratio: 1 });
-  await page.keyboard.press('Tab');
-  await expect(open).toBeFocused();
   await page.keyboard.press('Tab');
   const linked = page.getByRole('link', { name: /Add linked star/ });
   await expect(linked).toBeFocused();
@@ -318,7 +313,7 @@ test('map selection, search and per-user exercise rounds', async ({ page }, test
   await page.getByRole('link', { name: 'Cancel' }).click();
   await expect(page).toHaveURL('/easy-work');
   await star.click();
-  await open.click();
+  await expect(page).toHaveURL('/easy-work/stars/star-1');
   await page.getByRole('link', { name: 'Practice', exact: true }).press('Enter');
   await expect(page.getByRole('heading', { name: 'Practice', exact: true })).toBeFocused();
   await expect(page.getByRole('heading', { name: 'Integrasjon', exact: true })).toBeVisible();
@@ -512,9 +507,9 @@ test('directed connections read both ways and can return to neutral', async ({ p
   await nearby.getByRole('link', { name: 'Integrasjon' }).click();
   await expect(nearby).toContainText('Foundation for Fourier');
   await page.goto('/easy-work');
-  await page.getByRole('button', { name: 'Integrasjon' }).click();
+  await page.getByRole('button', { name: 'Integrasjon' }).focus();
   await expect(page.locator('.constellations polyline')).toHaveAttribute('points', '150,182 375,221 600,260');
-  await page.getByRole('link', { name: /Integrasjon.*Open star/ }).click();
+  await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
   const field = page.getByLabel('Integrasjon relationship to Fourier', { exact: true });
   await expect(field).toHaveValue('foundation_for');
@@ -579,7 +574,7 @@ test('a shared book star links to the catalogue and can be unlinked per topic', 
   await page.goto('/easy-work');
   const star = page.getByRole('button', { name: 'Book: System Design' });
   for (const name of ['Integrasjon', 'Fourier-rekker']) {
-    await page.getByRole('button', { name, exact: true }).click();
+    await page.getByRole('button', { name, exact: true }).focus();
     await page.getByRole('button', { name: '+ Link book' }).click();
     await page.getByLabel('Find a book').fill('design');
     await page.getByRole('button', { name: /System Design · Ada/ }).click();
@@ -588,13 +583,12 @@ test('a shared book star links to the catalogue and can be unlinked per topic', 
   }
   await page.getByLabel('Search this map').fill('design');
   await expect(star).toHaveClass(/matched/);
-  await star.click();
+  await star.focus();
   await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('book-star.png') });
   await expect(page.locator('.constellations line')).toHaveCount(2);
-  await expect(page.getByRole('link', { name: /Open book/ })).toHaveAttribute('href', '/books/book1');
-  await star.click();
+  await expect(star).toHaveAttribute('data-path', '/books/book1');
   for (const name of ['Fourier-rekker', 'Integrasjon']) {
-    await page.getByRole('button', { name, exact: true }).click();
+    await page.getByRole('button', { name, exact: true }).focus();
     await page.getByRole('button', { name: 'Linked books (1)' }).click();
     await page.getByRole('button', { name: 'Unlink' }).click();
     await expect(page.getByRole('dialog')).toHaveCount(0);
@@ -750,13 +744,11 @@ test('overlapping star buttons select the closest point without overriding keybo
     const y = box.y + box.height / 2;
     if ('tap' in pointer) await pointer.tap(x, y);
     else await pointer.click(x, y);
-    await expect(star).toHaveAttribute('aria-pressed', 'true');
-    await expect(page.locator('.star-popup strong')).toHaveText((await star.getAttribute('aria-label'))!);
+    await expect(page).toHaveURL(star === first ? '/easy-work/stars/star-1' : '/easy-work/stars/star-2');
+    await page.goBack();
   }
   await first.press('Enter');
-  await expect(first).toHaveAttribute('aria-pressed', 'true');
-  await page.keyboard.press('Tab');
-  await expect(page.getByRole('link', { name: /Integrasjon.*Open star/ })).toBeFocused();
+  await expect(page).toHaveURL('/easy-work/stars/star-1');
 });
 
 test('retrying practice progress never reveals the next answer', async ({ page }) => {

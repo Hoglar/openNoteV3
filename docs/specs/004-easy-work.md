@@ -65,15 +65,15 @@ oppgave beholder det som er skrevet. Fasit er valgfri.
   skal ha nok avstand til å velges når plassen tillater det.
   Koordinatene lagres i databasen og endres ikke ved omlasting eller nye stjerner.
 - Stjerner vises som lysende punkter. Peker eller tastaturfokus viser tittel og
-  forbindelser. Valg viser tittel og «Open star» ved punktet, innenfor synlig
-  område også på mobil. På eget kart viser valget også «Add linked star»,
-  som åpner editoren med koblingen valgt. Tab går til «Open star» og så
-  til «Add linked star». Avbryt fra denne snarveien går tilbake til kartet.
+  forbindelser. Ett klikk, trykk eller Enter åpner temaet eller boka direkte.
+  På eget kart kan man gå videre med Tab til «Add linked star» og bokvalg.
+  «Locate» viser de samme snarveiene uten å åpne temaet, også på mobil.
+  Avbryt fra «Add linked star» går tilbake til kartet.
   Søk gir treff på tema og boktittel en svak glød uten å endre zoom, utsnitt
   eller lyset til øvrige stjerner. Trefflisten åpnes fra antallet treff.
 - «Link book» i kartet eller på temasiden kobler en bok fra katalogen til eget offentlig kart.
   Én liten gyllen stjerne per bok plasseres nær første tema og beholder plassen
-  når flere temaer kobles til. Valg viser forbindelsene og lenke til boksiden.
+  når flere temaer kobles til. Bokstjernen åpner boksiden direkte.
   Eieren kan fjerne enkeltkoblinger. Når siste tema fjernes eller kobles fra,
   forsvinner bokstjernen. Bøker har ingen øvingslys eller oppgaver.
 - Kartet kan rulles på små skjermer. Knapper og musehjul zoomer, og
@@ -165,7 +165,8 @@ eller valg gir full lysstyrke. Lyset viser aktivitet, ikke mestring.
     eller navigere bort fra gjeldende side.
 18. Søk bevarer utsnitt og zoom også ved ett treff og etter panorering.
 19. To temaer koblet til samme bok viser én bokstjerne. Fjerning av én
-    kobling bevarer den andre og bokas posisjon.
+    kobling bevarer den andre og bokas posisjon. Fra boka kan eieren fjerne
+    én kobling eller bekrefte fjerning fra hele eget kart. Bokhyllen og andres kart beholdes.
 
 ## Avgrensning
 

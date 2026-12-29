@@ -1,5 +1,21 @@
 # Ytelse og minne i profilene og appene
 
+## Skriving og bokomslag 29.12.2026
+
+Utgangspunkt `fe4198a`. Lokalt produksjonsbygg, Chromium på PC, simulerte API-svar.
+I Notes med synlig forhåndsvisning og 100 avsnitt med matte tok 11 tastetrykk
+med Playwright `pressSequentially` 400–582 ms (median 431 ms). Etter 150 ms
+ventetid før ny formatering tok de 79–89 ms (median 87 ms). Tre forsøk per
+versjon. Dette måler inntasting, ikke tiden til ferdig forhåndsvisning.
+Med 45 ms mellom tegnene i «integration» gikk Books fra 11 til ett nytt søk
+utover første sidelasting. Se [søketesten](../../tests/books.spec.ts).
+
+Én måling fra utviklingsmaskinen mot offentlig katalog tok 193 ms. Tre
+sekvensielle forespørsler til Open Library for mellomstore omslag ga to
+bilder på ca. 18 kB etter 3,8 og 11,7 sekunder og én HTTP-feil. Begge bildene
+hadde `max-age=10800`. Dette kan forklare sen bildevisning. Det påviser
+ingen generell regresjon i knapper eller tastatur etter forrige publisering.
+
 ## Lastekostnad og lagring 29.12.2026
 
 Lokal arbeidskopi fra `23401d7`. Før og etter er summen av JavaScript for

@@ -5,6 +5,7 @@
 .books .book-filters button[aria-pressed=true]:not(.primary-button) { background: #204248; color: #bcf5f5; border-color: #659b9e; }
 .books input.book-search[type=search]:not([type=checkbox]) { max-width: 240px; }
 .books .library-list .library-item { width: 100%; justify-content: space-between; }
+.book-section .library-item .text-link { overflow-wrap: anywhere; margin-left: 0; }
 .books .library-item span { margin: 0; }
 .books small { display: block; color: var(--muted); }
 .book-grid { display: grid; grid-template-columns: repeat(auto-fill,minmax(165px,1fr)); gap: 34px 26px; margin: 26px 0; }

@@ -45,7 +45,7 @@ function MapPage({ author }: { author?: Author }) {
     <Feedback resource={resource} />
     {resource.data && <StarMap key={owner || user?.id || 'empty'} sky={resource.data} query={query.trim()} replace={resource.replaceData} />}
     <footer className="map-footer">
-      {!!resource.data?.entries.length && <p>Select a star to see its connections.{user && resource.data.owner?.id === user.id && ' Practice brightens a star and its neighbours.'}</p>}
+      {!!resource.data?.entries.length && <p>Hover to see connections. Tap a star to open it.{user && resource.data.owner?.id === user.id && ' Practice brightens a star and its neighbours.'}</p>}
       <a href="#star-library">Star library <span aria-hidden="true">↓</span></a>
     </footer>
   </div><div className="map-directory">

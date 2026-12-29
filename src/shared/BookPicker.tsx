@@ -1,12 +1,14 @@
+import { useSettledText } from './useSettledText';
 import { useState } from 'react';
 import { useResource, type Book, type Page } from './api';
 import { Feedback, Pagination } from './Content';
 
 export function BookPicker({ select }: { select: (book: Book) => void }) {
   const [query, setQuery] = useState('');
+  const search = useSettledText(query.trim());
   const [page, setPage] = useState(1);
-  const results = useResource<Page<Book>>(query.trim() ?
-    `/api/books/?q=${encodeURIComponent(query.trim())}&page=${page}` : null);
+  const results = useResource<Page<Book>>(search && search === query.trim() ?
+    `/api/books/?q=${encodeURIComponent(search)}&page=${page}` : null);
   return <div>
     <label>Find a book<input type="search" placeholder="Title, author or ISBN" value={query}
       onKeyDown={e => { if (e.key === 'Enter') e.preventDefault(); }}

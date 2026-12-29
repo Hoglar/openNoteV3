@@ -58,7 +58,7 @@ class ShelfSerializer(serializers.ModelSerializer):
 
     class Meta:
         model = Shelf
-        fields = ['owner', 'book', 'status', 'rating', 'review', 'readings']
+        fields = ['owner', 'book', 'page_count', 'status', 'rating', 'review', 'readings']
 
 
 class OpinionSerializer(StrictSerializer):
