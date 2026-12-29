@@ -1,4 +1,5 @@
 from unittest.mock import patch
+from django.core.cache import cache
 from django.test import TestCase
 from rest_framework.test import APIClient
 
@@ -116,3 +117,66 @@ class BooksTests(TestCase):
         fetch.side_effect = ValueError
         self.assertEqual(self.client.post(self.base + 'lookup/', {'source': 'openlibrary',
                          'query': 'Missing'}, format='json').status_code, 400)
+
+    @patch('books.lookup.fetch')
+    def test_cover_requires_matching_catalogue_metadata_and_caches_result(self, fetch):
+        self.client.force_authenticate(None)
+        cache.delete('books:cover:busy')
+        self.addCleanup(cache.delete, 'books:cover:busy')
+        fetch.return_value = """{"docs":[
+            {"title":"A book","author_name":["Someone else"],"cover_i":1},
+            {"title":"A book II","author_name":["An author"],"cover_i":2},
+            {"title":"A book","author_name":["An author"],"cover_i":"url"},
+            {"title":"A BOOK","author_name":["An Author"],"cover_i":12}]}"""
+        for _ in range(2):
+            self.assertEqual(self.client.get(self.url + 'cover/?title=ignored').json(), {'coverId': 12})
+        fetch.assert_called_once_with('https://openlibrary.org/search.json', {
+            'title': 'A book', 'author': 'An author', 'fields': 'title,author_name,cover_i', 'limit': 8,
+        })
+
+    @patch('books.lookup.fetch')
+    def test_cover_miss_and_provider_failure_are_cached(self, fetch):
+        self.addCleanup(cache.delete, 'books:cover:busy')
+        for i, result in enumerate(['{"docs":[]}', 'invalid']):
+            book = Book.objects.create(title='Book', author='Author', identity=str(i))
+            cache.delete('books:cover:busy')
+            fetch.return_value = result
+            for _ in range(2):
+                self.assertEqual(self.client.get(f'{self.base}{book.pk}/cover/').json(), {'coverId': None})
+            self.assertEqual(fetch.call_count, i + 1)
+
+    @patch('books.lookup.fetch')
+    def test_edition_selection(self, fetch):
+        cache.delete('books:editions:busy')
+        self.addCleanup(cache.delete, 'books:editions:busy')
+        self.addCleanup(cache.delete, 'books:editions:OL123W:2')
+        url = self.base + 'editions/'
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.post(url, {'work': 'OL123W'}, format='json').status_code, 403)
+        self.client.force_authenticate(self.a)
+        self.assertEqual(self.client.post(url, {'work': '../test'}, format='json').status_code, 400)
+        fetch.assert_not_called()
+        fetch.return_value = """{"size":22,"entries":[
+          {"title":"Dune","publish_date":"April 1990","languages":[{"key":"/languages/eng"}],
+           "publishers":["Ace"],"number_of_pages":896,"isbn_13":["bad"],"isbn_10":["0441172717"],"covers":[-1,1234]},
+          {"title":"Dune","publish_date":"1965","isbn_13":["123"]}]}"""
+        response = self.client.post(url, {'work': 'OL123W', 'page': 2}, format='json').json()
+        first, second = response['results']
+        self.assertFalse(response['more'])
+        self.assertEqual(first['isbn'], '9780441172719')
+        self.assertEqual(first['pages'], 896)
+        self.assertEqual(first['languages'], ['eng'])
+        self.assertEqual(first['year'], '1990')
+        self.assertEqual(second['isbn'], '')
+        self.assertIsNone(second['pages'])
+        self.assertIsNone(second['coverToken'])
+        self.assertEqual(self.client.post(url, {'work': 'OL123W', 'page': 2}, format='json').json(), response)
+        fetch.assert_called_once_with('https://openlibrary.org/works/OL123W/editions.json', {'offset': 20, 'limit': 20})
+        data = {'title': first['title'], 'author': 'Frank Herbert', 'isbn': first['isbn'],
+                'pages': first['pages'], 'coverToken': first['coverToken']}
+        self.assertEqual(self.client.post(self.base, {**data, 'coverToken': 'invalid'}, format='json').status_code, 400)
+        changed = self.client.post(self.base, {**data, 'isbn': ''}, format='json').json()
+        self.assertIsNone(changed['book']['cover_id'])
+        saved = self.client.post(self.base, data, format='json').json()['book']
+        self.assertEqual(saved['cover_id'], 1234)
+        self.assertEqual(self.client.get(self.base + saved['id'] + '/').json()['cover_id'], 1234)

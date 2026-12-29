@@ -26,7 +26,7 @@ andres offentlige bokhyller og skrive vanlige notater om en bok.
   startdato og eventuell sluttdato. Tidligere gjennomlesninger beholdes
   i historikken. Omtale, vurdering og notater forblir knyttet til boka.
 - «Add manually» lar brukeren registrere tittel, forfatter og sidetall
-  uten eksternt oppslag. ISBN er valgfritt.
+  uten å søke etter bokdata. ISBN er valgfritt.
 - Brukeren kan søke etter tittel, forfatter eller ISBN. Vis treff i egen
   katalog først. Ved behov kan brukeren søke videre hos Open Library og
   Biblioteksentralen og kontrollere de foreslåtte feltene før lagring.
@@ -71,14 +71,26 @@ andres offentlige bokhyller og skrive vanlige notater om en bok.
     med samme tittel, forfatter og sidetall blant bøker uten ISBN. Ved ulik
     informasjon for samme ISBN skal brukeren velge eksisterende bok eksplisitt.
 
-11. Open Library foreslår utgavens sidetall ved ISBN-søk. Ved søk på
-    tittel eller forfatter foreslås medianen for tilgjengelige utgaver.
-    Brukeren kan rette forslaget. Mangler sidetallet, står feltet tomt.
+11. Open Library-treff viser omslag og lar brukeren bla i utgavene av
+    et verk med språk, år, forlag, ISBN og sidetall der dette finnes.
+    Valget fyller ut redigerbare felt med den utgavens opplysninger.
+    ISBN-10 konverteres til ISBN-13. Manglende verdier står tomme.
+    Direkte ISBN-søk går til utgaven. Ved registrering uten utgave kan
+    verkets median foreslås med tydelig merking. Listen kan åpnes igjen
+    uten nytt søk, og feil ved henting hindrer ikke manuell registrering.
+
+12. Bokhyllen, boksiden og profilens leseliste viser omslag for nye og
+    eksisterende bøker. Ny bok beholder utgavens omslags-ID når tittel og
+    ISBN beholdes. Ellers brukes ISBN. Uten begge kreves
+    samsvar på tittel og forfatter hos Open Library. Omslaget kan da være
+    fra en annen utgave. Ved manglende treff, feil eller tomt bilde beholdes
+    CSS-omslaget uten at innholdet flytter seg eller lesingen blokkeres.
 
 ## Avgrensning
 
-- Omslag lages lokalt med CSS. Eksterne bilder og forlagstekster hentes ikke.
-- Eksternt oppslag krever innlogging og eksplisitt valg av kilde. Bare søket
+- Omslag hentes automatisk fra Open Library når boka vises. Nettleseren
+  sender ingen henvisningsadresse. Forlagstekster hentes ikke.
+- Manuelt søk etter bokdata krever innlogging og eksplisitt valg av kilde. Søk eller verk-ID og sidetall for trefflisten
   sendes videre fra Django, uten openNote-konto eller leserhistorikk.
 - En bok med kjent sidetall tillater 0 til og med siste side. «Finish book»
   avslutter lesingen eksplisitt. Datoer settes automatisk i Oslo-tid.

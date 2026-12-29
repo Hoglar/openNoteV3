@@ -4,8 +4,10 @@ from hashlib import sha256
 from xml.etree import ElementTree
 
 import requests
+from django.core import signing
 from django.core.cache import cache
 from rest_framework import serializers
+from rest_framework.exceptions import Throttled
 
 from .serializers import isbn13
 
@@ -43,10 +45,11 @@ def openlibrary(query, isbn):
     # Search results group editions. Never assign their median to a specific ISBN.
     raw = fetch('https://openlibrary.org/search.json', {
         'q': 'isbn:' + isbn if isbn else query,
-        'fields': 'title,author_name,number_of_pages_median', 'limit': 8,
+        'fields': 'key,title,author_name,cover_i,number_of_pages_median', 'limit': 8,
     })
     return [{'title': doc['title'], 'author': ', '.join(doc.get('author_name', [])[:3]),
-             'isbn': isbn, 'pages': None if isbn else page_count(doc.get('number_of_pages_median'))}
+             'isbn': isbn, 'pages': None if isbn else page_count(doc.get('number_of_pages_median')),
+             **({} if isbn else {'work': doc.get('key', '').removeprefix('/works/'), 'cover_id': doc.get('cover_i')})}
             for doc in json.loads(raw)['docs'] if doc.get('title')]
 
 
@@ -94,3 +97,87 @@ def lookup(source, query):
         raise serializers.ValidationError('Book lookup unavailable. Try again or add manually.')
     cache.set(key, results, 900)
     return results
+
+
+def cover_match(documents, title, author):
+    def normalized(text):
+        return ' '.join(re.findall(r'\w+', text.casefold()))
+
+    title, author = normalized(title), normalized(author)
+    if not title or not author:
+        return None
+    for doc in documents:
+        cover = doc.get('cover_i')
+        if type(cover) is not int or cover <= 0 or normalized(doc.get('title', '')) != title:
+            continue
+        authors = doc.get('author_name')
+        if not isinstance(authors, list) or not all(isinstance(name, str) for name in authors):
+            continue
+        if author == normalized(', '.join(authors[:3])) or any(author == normalized(name) for name in authors):
+            return cover
+    return None
+
+
+def cover_id(book):
+    # Only resolve public catalogue metadata. Clients never supply a search or image URL.
+    if book.cover_id or book.isbn:
+        return book.cover_id
+    key = f'book-cover:{book.pk}'
+    cached = cache.get(key)
+    if cached is not None:
+        return cached or None
+    if not cache.add('books:cover:busy', True, 12):
+        raise Throttled(wait=1)
+    try:
+        raw = fetch('https://openlibrary.org/search.json', {
+            'title': book.title, 'author': book.author, 'fields': 'title,author_name,cover_i', 'limit': 8,
+        })
+        result = cover_match(json.loads(raw)['docs'], book.title, book.author)
+    except (requests.RequestException, ValueError, TypeError, KeyError, AttributeError):
+        cache.set(key, 0, 60)
+        return None
+    finally:
+        cache.set('books:cover:busy', True, 1)
+    cache.set(key, result or 0, 86400 if result else 3600)
+    return result
+
+
+def edition_details(entry):
+    isbn = ''
+    for value in [*entry.get('isbn_13', []), *entry.get('isbn_10', [])]:
+        try:
+            isbn = isbn13(value)
+            break
+        except (TypeError, ValueError):
+            continue
+    title = entry['title'].strip()
+    year = re.search(r'\b[12][0-9]{3}\b', entry.get('publish_date', ''))
+    cover = next((n for n in entry.get('covers', []) if type(n) is int and 0 < n < 2**53), None)
+    return {
+        'title': title, 'isbn': isbn, 'pages': page_count(entry.get('number_of_pages')),
+        'year': year[0] if year else '', 'publisher': ', '.join(entry.get('publishers', [])[:2]),
+        'languages': [lang['key'].removeprefix('/languages/') for lang in entry.get('languages', [])],
+        'cover_id': cover,
+        'coverToken': signing.dumps([title, isbn, cover], salt='books.edition') if cover else None,
+    }
+
+
+def editions(work, page):
+    limit = 20
+    offset = (page - 1) * limit
+    key = f'books:editions:{work}:{page}'
+    cached = cache.get(key)
+    if cached is not None:
+        return cached
+    if not cache.add('books:editions:busy', True, 1):
+        raise Throttled(wait=1, detail='Please wait a moment and try again.')
+    try:
+        data = json.loads(fetch(f'https://openlibrary.org/works/{work}/editions.json',
+                                {'limit': limit, 'offset': offset}))
+        rows = data['entries']
+        result = {'results': [edition_details(row) for row in rows if row.get('title')],
+                  'more': bool(rows) and offset + len(rows) < data['size']}
+    except (requests.RequestException, ValueError, TypeError, KeyError, AttributeError):
+        raise serializers.ValidationError('Editions unavailable. Try again or continue without an edition.')
+    cache.set(key, result, 900)
+    return result

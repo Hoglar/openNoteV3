@@ -79,3 +79,87 @@ test('Open Library page suggestion can be corrected before saving', async ({ pag
   await pages.fill('315');
   await expect(pages).toHaveValue('315');
 });
+
+test('covers use ISBN or matched ID, with local fallback on missing images', async ({ page }) => {
+  const edition = { ...book, id: '33333333-3333-4333-8333-333333333333', isbn: '9780441172719' };
+  const missing = { ...book, id: 'missing', title: 'Missing cover', isbn: '9780385472579' };
+  const requests: string[] = [];
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    const ok = (json: unknown) => route.fulfill({ json });
+    if (path === '/api/auth/session/') return ok({ user: owner, csrfToken: 'csrf', providers: [] });
+    if (path === '/api/books/library/') return ok({ owner, ...list([row, { ...row, book: edition }, { ...row, book: missing }]) });
+    if (path.endsWith('/cover/')) {
+      requests.push(path);
+      return ok({ coverId: 11481354 });
+    }
+    if (path === '/api/books/' + edition.id + '/') return ok({ ...edition, mine: null, reading: 1, finished: 0, ratings: 0, notes: 0 });
+    return ok(list([]));
+  });
+  await page.route('https://covers.openlibrary.org/**', route => {
+    expect(route.request().headers().referer).toBeUndefined();
+    const headers = { 'Access-Control-Allow-Origin': '*' };
+    if (route.request().url().includes(missing.isbn)) return route.fulfill({ status: 404, headers });
+    return route.fulfill({ contentType: 'image/svg+xml', headers,
+      body: '<svg xmlns="http://www.w3.org/2000/svg" width="100" height="150"><rect width="100" height="150" fill="blue"/></svg>' });
+  });
+  await page.goto('/books');
+  const covers = page.locator('.book-card .book-cover');
+  await expect(covers.locator('img.loaded')).toHaveCount(2);
+  await expect(covers.nth(0).locator('img')).toHaveAttribute('src', 'https://covers.openlibrary.org/b/id/11481354-M.jpg?default=false');
+  await expect(covers.nth(1).locator('img')).toHaveAttribute('src', 'https://covers.openlibrary.org/b/isbn/9780441172719-M.jpg?default=false');
+  await expect(covers.nth(2).locator('img')).toHaveCount(0);
+  await expect(covers.nth(2).locator('strong')).toHaveText(missing.title);
+  expect(requests).toEqual([`/api/books/${book.id}/cover/`]);
+  await covers.nth(1).click();
+  await expect(page.locator('.book-profile img.loaded')).toBeVisible();
+});
+
+test('choose an edition, return to results and save its ISBN and page count', async ({ page }, info) => {
+  const edition = { title: 'Dune', year: '1990', publisher: 'Ace', languages: ['eng'], cover_id: 1234,
+    coverToken: 'signed', isbn: '9780441172719', pages: 896 };
+  const hit = { ...book, work: 'OL893414W', cover_id: 456, pages: 605 };
+  const pages: number[] = [];
+  await page.route('https://covers.openlibrary.org/**', route => route.fulfill({ status: 404 }));
+  await page.route('**/api/**', route => {
+    const request = route.request();
+    const path = new URL(request.url()).pathname;
+    const ok = (json: unknown) => route.fulfill({ json });
+    if (path === '/api/auth/session/') return ok({ user: owner, csrfToken: 'csrf', providers: [] });
+    if (path === '/api/books/lookup/') return ok([hit]);
+    if (path === '/api/books/editions/') {
+      const body = request.postDataJSON();
+      expect(body.work).toBe(hit.work);
+      pages.push(body.page);
+      return ok({ more: body.page === 1, results: body.page === 1 ?
+        [{ ...edition, isbn: '', year: '1965', cover_id: null, coverToken: null, pages: null }] : [edition] });
+    }
+    if (path === '/api/books/' && request.method() === 'POST') {
+      expect(request.postDataJSON()).toEqual({ title: 'Dune', author: 'Frank Herbert', pages: 896,
+        isbn: edition.isbn, status: 'reading', coverToken: 'signed' });
+      return ok(row);
+    }
+    if (path === '/api/books/' + book.id + '/') return ok({ ...book, ...edition, mine: null, reading: 1, finished: 0, ratings: 0, notes: 0 });
+    return ok(list([]));
+  });
+  await page.goto('/books/add');
+  await page.getByPlaceholder('Title, author or ISBN').fill('Dune');
+  await page.getByRole('button', { name: 'Open Library' }).click();
+  await page.getByRole('button', { name: /Choose edition/ }).click();
+  await page.getByRole('button', { name: /1965/ }).click();
+  await expect(page.getByLabel('ISBN (optional)')).toHaveValue('');
+  await expect(page.getByLabel('Pages (optional)')).toHaveValue('');
+  await page.getByRole('button', { name: 'Cancel' }).click();
+  await page.getByRole('button', { name: 'Next' }).click();
+  const choice = page.getByRole('button', { name: /1990.*English.*Ace/ });
+  await expect(choice).toBeVisible();
+  expect(await page.locator('.books').evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
+  await page.screenshot({ path: info.outputPath('edition.png') });
+  await choice.click();
+  await expect(page.getByLabel('ISBN (optional)')).toHaveValue(edition.isbn);
+  await expect(page.getByLabel('Pages (optional)')).toHaveValue('896');
+  await expect(page.getByLabel('Author', { exact: true })).toHaveValue(book.author);
+  await page.getByRole('button', { name: 'Add to my library' }).click();
+  await expect(page).toHaveURL('/books/' + book.id);
+  expect(pages).toEqual([1, 2]);
+});

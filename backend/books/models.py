@@ -10,6 +10,7 @@ class Book(models.Model):
     author = models.CharField(max_length=160)
     pages = models.PositiveIntegerField(null=True)
     isbn = models.CharField(max_length=13, blank=True)
+    cover_id = models.PositiveBigIntegerField(null=True)
     identity = models.CharField(max_length=1000, unique=True)
     created = models.DateTimeField(auto_now_add=True)
 

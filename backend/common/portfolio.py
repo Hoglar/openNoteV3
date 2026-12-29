@@ -68,7 +68,8 @@ def overview(user):
         'notes': NoteSummarySerializer(featured or preview, many=True).data,
         'stars': [{'id': s['star_id'], 'title': s['star__title'], 'x': s['x'], 'y': s['y']} for s in stars],
         'edges': list(edges.values_list('source_id', 'target_id')),
-        'reading': [{'id': row.book_id, 'title': row.book.title, 'author': row.book.author}
+        'reading': [{'id': row.book_id, 'title': row.book.title, 'author': row.book.author, 'isbn': row.book.isbn,
+                     'cover_id': row.book.cover_id}
                     for row in shelf.filter(status='reading').select_related('book')[:3]],
         'activity': activity[:5],
     }

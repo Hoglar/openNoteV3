@@ -42,9 +42,14 @@ export function PrivacyPage() {
       <p>Adding a book makes your reading status, page, reading dates and any review or rating public
         under your username. Removing it from your shelf or deleting your account removes these records.
         Shared catalogue details remain. Removing a book from your shelf keeps your notes.</p>
-      <p>External searches are optional. Our server sends your search text to the provider you choose
-        (Open Library or Biblioteksentralen) without your account details. Results are cached for up to
+      <p>When adding a book, catalogue searches are optional. Our server sends your search text to the provider you choose
+        (Open Library or Biblioteksentralen) without your account details. When you browse
+        editions, we send the work ID and results page to Open Library. Results are cached for up to
         15 minutes. You can also add books manually.</p>
+      <p>Book covers load automatically from the Internet Archive via <a className="text-link" href="https://openlibrary.org/dev/docs/api/covers">Open Library</a>.
+        Your browser shares your IP address and the ISBN or cover ID with the image provider,
+        without sending the address of the openNote page. For books without a cover ID or ISBN, our server
+        searches Open Library using the public title and author to find a cover.</p>
 
       <h2>Private tasks</h2>
       <p>Only you can access your Todo list through openNote. We store each task’s text,

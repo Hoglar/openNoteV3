@@ -27,7 +27,13 @@ hylleplass og gjennomlesninger. En unik hylleplass per leser og bok gir én
 vurdering selv ved gjenlesing. Notes eier en valgfri fremmednøkkel til boka
 og tilbyr filtrering på bok. Konto- og hyllefjerning lar katalogen bestå.
 Eksterne søk gjøres i Django mot to faste tjenester med tidsgrense og kort
-mellomlagring. Manuell registrering og lesing fungerer uavhengig av dem.
+mellomlagring. Open Library-utgaver hentes sidevis på validert verk-ID.
+Ved opprettelse kan en signert referanse knytte omslags-ID til valgt tittel
+og ISBN. Bare omslags-ID lagres. Uten omslags-ID og ISBN slår Django opp omslags-ID for en
+eksisterende katalogbok på tittel og forfatter. Treff og manglende treff
+mellomlagres per bok. Nettleseren laster bildet direkte fra Open Library
+med ISBN eller numerisk omslags-ID uten henvisningsadresse.
+Manuell registrering og lesing fungerer uavhengig av dem.
 
 ## Backend og videre drift
 

@@ -41,7 +41,8 @@ class BookSerializer(StrictSerializer):
 
     class Meta:
         model = Book
-        fields = ['id', 'title', 'author', 'pages', 'isbn']
+        fields = ['id', 'title', 'author', 'pages', 'isbn', 'cover_id']
+        read_only_fields = ['cover_id']
 
 
 class ReadingSerializer(serializers.ModelSerializer):

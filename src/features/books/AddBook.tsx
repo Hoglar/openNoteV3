@@ -4,10 +4,11 @@ import { useMutation, useResource, type Book, type Page } from '../../shared/api
 import { Feedback, Pagination, useUnsaved } from '../../shared/Content';
 import { PublicNotice, statuses, type Shelf } from './common';
 
-type Draft = Omit<Book, 'id'>;
+import { Editions, Thumbnail, type Draft } from './Editions';
 
 export function AddBook() {
   const [query, setQuery] = useState('');
+  const [work, setWork] = useState<Draft>();
   const [draft, setDraft] = useState<Draft>();
   const [page, setPage] = useState(1);
   const [hits, setHits] = useState<Draft[]>();
@@ -20,6 +21,10 @@ export function AddBook() {
       setHits(await lookup.send<Draft[]>('/api/books/lookup/', 'POST', { source, query: query.trim() }));
     });
   }
+  if (work) return <>
+    <div hidden={!!draft}><Editions work={work} choose={setDraft} back={() => setWork(undefined)} /></div>
+    {draft && <BookForm draft={draft} cancel={() => setDraft(undefined)} />}
+  </>;
   if (draft) return <BookForm draft={draft} cancel={() => setDraft(undefined)} />;
   return <>
     <div className="toolbar"><h2>Add a book</h2>
@@ -44,8 +49,13 @@ export function AddBook() {
       {lookup.busy && <p role="status">Searching…</p>}
       {lookup.error && <p role="alert">{lookup.error}</p>}
       {hits && !hits.length && <p>No matches. Try adding the book manually.</p>}
-      <div className="library-list">{hits?.map((hit, i) => <button key={i} className="library-item" onClick={() => setDraft(hit)}>
-        <span>{hit.title} · {hit.author}<small>{hit.isbn}</small></span> Review →</button>)}</div>
+      <div className="edition-list">{hits?.map((hit, i) => <button key={i}
+        onClick={() => hit.work ? setWork(hit) : setDraft(hit)}>
+        <Thumbnail book={hit} />
+        <span><strong>{hit.title}</strong><small>{hit.author}</small>
+          {hit.isbn && <small>ISBN {hit.isbn}</small>}
+          <span className="edition-link">{hit.work ? 'Choose edition' : 'Review'} →</span>
+        </span></button>)}</div>
     </>}
   </>;
 }
@@ -59,12 +69,15 @@ function BookForm({ draft, cancel }: { draft: Draft; cancel: () => void }) {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
     void mutation.run(async () => {
-      const row = await mutation.send<Shelf>('/api/books/', 'POST', { ...data, pages: Number(data.pages) || null });
+      const row = await mutation.send<Shelf>('/api/books/', 'POST', { ...data, coverToken: draft.coverToken ?? undefined, pages: Number(data.pages) || null });
       markSaved();
       navigate('/books/' + row.book.id);
     });
   }}>
-    <h2>Book details</h2>
+    <div className="actions">
+      {(draft.cover_id || draft.isbn) && <Thumbnail book={draft} />}
+      <h2>Book details</h2>
+    </div>
     <label>Title<input name="title" defaultValue={draft.title} required maxLength={240} /></label>
     <label>Author<input name="author" defaultValue={draft.author} required maxLength={160} /></label>
     <label>Pages (optional)<input name="pages" type="number" min="1" max="1000000" defaultValue={draft.pages ?? ''} /></label>

@@ -1,5 +1,6 @@
 from zoneinfo import ZoneInfo
 
+from django.core import signing
 from django.db import transaction
 from django.db.models import Avg, Count, Q
 from django.utils import timezone
@@ -12,7 +13,7 @@ from accounts.models import User
 from common.api import AuthorSerializer, Pagination, PublicReadOwnerWrite
 from .models import Book, Reading, Shelf
 from .serializers import BookSerializer, OpinionSerializer, ShelfSerializer, identity, isbn13
-from .lookup import lookup
+from .lookup import cover_id, editions, lookup
 
 
 def search(query):
@@ -63,6 +64,10 @@ class BookViewSet(viewsets.ReadOnlyModelViewSet):
         response.data.update(extra)
         return response
 
+    @action(detail=True)
+    def cover(self, request, pk=None):
+        return Response({"coverId": cover_id(self.get_object())})
+
     def retrieve(self, request, pk=None):
         book = self.get_object()
         rows = shelves().filter(book=book)
@@ -101,13 +106,29 @@ class BookViewSet(viewsets.ReadOnlyModelViewSet):
         query = serializers.CharField(max_length=160, min_length=2).run_validation(data.get('query'))
         return Response(lookup(source, query))
 
+    @action(detail=False, methods=['post'])
+    def editions(self, request):
+        data = serializers.DictField().run_validation(request.data)
+        work = serializers.RegexField(r'^OL[0-9]{1,14}W$').run_validation(data.get('work'))
+        page = serializers.IntegerField(min_value=1, max_value=10000).run_validation(data.get('page', 1))
+        return Response(editions(work, page))
+
     @transaction.atomic
     def create(self, request):
         data = serializers.DictField().run_validation(request.data)
         status = data.pop('status', 'reading')
+        token = data.pop('coverToken', None)
         serializer = BookSerializer(data=data)
         serializer.is_valid(raise_exception=True)
         fields = serializer.validated_data
+        if token:
+            token = serializers.CharField(max_length=4096).run_validation(token)
+            try:
+                title, isbn, cover = signing.loads(token, salt='books.edition')
+            except signing.BadSignature:
+                raise serializers.ValidationError('Invalid edition. Please select the edition again.')
+            if (title, isbn) == (fields['title'], fields['isbn']):
+                fields['cover_id'] = cover
         book, created = Book.objects.get_or_create(identity=identity(fields), defaults=fields)
         if not created and book.isbn and any(fields[k] != getattr(book, k) for k in ('title', 'author', 'pages')):
             raise serializers.ValidationError('This ISBN already exists. Search the catalogue by ISBN to select it.')

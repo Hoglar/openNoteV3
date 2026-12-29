@@ -16,7 +16,7 @@ type Portfolio = {
   notes: NoteSummary[];
   stars: Point[];
   edges: [string, string][];
-  reading: Pick<Book, 'id' | 'title' | 'author'>[];
+  reading: Pick<Book, 'id' | 'title' | 'author' | 'isbn' | 'cover_id'>[];
   activity: { kind: 'book' | 'note' | 'star'; id: string; title: string; updated: string }[];
 };
 

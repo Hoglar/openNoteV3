@@ -1,3 +1,4 @@
+import { CoverImage } from './CoverImage';
 import { Link } from 'react-router';
 import type { Author, Book } from '../../shared/api';
 
@@ -13,7 +14,7 @@ export type Detail = Book & {
   average: number | null; mine: Shelf | null;
 };
 
-export function Cover({ book }: { book: Pick<Book, 'id' | 'title' | 'author'> }) {
+export function Cover({ book }: { book: Pick<Book, 'id' | 'title' | 'author' | 'isbn' | 'cover_id'> }) {
   const seed = [...book.id].reduce((n, c) => n + c.charCodeAt(0), 0);
   return <div aria-hidden="true" className={'book-cover cover-' + seed % 6}>
     <small>{book.author}</small><strong>{book.title}</strong>
@@ -22,6 +23,7 @@ export function Cover({ book }: { book: Pick<Book, 'id' | 'title' | 'author'> })
         ? <ellipse key={i} cx="50" cy="24" rx="39" ry="14" transform={`rotate(${(i - 3.5) * 8} 50 24)`} />
         : <path key={i} d={`M4 ${41-i*2} L35 ${8+i*3} L55 ${31-i*2} L72 ${4+i*3} L96 ${41-i*2}`} />)}
     </svg>
+    <CoverImage key={book.id} book={book} />
   </div>;
 }
 
