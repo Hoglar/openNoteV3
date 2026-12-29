@@ -1,3 +1,4 @@
+import { useEditorSave } from '../../shared/useEditorSave';
 import { Markdown, MarkdownEditor } from '../../shared/Markdown';
 import { RelationPicker } from './RelationPicker';
 import { starDraftKey } from '../../shared/starDrafts';
@@ -5,9 +6,9 @@ import { readDraft, writeDraft } from './StarDraft';
 import { memo, useCallback, useEffect, useRef, useState } from 'react';
 import { Link, useNavigate, useParams, useSearchParams } from 'react-router';
 import { useSession } from '../auth/Session';
-import { useMutation, useResource } from '../../shared/api';
+import { useResource } from '../../shared/api';
 import type { Exercise, Relation, Star, Sky } from '../../shared/api';
-import { Feedback, useUnsaved, WriteGate } from '../../shared/Content';
+import { Feedback, WriteGate } from '../../shared/Content';
 import { WorkHeader } from './WorkHeader';
 
 const ExerciseSummary = memo(function ExerciseSummary({ text }: { text: string }) {
@@ -78,25 +79,24 @@ function StarEditor({ initial, origin = null, fromMap }: { initial?: Star; origi
       field.current?.scrollIntoView({ block: 'center' });
     });
   }
-  const navigate = useNavigate(); const mutation = useMutation();
+  const navigate = useNavigate();
   const [title, setTitle] = useState(draft?.title ?? initial?.title ?? ''); const [theory, setTheory] = useState(draft?.theory ?? initial?.theory ?? '');
   const [exercises, setExercises] = useState<Exercise[]>(draft?.exercises ?? initial?.exercises ?? []); const [importError, setImportError] = useState('');
   const [importMessage, setImportMessage] = useState('');
   const [relation, setRelation] = useState<Relation>(draft?.relation ?? 'related');
   const dirty = linkedId !== origin || relation !== 'related' || title !== (initial?.title || '') || theory !== (initial?.theory || '') || JSON.stringify(exercises) !== JSON.stringify(initial?.exercises || []);
-  const editor = useRef<HTMLFormElement>(null);
   const clearDraft = useCallback(() => { writeDraft(draftKey, null); }, [draftKey]);
   useEffect(() => {
     const ok = writeDraft(draftKey, dirty ? { title, theory, exercises, relation, linkedId } : null);
     setDraftError(!ok && dirty);
   }, [draftKey, dirty, title, theory, exercises, relation, linkedId]);
-  const markSaved = useUnsaved(dirty, clearDraft);
+  const { save, busy, error } = useEditorSave(dirty, clearDraft);
   const [importing, setImporting] = useState(false);
-  const locked = mutation.busy || importing;
+  const locked = busy || importing;
   function updateExercise(index: number, field: 'prompt' | 'answer', value: string) {
     setExercises(exercises.map((item, i) => i === index ? { ...item, [field]: value } : item));
   }
-  return <form ref={editor} className="content-form star-form" inert={locked} aria-busy={locked} onSubmit={event => {
+  return <form className="content-form star-form" inert={locked} aria-busy={locked} onSubmit={event => {
     event.preventDefault();
     if (pendingLink || locked) return;
     const invalid = exercises.findIndex(item => !item.prompt.trim());
@@ -105,14 +105,11 @@ function StarEditor({ initial, origin = null, fromMap }: { initial?: Star; origi
       focusQuestion(exercises[invalid].id);
       return;
     }
-    const submittingForm = event.currentTarget;
-    void mutation.run(async () => {
-      const result = await mutation.send<Star>(initial ? `/api/stars/${initial.id}/` : '/api/stars/',
-        initial ? 'PATCH' : 'POST', { title, theory, exercises, connect_to: linked?.id, relation: linked ? relation : undefined });
-      // A later editor can reuse the same draft key after we leave this page.
-      if (editor.current !== submittingForm) return;
+    save(event.currentTarget, send => send<Star>(
+      initial ? `/api/stars/${initial.id}/` : '/api/stars/', initial ? 'PATCH' : 'POST',
+      { title, theory, exercises, connect_to: linked?.id, relation: linked ? relation : undefined },
+    ), result => {
       clearDraft();
-      markSaved();
       navigate(`/easy-work/stars/${result.id}`);
     });
   }}>
@@ -120,12 +117,12 @@ function StarEditor({ initial, origin = null, fromMap }: { initial?: Star; origi
       <WorkHeader title={initial ? 'Edit star' : 'New star'}>
         <div className="actions">
           <Link to={back ? `/easy-work/stars/${back}` : '/easy-work'}>Cancel</Link>
-          <button className="primary-button" disabled={mutation.busy || pendingLink || !title.trim()}>
-            {mutation.busy ? 'Saving…' : 'Save star'}
+          <button className="primary-button" disabled={busy || pendingLink || !title.trim()}>
+            {busy ? 'Saving…' : 'Save star'}
           </button>
         </div>
       </WorkHeader>
-      {mutation.error && <p role="alert" className="error-box">{mutation.error}</p>}
+      {error && <p role="alert" className="error-box">{error}</p>}
     </div>
     {draftError ? <p role="alert">Local draft unavailable. Keep this tab open until you save.</p> :
       draft && dirty && <p className="muted edit-notice" role="status">Draft restored from this tab.</p>}
@@ -140,10 +137,10 @@ function StarEditor({ initial, origin = null, fromMap }: { initial?: Star; origi
       {sky.data && !sky.data.entries.length && <span>No stars on your map yet.</span>}
       {sky.data && pendingLink && <span role="alert">This star is no longer on your map.</span>}
       {!!sky.data?.entries.length && <>
-        <RelationPicker label="New star relationship" value={relation} change={setRelation} disabled={mutation.busy} />
+        <RelationPicker label="New star relationship" value={relation} change={setRelation} disabled={busy} />
         <div className="star-target" title={linked && `${linked.title} · ${linked.owner.displayName}`}>
           <span aria-hidden="true">{linked?.title ?? 'Choose a star'}</span>
-          <select aria-label="Star on my map" value={linked?.id ?? ''} disabled={mutation.busy}
+          <select aria-label="Star on my map" value={linked?.id ?? ''} disabled={busy}
             onChange={e => setLinkedId(e.target.value || null)}>
             <option value="">Choose a star…</option>
             {sky.data.entries.map(({ star }) => <option key={star.id} value={star.id}>{star.title} · {star.owner.displayName}</option>)}
@@ -151,7 +148,7 @@ function StarEditor({ initial, origin = null, fromMap }: { initial?: Star; origi
         </div>
       </>}
       <button type="button" aria-label={linkedId ? 'Unlink' : 'Close'} title={linkedId ? 'Unlink' : 'Close'}
-        disabled={mutation.busy} onClick={() => {
+        disabled={busy} onClick={() => {
           setLinkedId(null); setRelation('related'); setChoosing(false);
           requestAnimationFrame(() => linkButton.current?.focus());
         }}><span aria-hidden="true">×</span></button>

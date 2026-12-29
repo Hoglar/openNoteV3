@@ -10,7 +10,7 @@ Avveiningen er mer oppsett og koordinering enn med én samlet applikasjon.
 Begge bor i dette repositoryet. React ligger i `src/`, og Django med Django
 REST Framework ligger i `backend/`. PostgreSQL 17 brukes også i backend-testene.
 Backend er en modulær monolitt med implementerte moduler for `accounts`,
-`notes`, `easywork`, `todos`, `habits` og `books`. ADR 003 beskriver teknologivalg og driftsretning.
+`notes`, `easywork`, `todos`, `habits`, `books` og `moderation`. ADR 003 beskriver teknologivalg og driftsretning.
 
 [Todo](specs/008-todo.md) har egne endepunkter som alltid filtrerer på
 innlogget eier. Offentlig lesetilgang for notater og stjerner gjelder ikke
@@ -93,9 +93,19 @@ Se [Spec 006](specs/006-production.md) og [driftsveiledningen](deployment.md).
 - React og TypeScript for komponenter og typer, Vite for utvikling og bygg.
 - React Router i nettleseren for URL-er, historikk og bytte uten full sideinnlasting.
 - `src/app` eier ruter og felles layout.
-- `src/features` samler funksjonsområdene `notes`, `easy-work` og `auth`.
-- `src/shared` inneholder små komponenter som brukes på tvers.
-- `src/styles.css` inneholder felles stil og responsiv layout.
+- `src/features` samler komponenter og stilark per modul. [Kodekartet](code-map.md)
+  kobler modulene til Django, spesifikasjoner og tester.
+- `src/styles.css` inneholder felles stil og layout. Modulene importerer egne
+  stilark slik at for eksempel Notes kan endres uten å laste notatstilene på forsiden.
+
+Notes skiller ruter, liste, lesing, redigering og kommentarer. `notesApi.ts`
+samler endepunkter og dataformat for notater, mens `src/shared/api.ts` eier
+felles HTTP-håndtering. Dermed kan en endring i et endepunkt gjøres ett sted.
+
+Notat-, stjerne- og bokskjemaene bruker `useEditorSave` for varsling om
+ulagrede endringer, lagringsstatus og feil. Bare et skjema som fortsatt er
+åpent får navigere eller rydde utkast ved svar. Hver modul eier fortsatt
+validering, innhold og valg av neste side.
 
 `SessionProvider` henter innloggingsstatus fra backend. Demo-innlogging er
 fjernet; serverøkten bevares ved oppfriskning. Manglende leverandørnøkler og
@@ -166,8 +176,10 @@ Frontend bruker felles Markdown-editor, renderer og API-hjelpere i `src/shared`.
 `react-markdown`, GFM, remark-math og KaTeX viser tekst, kode og formler uten
 rå HTML, bilder eller betrodde KaTeX-kommandoer. React Router bruker dataruter
 for å kunne varsle om ulagrede endringer. Innholdsmodulene lastes ved behov,
-slik at startsiden, profilen og bokhyllen kan bruke delte komponenter
-uten å laste Markdown og matematikkrendereren.
+og Markdown med KaTeX lastes først når formatert innhold skal vises.
+Notatlisten og stjernekartet deler dermed bokvelger uten at leseren må
+laste formateringsbibliotekene. Skjult forhåndsvisning beholder teksten i
+editoren og hopper over formateringen.
 
 Stjernens notatlenke åpner filtrert Notater-oversikt. Easy Work trenger dermed
 ikke importere Notaters backend-kode. Felles offentlig innhold holdes adskilt

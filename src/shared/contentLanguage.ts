@@ -4,6 +4,7 @@ export const ContentLanguage = createContext<'nb' | 'en'>('nb');
 
 export const contentText = {
   nb: {
+    formatUnavailable: "Formatering er utilgjengelig. Viser kildeteksten.",
     hidePreview: "Skjul forhåndsvisning",
     showPreview: "Vis forhåndsvisning",
     write: "Skriv",
@@ -37,6 +38,7 @@ export const contentText = {
     failed: "Handlingen mislyktes. Prøv igjen.",
   },
   en: {
+    formatUnavailable: "Formatting unavailable. Showing source text.",
     hidePreview: "Hide preview",
     showPreview: "Show preview",
     write: "Write",

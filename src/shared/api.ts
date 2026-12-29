@@ -64,6 +64,8 @@ export function useResource<T>(path: string | null) {
   return { replaceData, ...(state.path === path ? state : { data: null, error: null, loading: !!path }), reload: () => setRevision(n => n + 1) };
 }
 
+export type Send = ReturnType<typeof useMutation>['send'];
+
 export function useMutation() {
   const copy = useContentText();
   const { csrfToken } = useSession();

@@ -1,6 +1,6 @@
 # Spec 010 — Books
 
-Status: Lokal førsteversjon.
+Books er publisert på opennote.no.
 
 ## Formål
 
@@ -30,6 +30,8 @@ andres offentlige bokhyller og skrive vanlige notater om en bok.
 - Brukeren kan søke etter tittel, forfatter eller ISBN. Vis treff i egen
   katalog først. Ved behov kan brukeren søke videre hos Open Library og
   Biblioteksentralen og kontrollere de foreslåtte feltene før lagring.
+- Registreringsskjemaet låses under lagring og beholder feltene ved feil.
+  Et sent svar skal ikke flytte brukeren bort fra en annen side.
 - Flere lesere kan bruke samme bokoppføring. Hver leser har sin egen
   lesestatus og kan skrive en kort, valgfri offentlig omtale i bokhyllen.
   Bare leseren selv kan endre eller fjerne sin omtale.

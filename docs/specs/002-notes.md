@@ -20,7 +20,13 @@ og finne innhold etter tema.
   bredden. Skrivefeltet bruker minst halve skjermhøyden i begge visninger
   og vokser med teksten der nettleseren støtter det. Høyden kan justeres
   manuelt. «Show preview» åpner delt visning igjen.
-  På mobil bytter brukeren mellom «Write» og «Preview».
+  På mobil bytter brukeren mellom «Write» og «Preview». Notatlisten og
+  skjult forhåndsvisning skal ikke kreve lasting av Markdown og KaTeX.
+  Hvis formateringsmodulen ikke kan lastes, vises kildeteksten og
+  brukeren kan fortsette å skrive.
+- Under lagring er skjemaet for notat eller kommentar låst. Ved feil kan
+  brukeren fortsette med teksten intakt. Et sent svar fra en forlatt
+  editor skal ikke navigere bort fra den nye siden.
 - Visningen støtter overskrifter, fet og kursiv tekst, lister, lenker, kodeblokker
   og matematikkformler med LaTeX-syntaks.
 - Første versjon har tekstbasert innhold, inkludert kode og matematikk, uten
@@ -144,11 +150,10 @@ avgrenset panel med lysere bakgrunn. «Edit note» har samme knappestil som
 [Spec 004](004-easy-work.md) beskriver stjerner og kart. Backend håndhever
 innlogging, valgt brukernavn og eierskap; skjulte knapper er ikke tilgangskontroll.
 
-## Verifikasjon av lokal leveranse
+## Verifikasjon
 
-TypeScript og produksjonsbygg består. Samlet består 22 backend-tester mot
-PostgreSQL og 24 nettlesertester på mobil/desktop. Kartvisningen er kontrollert
-på nytt etter siste stiljustering. En ekstra nettleserkontroll med to isolerte
+Se [kontrollene](../../README.md#kontroller) for bygg, backend og
+nettlesertester. En tidligere nettleserkontroll med to isolerte
 brukere mot ekte Vite/Django/PostgreSQL verifiserte opprettelse, notatkobling,
 kommentar, lån, oppdatering, øving, kartfjerning og sletting av originalen.
 Testkontoer og testinnhold ble ryddet bort. Live Google/GitHub krever egne nøkler.

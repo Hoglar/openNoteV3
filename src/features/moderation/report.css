@@ -1,0 +1,7 @@
+.report-menu { display: flex; align-items: center; color: var(--muted); }
+.report-menu summary { list-style: none; cursor: pointer; letter-spacing: 2px; padding: 10px; }
+.report-menu summary::-webkit-details-marker { display: none; }
+.report-menu summary:hover { color: var(--accent); }
+.report-dialog { margin: auto; max-height: 90dvh; width: min(92vw, 420px); border: 1px solid #3b5262; color: #e1e8ee; background: #101d29; padding: 24px; border-radius: 8px; }
+.report-dialog::backdrop { background: #030810cf; }
+.report-dialog .actions { justify-content: flex-end; }

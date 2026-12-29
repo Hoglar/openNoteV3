@@ -14,8 +14,8 @@ const ProfilePage = lazy(() => import('./ProfilePage'));
 const BooksPage = lazy(() => import('../features/books/BooksPage'));
 const HabitsPage = lazy(() => import('../features/habits/HabitsPage'));
 const TodoPage = lazy(() => import('../features/todo/TodoPage'));
-const NotesPage = lazy(() => import('../features/notes/NotesPage').then(module => ({ default: module.NotesPage })));
-const EasyWorkPage = lazy(() => import('../features/easy-work/EasyWorkPage').then(module => ({ default: module.EasyWorkPage })));
+const NotesPage = lazy(() => import('../features/notes/NotesPage'));
+const EasyWorkPage = lazy(() => import('../features/easy-work/EasyWorkPage'));
 
 export function App() {
   return (

@@ -1,6 +1,33 @@
 # Ytelse og minne i profilene og appene
 
-28.12.2026. Lokal arbeidskopi fra `5bb7022` med ny profil og appadresser.
+## Lastekostnad og lagring 29.12.2026
+
+Lokal arbeidskopi fra `23401d7`. Før og etter er summen av JavaScript for
+inngangsfilen og hver visnings statiske avhengigheter i Vite-bygget.
+Hver fil er gzip-komprimert separat på nivå 6. Tallene gjelder kald åpning
+uten CSS, fonter eller API-svar. Nettverkstid og minnebruk er ikke målt her.
+
+| Visning | Før | Etter |
+| --- | ---: | ---: |
+| Notatliste | 255,4 kB | 122,9 kB |
+| Stjernekart | 259,9 kB | 127,4 kB |
+
+- **Middels**. Begge oversiktene lastet KaTeX uten formatert innhold.
+  [Markdown](../../src/shared/Markdown.tsx#L15) laster nå formateringen
+  ved behov. Skjult forhåndsvisning slipper å formatere ved hvert tastetrykk.
+  Ved nedlastingsfeil vises kildetekst til siden lastes på nytt.
+- **Middels**. Ved treg lagring av notater sendte svaret brukeren tilbake
+  til notatet etter navigasjon til kartet. Gjenskapt før retting på mobil
+  og desktop. [Notes](../../src/features/notes/NoteEditor.tsx), [Books](../../src/features/books/AddBook.tsx)
+  og Easy Work låser skjemaet under lagring. [Felles lagring](../../src/shared/useEditorSave.ts)
+  sjekker at det fortsatt er åpent før navigasjon. Forespørselen
+  kan fortsatt fullføres på serveren. Samme låsing gjelder kommentarer.
+- Regresjonstester i [content.spec.ts](../../tests/content.spec.ts#L815)
+  og [books.spec.ts](../../tests/books.spec.ts) bruker simulerte API-svar.
+
+## Profil og kart 28.12.2026
+
+Lokal arbeidskopi fra `5bb7022` med ny profil og appadresser.
 Produksjonsbygg, syntetiske data, ingen trafikk mot opennote.no.
 
 ## Etter refaktorering 28.12.2026

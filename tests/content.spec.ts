@@ -344,7 +344,7 @@ test('map selection, search and per-user exercise rounds', async ({ page }, test
   await page.getByRole('link', { name: '← Easy Work' }).click(); await page.getByLabel('Search this map').fill('fourier');
   await expect(page.locator('.search-results')).toContainText('1 match'); await expect(page.locator('.sky-star.matched')).toHaveAttribute('aria-label', 'Fourier-rekker');
   expect(await page.evaluate(() => document.documentElement.scrollWidth <= window.innerWidth)).toBe(true);
-  await page.screenshot({ path: testInfo.outputPath('sky.png') });
+  await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('sky.png') });
 });
 
 test('import a star template, preserve exercise IDs and edit the original', async ({ page }) => {
@@ -487,6 +487,7 @@ test('search connections, disconnect and reconnect on my map', async ({ page }, 
   await expect(dialog).toContainText('No matching stars');
   await search.fill('four');
   await expect(dialog).toContainText('By Ada');
+  await expect(page.locator('.exercise-card .markdown').first()).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath('connect.png') });
   await dialog.getByRole('button', { name: 'Disconnect Fourier-rekker' }).click();
   await expect(dialog).toBeHidden();
@@ -588,7 +589,7 @@ test('a shared book star links to the catalogue and can be unlinked per topic', 
   await page.getByLabel('Search this map').fill('design');
   await expect(star).toHaveClass(/matched/);
   await star.click();
-  await page.screenshot({ path: testInfo.outputPath('book-star.png') });
+  await page.screenshot({ animations: 'disabled', path: testInfo.outputPath('book-star.png') });
   await expect(page.locator('.constellations line')).toHaveCount(2);
   await expect(page.getByRole('link', { name: /Open book/ })).toHaveAttribute('href', '/books/book1');
   await star.click();
@@ -810,4 +811,69 @@ test('public author link, profile filters and profile pins', async ({ page }) =>
   await page.getByRole('navigation', { name: 'Public profile' }).getByText('Easy Work').click();
   await expect(page).toHaveURL('/easy-work/Ada');
   await expect(page.locator('.map-directory').getByRole('link', { name: 'Ada', exact: true })).toHaveAttribute('href', '/easy-work/Ada');
+});
+
+test('lists, map and hidden preview defer math until a visible preview', async ({ page }, info) => {
+  await fixture(page);
+  const mathLoaded = () => page.evaluate(() => Array.from(document.styleSheets).some(sheet =>
+    Array.from(sheet.cssRules).some(rule => rule.cssText.includes('KaTeX_Main'))));
+  await page.goto('/easy-work');
+  await expect(page.locator('.sky-star')).toHaveCount(2);
+  expect(await mathLoaded()).toBe(false);
+  await page.getByRole('link', { name: 'Notes', exact: true }).click();
+  await page.getByRole('link', { name: 'New note' }).click();
+  const mobile = info.project.name === 'mobile';
+  if (!mobile) await page.getByRole('button', { name: 'Hide preview' }).click();
+  await page.getByLabel('Note text', { exact: true }).fill('$x^2$');
+  await expect(page.locator('.editor-preview')).toBeHidden();
+  expect(await mathLoaded()).toBe(false);
+  if (mobile) await editorPreview(page, 'Note text', true);
+  else await page.getByRole('button', { name: 'Show preview' }).click();
+  await expect(page.locator('.editor-preview .katex')).toBeVisible();
+  expect(await mathLoaded()).toBe(true);
+});
+
+test('late note save leaves the current page alone', async ({ page }) => {
+  await fixture(page);
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/notes/', async route => {
+    await wait;
+    await route.fulfill({ json: { id: '11111111-1111-4111-8111-111111111111' }, status: 201 });
+  }, { times: 1 });
+  await page.goto('/notes/new');
+  await page.getByLabel('Title', { exact: true }).fill('First note');
+  await page.getByLabel('Note text', { exact: true }).fill('Text');
+  await Promise.all([
+    page.waitForRequest(r => r.method() === 'POST' && r.url().endsWith('/api/notes/')),
+    page.getByRole('button', { name: 'Publish note' }).click(),
+  ]);
+  await expect(page.locator('form.content-form')).toHaveAttribute('inert', '');
+  await Promise.all([
+    page.waitForEvent('dialog').then(dialog => dialog.accept()),
+    page.getByRole('link', { name: 'Easy Work', exact: true }).click(),
+  ]);
+  await expect(page.locator('.sky-star')).toHaveCount(2);
+  const done = page.waitForEvent('requestfinished', r => r.url().endsWith('/api/notes/'));
+  release();
+  await done;
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await expect(page).toHaveURL('/easy-work', { timeout: 1000 });
+});
+
+test('failed formatting download keeps the editor usable and source inert', async ({ page }, info) => {
+  await fixture(page);
+  await page.route('**/assets/MarkdownRenderer-*.js', route => route.abort());
+  await page.goto('/notes/new');
+  const input = page.getByLabel('Note text', { exact: true });
+  const source = '<img src=x> $x^2$';
+  await input.fill(source);
+  const mobile = info.project.name === 'mobile';
+  await editorPreview(page, 'Note text', mobile);
+  await expect(page.locator('.editor-preview')).toContainText('Formatting unavailable');
+  await expect(page.locator('.editor-preview')).toContainText(source);
+  await expect(page.locator('.editor-preview img')).toHaveCount(0);
+  if (mobile) await page.getByRole('button', { name: 'Write', exact: true }).click();
+  await expect(input).toHaveValue(source);
+  await input.fill('Still editing');
 });

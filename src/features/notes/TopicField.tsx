@@ -1,5 +1,5 @@
 import { useId, useState } from 'react';
-import { useResource } from '../../shared/api';
+import { useTopics } from './notesApi';
 
 export function TopicField({ value, onChange }: { value: string; onChange: (next: string) => void }) {
   const id = useId();
@@ -7,7 +7,7 @@ export function TopicField({ value, onChange }: { value: string; onChange: (next
   const [open, setOpen] = useState(false);
   const [index, setIndex] = useState(0);
   const [active, setActive] = useState(-1);
-  const { data } = useResource<string[]>(started ? '/api/notes/topics/' : null);
+  const { data } = useTopics(started);
   const parts = value.split(',');
   const query = parts[index]?.trim().toLowerCase();
   const used = parts.filter((_, i) => i !== index).map(part => part.trim().toLowerCase());

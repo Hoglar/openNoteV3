@@ -1,7 +1,10 @@
 # openNote
 
-En læringsportal med React-frontend og Django/PostgreSQL-backend. Appens ramme
-og serverstyrt innlogging, Notater og Easy Work kjører på [opennote.no](https://opennote.no).
+[openNote](https://opennote.no) er en læringsportal med React, Django og PostgreSQL.
+Notes, Easy Work og Books gir offentlige notater, kunnskapskart og bokhyller.
+Todo og Habits er private. [Spesifikasjonene](docs/specs/) beskriver appene,
+og [arkitekturen](docs/architecture.md) forklarer hvordan de henger sammen.
+[Kodekartet](docs/code-map.md) viser hvor du finner kode og tester for hver modul.
 
 ## Kjør lokalt
 
@@ -70,13 +73,21 @@ innlogging velger brukeren et brukernavn. Profilnavn og e-post importeres ikke.
 Innlogging kan testes uten nøklene med backend-testene, som erstatter svarene
 fra eksterne leverandører. Brukeren har bekreftet ekte Google-innlogging lokalt.
 
-## Prøv Notater og Easy Work
+## Prøv appene
 
-Kjør `backend/.venv/bin/python backend/manage.py migrate` etter oppdateringen.
-Åpne **Notater** for å skrive Markdown med matte, etiketter og kommentarer.
-Lagring gjør innholdet offentlig umiddelbart. **Easy Work** starter med et tomt
-kart; opprett en stjerne med teori og oppgaver, eller lån en fra biblioteket.
-Alle kart er lesbare uten konto. Skriving krever Google/GitHub og valgt brukernavn.
+Kjør `backend/.venv/bin/python backend/manage.py migrate` etter oppdateringer.
+Logg inn og velg brukernavn for å skrive.
+
+- **Notes** støtter Markdown, matematikk, emner og kommentarer. Lagrede
+  notater blir offentlige med én gang.
+- **Easy Work** starter med et tomt kart. Opprett en stjerne med tittel,
+  legg til teori og oppgaver senere eller lån en stjerne fra biblioteket.
+- **Books** lar deg registrere bøker, følge lesingen og knytte bøker til
+  notater og stjerner. Bokhyllen og kartet kan leses uten konto.
+- **Todo** samler oppgaver og delmål. **Habits** viser vaner og historikk.
+  Bare du kan se dine egne oppgaver og vaner.
+
+### Stjerner og øving
 
 Stjerneeditoren tilbyr [en nedlastbar JSON-mal](public/templates/star-v1.json).
 Den inneholder `version: 1`, `title`, `theory` og `exercises` med `id`, `prompt`
@@ -86,9 +97,9 @@ skrives dobbelt, for eksempel `\\int`, og linjeskift som `\n`. Import fyller
 editoren; kontroller og lagre. Eksport bruker samme format og kan importeres igjen.
 
 Bruk `$...$` for inline-matte og `$$` på separate linjer før og etter en formelblokk.
-En stjerne viser én oppgave om gangen; «Gjort – neste» registrerer egen øving.
-«Start ny runde» bevarer antall og siste tidspunkt. Adaptiv lysstyrke,
-repetisjonsalgoritme og AI i appen er ikke implementert.
+En stjerne viser én oppgave om gangen. «Complete and continue» registrerer
+øvingen og gir stjernen og naboene lys i ditt kart. «Start new round»
+bevarer antall fullføringer og siste tidspunkt.
 
 ## Kontroller
 

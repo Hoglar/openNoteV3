@@ -195,3 +195,33 @@ test('Books connects early and defers offscreen covers until scrolling', async (
   await expect.poll(() => requested).toContain('/b/id/119-M.jpg');
   expect(requested.some(path => path.endsWith('/cover/'))).toBe(false);
 });
+
+test('book registration locks the form and ignores a response after leaving', async ({ page }) => {
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  await page.route('**/api/**', async route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/auth/session/') return route.fulfill({ json: { user: owner, csrfToken: 'csrf', providers: [] } });
+    if (path === '/api/books/' && route.request().method() === 'POST') {
+      await wait;
+      return route.fulfill({ json: row, status: 201 });
+    }
+    return route.fulfill({ json: list([]) });
+  });
+  await page.goto('/books/add');
+  await page.getByRole('button', { name: 'Add manually' }).click();
+  await page.getByLabel('Title', { exact: true }).fill(book.title);
+  await page.getByLabel('Author', { exact: true }).fill(book.author);
+  await page.getByRole('button', { name: 'Add to my library' }).click();
+  await expect(page.locator('.book-form')).toHaveAttribute('inert', '');
+  await Promise.all([
+    page.waitForEvent('dialog').then(dialog => dialog.accept()),
+    page.getByRole('link', { name: 'Explore', exact: true }).click(),
+  ]);
+  await expect(page.getByLabel('Search the shared catalogue')).toBeVisible();
+  const done = page.waitForEvent('requestfinished', r => r.method() === 'POST' && r.url().endsWith('/api/books/'));
+  release();
+  await done;
+  await page.evaluate(() => new Promise<void>(resolve => requestAnimationFrame(() => requestAnimationFrame(() => resolve()))));
+  await expect(page).toHaveURL('/books/explore');
+});

@@ -1,7 +1,8 @@
+import { useEditorSave } from '../../shared/useEditorSave';
 import { useState } from 'react';
 import { Link, useNavigate } from 'react-router';
 import { useMutation, useResource, type Book, type Page } from '../../shared/api';
-import { Feedback, Pagination, useUnsaved } from '../../shared/Content';
+import { Feedback, Pagination } from '../../shared/Content';
 import { PublicNotice, statuses, type Shelf } from './common';
 
 import { Editions, Thumbnail, type Draft } from './Editions';
@@ -62,17 +63,14 @@ export function AddBook() {
 
 function BookForm({ draft, cancel }: { draft: Draft; cancel: () => void }) {
   const navigate = useNavigate();
-  const mutation = useMutation();
   const [dirty, setDirty] = useState(false);
-  const markSaved = useUnsaved(dirty);
-  return <form className="content-form book-form" onChange={() => setDirty(true)} onSubmit={event => {
+  const { save, busy, error } = useEditorSave(dirty);
+  return <form className="content-form book-form" inert={busy} aria-busy={busy} onChange={() => setDirty(true)} onSubmit={event => {
     event.preventDefault();
     const data = Object.fromEntries(new FormData(event.currentTarget));
-    void mutation.run(async () => {
-      const row = await mutation.send<Shelf>('/api/books/', 'POST', { ...data, coverToken: draft.coverToken ?? undefined, pages: Number(data.pages) || null });
-      markSaved();
-      navigate('/books/' + row.book.id);
-    });
+    save(event.currentTarget, send => send<Shelf>('/api/books/', 'POST', {
+      ...data, coverToken: draft.coverToken ?? undefined, pages: Number(data.pages) || null,
+    }), row => navigate('/books/' + row.book.id));
   }}>
     <div className="actions">
       {(draft.cover_id || draft.isbn) && <Thumbnail book={draft} />}
@@ -87,9 +85,9 @@ function BookForm({ draft, cancel }: { draft: Draft; cancel: () => void }) {
       <option key={value} value={value}>{title}</option>)}</select></label>
     <p className="muted">Check the details carefully. This edition becomes part of the shared catalogue.</p>
     <PublicNotice />
-    {mutation.error && <p role="alert">{mutation.error}</p>}
-    <div className="actions"><button className="primary-button" disabled={mutation.busy}>Add to my library</button>
-      <button type="button" disabled={mutation.busy} onClick={() => {
+    {error && <p role="alert">{error}</p>}
+    <div className="actions"><button className="primary-button" disabled={busy}>Add to my library</button>
+      <button type="button" disabled={busy} onClick={() => {
         if (!dirty || window.confirm('Discard your changes?')) cancel();
       }}>Cancel</button></div>
   </form>;

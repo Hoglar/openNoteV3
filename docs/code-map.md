@@ -1,0 +1,32 @@
+# Kodekart for openNote
+
+Finn området i tabellen og les specen. Følg lenkene etter behov.
+[Arkitektur](architecture.md) forklarer valgene og [driftsveiledningen](deployment.md) beskriver publisering.
+
+| Område og spec | Start i React | Start i Django | Nettlesertest |
+| --- | --- | --- | --- |
+| [Appskall](specs/001-app-shell.md) | [Ruter](../src/app/App.tsx) og [navigasjon](../src/app/AppShell.tsx) | [API-ruter](../backend/config/urls.py) | [app-shell](../tests/app-shell.spec.ts) |
+| [Innlogging](specs/003-auth.md) | [Session](../src/features/auth/Session.tsx) | [accounts](../backend/accounts/views.py) | [app-shell](../tests/app-shell.spec.ts) |
+| [Profil](architecture.md#offentlige-profiler) | [ProfilePage](../src/app/ProfilePage.tsx) og [profiladresser](../src/shared/profile.ts) | [portfolio](../backend/common/portfolio.py) | [profile](../tests/profile.spec.ts) |
+| [Notes](specs/002-notes.md) | [Ruter](../src/features/notes/NotesPage.tsx) og [API](../src/features/notes/notesApi.ts) | [notes](../backend/notes/views.py) | [content](../tests/content.spec.ts) |
+| [Easy Work](specs/004-easy-work.md) | [Kart](../src/features/easy-work/StarMap.tsx) og [editor](../src/features/easy-work/StarEditor.tsx) | [easywork](../backend/easywork/views.py) og [kartlogikk](../backend/easywork/services.py) | [content](../tests/content.spec.ts) |
+| [Todo](specs/008-todo.md) | [Liste](../src/features/todo/TodoPage.tsx) og [delmål](../src/features/todo/Subtasks.tsx) | [todos](../backend/todos/views.py) | [todo](../tests/todo.spec.ts) |
+| [Habits](specs/009-habit-tracker.md) | [HabitsPage](../src/features/habits/HabitsPage.tsx) | [habits](../backend/habits/views.py) | [habits](../tests/habits.spec.ts) |
+| [Books](specs/010-books.md) | [Hylle](../src/features/books/BooksPage.tsx) og [ny bok](../src/features/books/AddBook.tsx) | [books](../backend/books/views.py) og [oppslag](../backend/books/lookup.py) | [books](../tests/books.spec.ts) |
+| [Moderering](specs/011-moderation.md) | [ReportMenu](../src/features/moderation/ReportMenu.tsx) og [kø](../src/features/moderation/ModerationPage.tsx) | [moderation](../backend/moderation/views.py) | [moderation](../tests/moderation.spec.ts) |
+| [Admin](specs/012-admin.md) | [Overview](../src/features/moderation/Overview.tsx) | [statistikk](../backend/moderation/overview.py) | [moderation](../tests/moderation.spec.ts) |
+
+## Når en endring berører flere deler
+
+- I [Notes](../src/features/notes/) ligger liste og filtrering i `NoteList`, lesing i
+  `NoteDetail`, skriving i `NoteEditor` og kommentarer i `Comments`. Notatet eier
+  koblingene til stjerner og bok. Kartets bokstjerner hører til Easy Work.
+- Notes og Easy Work deler [Markdown](../src/shared/Markdown.tsx).
+  De deler også [skjemalagring](../src/shared/useEditorSave.ts) med Books.
+  [API-klienten](../src/shared/api.ts) håndterer felles forespørsler og feil.
+- Se først etter CSS i modulmappen. [Felles stiler](../src/styles.css) brukes
+  på tvers, blant annet av både profilens stjernehimmel og kartet.
+
+Kjør `npm run build` før nettlesertestene. For Notes og Easy Work kan du starte
+med `npm run test:e2e -- tests/content.spec.ts`. Django-testene ligger i hver
+backend-modul. Se [README](../README.md) for lokalt oppsett.

@@ -28,7 +28,9 @@ begge feltene og tillater tom tekst og tom liste.
 synlige fra start med samme bredde og Markdown-editor som i Notes.
 «Cancel» og «Save star» står til høyre i en fast topplinje med sidetittelen,
 også ved redigering. Teori har delt forhåndsvisning på stor skjerm og
-«Write» og «Preview» på mobil, som i Notes. Teorifeltet har samme
+«Write» og «Preview» på mobil, som i Notes. Kartet og skjult
+forhåndsvisning av teori trenger ikke laste Markdown eller KaTeX.
+Hvis modulen ikke kan lastes, vises kildeteksten som i Notes. Teorifeltet har samme
 minste høyde og vekst med innholdet som notatfeltet. Ett Enter mellom
 tekstlinjer gir linjeskift i forhåndsvisning og lesing av teori, spørsmål
 og fasit. Sammenslåtte oppgaver beholder en kort overskrift på én linje.
@@ -172,11 +174,10 @@ Kontosletting følger Spec 003 og samme regler for slettede originalstjerner.
 Ingen automatisk retting, sanntidssamarbeid eller privat innhold.
 Google/GitHub må konfigureres for manuell skrivetesting; det finnes ingen demo-login.
 
-## Verifikasjon av lokal leveranse
+## Verifikasjon
 
-TypeScript og produksjonsbygg består. Samlet består 63 backend-tester mot
-PostgreSQL og 84 nettlesertester på mobil og skrivebord med simulerte API-svar.
-Editoren er kontrollert visuelt i begge bredder. En tidligere nettleserkontroll med to isolerte
+Se [kontrollene](../../README.md#kontroller) for bygg, backend og
+nettlesertester. En tidligere nettleserkontroll med to isolerte
 brukere mot ekte Vite/Django/PostgreSQL verifiserte opprettelse, notatkobling,
 kommentar, lån, oppdatering, øving, kartfjerning og sletting av originalen.
 Testkontoer og testinnhold ble ryddet bort. Live Google/GitHub krever egne nøkler.

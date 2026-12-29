@@ -23,6 +23,8 @@ produktvalg og koordinering. Behold helheten her; utvikling flyttes ikke til en 
 Vi utvikler prosjektet i små steg. Spesifikasjonene er et levende holdepunkt
 for avtalt oppførsel, og skal holdes i samsvar med implementasjonen.
 
+- Bruk [kodekartet](docs/code-map.md) for å finne berørte moduler og tester.
+  Oppdater kartet når inngangspunkter eller ansvar flyttes.
 - Les relevant spec i `docs/specs/` før endringer. Les `docs/architecture.md`
   når arbeidet berører arkitektur eller grensene mellom funksjonsområder.
 - Når brukeren ber om eller avtaler en endring i utseende, funksjonalitet eller

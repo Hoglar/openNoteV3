@@ -1,7 +1,8 @@
 # Kvalitet og gjennomgang
 
 Mandat: [AGENTS.md](AGENTS.md). Her kan vi samle avgrensede gjennomganger.
-Ingen ny kodegjennomgang er utført ved opprettelsen av mappen.
+Se [ytelse og minne](ytelse-og-minne.md) og
+[tidligere funn](gjennomgang-for-videre-utvikling.md).
 
 ## Grunnlag
 

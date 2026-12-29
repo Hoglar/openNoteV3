@@ -31,9 +31,11 @@ test('portfolio, bio, old aliases and full named apps', async ({ page }, info) =
         expect(url.searchParams.get('owner')).toBe('ada');
         return ok({ owner: author, count: 1, results: [{ book, status: 'want', readings: [] }] });
       case '/api/notes/': return ok({ count: 0, results: [] });
+      case '/api/stars/0/':
+        return ok({ ...stars[0], owner: author, exercises: [], theory: '', updated_at: '2026-12-28' });
       case '/api/map/':
         expect(url.searchParams.get('owner')).toBe('ada');
-        return ok({ owner: author, connections: [], entries: stars.map(star => ({ ...star, star })) });
+        return ok({ owner: author, connections: [], entries: stars.map(star => ({ x: star.x, y: star.y, star: { ...star, owner: author, exercise_count: 0 } })) });
       default: return ok({ count: 0, results: [] });
     }
   });
@@ -44,7 +46,7 @@ test('portfolio, bio, old aliases and full named apps', async ({ page }, info) =
   await expect(page.getByText(bio)).toBeVisible();
   const requests = await page.evaluate(() => performance.getEntriesByType('resource').map(entry => entry.name));
   expect(requests.filter(url => url.includes('/api/profiles/'))).toHaveLength(1);
-  expect(requests.some(url => /\/Markdown-[^/]+\.js/.test(url))).toBe(false);
+  expect(requests.some(url => /\/MarkdownRenderer-[^/]+\.js/.test(url))).toBe(false);
   await expect(page.getByRole('heading', { name: 'Featured notes' })).toBeVisible();
   await expect(page.locator('.profile-notes a')).toHaveCount(3);
   await expect(page.locator('.profile-field a')).toHaveCount(4);
@@ -60,6 +62,8 @@ test('portfolio, bio, old aliases and full named apps', async ({ page }, info) =
   await expect(page.getByText('Updated bio')).toBeVisible();
   await page.getByRole('link', { name: 'Integration', exact: true }).press('Enter');
   await expect(page).toHaveURL('/easy-work/stars/0');
+  await expect(page.getByRole('heading', { name: 'Integration', exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Connect', exact: true })).toBeVisible();
   await page.goto('/Ada/books');
   await expect(page).toHaveURL('/books/Ada');
   await expect(page.locator('.book-card')).toContainText('Dune');

@@ -1,3 +1,4 @@
+import './report.css';
 import { useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useSession } from '../auth/Session';
