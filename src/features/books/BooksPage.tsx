@@ -1,4 +1,5 @@
 import { appPath } from '../../shared/profile';
+import { preconnect } from 'react-dom';
 import { ProfileNav, PublicProfile } from '../../shared/PublicProfile';
 import { useState } from 'react';
 import { Link, NavLink, Route, Routes, useParams } from 'react-router';
@@ -11,6 +12,7 @@ import { BookDetail } from './BookDetail';
 import './books.css';
 
 export default function BooksPage() {
+  preconnect('https://covers.openlibrary.org', { crossOrigin: 'anonymous' });
   const { user } = useSession();
   return <section className="content-page feature-page books">
     <header className="toolbar"><h1>Books</h1>

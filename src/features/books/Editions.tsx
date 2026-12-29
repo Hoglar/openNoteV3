@@ -14,7 +14,7 @@ function language(code: string) {
 export function Thumbnail({ book }: { book: Draft }) {
   return <span className="edition-thumbnail" aria-hidden="true">
     {book.title.slice(0, 1)}
-    <CoverImage key={book.cover_id || book.isbn} book={book} />
+    <CoverImage size="S" key={book.cover_id || book.isbn} book={book} />
   </span>;
 }
 

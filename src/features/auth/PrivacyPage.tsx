@@ -49,7 +49,8 @@ export function PrivacyPage() {
       <p>Book covers load automatically from the Internet Archive via <a className="text-link" href="https://openlibrary.org/dev/docs/api/covers">Open Library</a>.
         Your browser shares your IP address and the ISBN or cover ID with the image provider,
         without sending the address of the openNote page. For books without a cover ID or ISBN, our server
-        searches Open Library using the public title and author to find a cover.</p>
+        searches Open Library using the public title and author and saves a matching cover ID
+        in the shared catalogue.</p>
 
       <h2>Private tasks</h2>
       <p>Only you can access your Todo list through openNote. We store each task’s text,

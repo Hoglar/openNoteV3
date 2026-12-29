@@ -120,7 +120,11 @@ test('choose an edition, return to results and save its ISBN and page count', as
     coverToken: 'signed', isbn: '9780441172719', pages: 896 };
   const hit = { ...book, work: 'OL893414W', cover_id: 456, pages: 605 };
   const pages: number[] = [];
-  await page.route('https://covers.openlibrary.org/**', route => route.fulfill({ status: 404 }));
+  const images: string[] = [];
+  await page.route('https://covers.openlibrary.org/**', route => {
+    images.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 404 });
+  });
   await page.route('**/api/**', route => {
     const request = route.request();
     const path = new URL(request.url()).pathname;
@@ -145,6 +149,7 @@ test('choose an edition, return to results and save its ISBN and page count', as
   await page.goto('/books/add');
   await page.getByPlaceholder('Title, author or ISBN').fill('Dune');
   await page.getByRole('button', { name: 'Open Library' }).click();
+  await expect.poll(() => images).toContain('/b/id/456-S.jpg');
   await page.getByRole('button', { name: /Choose edition/ }).click();
   await page.getByRole('button', { name: /1965/ }).click();
   await expect(page.getByLabel('ISBN (optional)')).toHaveValue('');
@@ -153,6 +158,7 @@ test('choose an edition, return to results and save its ISBN and page count', as
   await page.getByRole('button', { name: 'Next' }).click();
   const choice = page.getByRole('button', { name: /1990.*English.*Ace/ });
   await expect(choice).toBeVisible();
+  await expect.poll(() => images).toContain('/b/id/1234-S.jpg');
   expect(await page.locator('.books').evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
   await page.screenshot({ path: info.outputPath('edition.png') });
   await choice.click();
@@ -162,4 +168,30 @@ test('choose an edition, return to results and save its ISBN and page count', as
   await page.getByRole('button', { name: 'Add to my library' }).click();
   await expect(page).toHaveURL('/books/' + book.id);
   expect(pages).toEqual([1, 2]);
+});
+
+test('Books connects early and defers offscreen covers until scrolling', async ({ page }) => {
+  const books = Array.from({ length: 20 }, (_, i) => ({
+    ...row, book: { ...book, id: String(i), cover_id: 100 + i },
+  }));
+  const requested: string[] = [];
+  await page.route('**/api/**', route => {
+    const path = new URL(route.request().url()).pathname;
+    if (path === '/api/auth/session/') return route.fulfill({ json: { user: owner, csrfToken: 'csrf', providers: [] } });
+    if (path.endsWith('/cover/')) requested.push(path);
+    return route.fulfill({ json: { owner, ...list(books) } });
+  });
+  await page.route('https://covers.openlibrary.org/**', route => {
+    requested.push(new URL(route.request().url()).pathname);
+    return route.fulfill({ status: 404 });
+  });
+  await page.goto('/books');
+  await expect(page.locator('link[rel="preconnect"][href="https://covers.openlibrary.org"]')).toHaveCount(1);
+  const last = page.locator('.book-card').last();
+  await expect(last).not.toBeInViewport();
+  await expect.poll(() => requested).toContain('/b/id/100-M.jpg');
+  expect(requested).not.toContain('/b/id/119-M.jpg');
+  await last.scrollIntoViewIfNeeded();
+  await expect.poll(() => requested).toContain('/b/id/119-M.jpg');
+  expect(requested.some(path => path.endsWith('/cover/'))).toBe(false);
 });

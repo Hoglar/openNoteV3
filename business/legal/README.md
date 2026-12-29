@@ -86,3 +86,15 @@ og [interesseavveiing](https://www.datatilsynet.no/rettigheter-og-plikter/virkso
 ## Neste mulige oppgaver
 
 - Vurdere lisenser og vilkår for innhold som brukere deler eller låner.
+
+### Omslag fra Open Library, vurdert 29. desember 2026
+
+For den offentlige norske bokhyllen anbefales fortsatt direkte bildelenking.
+[Omslags-API-et](https://openlibrary.org/dev/docs/api/covers) ber offentlige
+nettsider bruke covers.openlibrary.org. [Generelle API-råd](https://openlibrary.org/developers/api)
+oppfordrer til mellomlagring, men [lisensinformasjonen](https://openlibrary.org/developers/licensing)
+tar forbehold om eksisterende rettigheter. Ingen generell tillatelse til å
+lagre og vise egne kopier av alle omslag ble funnet. Dette avklarer ikke
+rettighetene for enkeltbilder eller om en kortvarig mellomtjener er tillatt.
+Avklar vilkår og rettighetsgrunnlag før eventuell egen bildedistribusjon.
+For å redusere ventetid kan Books prioritere lagring av bekreftede omslags-ID-er.

@@ -86,6 +86,13 @@ andres offentlige bokhyller og skrive vanlige notater om en bok.
     fra en annen utgave. Ved manglende treff, feil eller tomt bilde beholdes
     CSS-omslaget uten at innholdet flytter seg eller lesingen blokkeres.
 
+13. Books forbereder forbindelsen til Open Library når bokmodulen åpnes.
+    Synlige omslag prioriteres. Søk og utgavelister bruker små bilder,
+    bokhylle, profil og bokside bruker mellomstore bilder.
+    Ved treff på tittel og forfatter lagres omslags-ID i katalogen, også
+    for eldre bøker. Senere visninger trenger ikke nytt søk etter ID-en.
+    Bøker med ISBN kan fortsatt hente bildet direkte uten metadataoppslag.
+
 ## Avgrensning
 
 - Omslag hentes automatisk fra Open Library når boka vises. Nettleseren

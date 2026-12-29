@@ -9,6 +9,7 @@ from django.core.cache import cache
 from rest_framework import serializers
 from rest_framework.exceptions import Throttled
 
+from .models import Book
 from .serializers import isbn13
 
 
@@ -108,7 +109,7 @@ def cover_match(documents, title, author):
         return None
     for doc in documents:
         cover = doc.get('cover_i')
-        if type(cover) is not int or cover <= 0 or normalized(doc.get('title', '')) != title:
+        if type(cover) is not int or not 0 < cover < 2**53 or normalized(doc.get('title', '')) != title:
             continue
         authors = doc.get('author_name')
         if not isinstance(authors, list) or not all(isinstance(name, str) for name in authors):
@@ -138,8 +139,14 @@ def cover_id(book):
         return None
     finally:
         cache.set('books:cover:busy', True, 1)
-    cache.set(key, result or 0, 86400 if result else 3600)
-    return result
+    if result is None:
+        cache.set(key, 0, 3600)
+        return None
+    # A concurrent lookup or edition selection may already have supplied an ID.
+    if Book.objects.filter(pk=book.pk, cover_id__isnull=True, isbn='',
+                           title=book.title, author=book.author).update(cover_id=result):
+        return result
+    return Book.objects.filter(pk=book.pk).values_list('cover_id', flat=True).first()
 
 
 def edition_details(entry):

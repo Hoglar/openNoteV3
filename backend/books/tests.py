@@ -119,7 +119,7 @@ class BooksTests(TestCase):
                          'query': 'Missing'}, format='json').status_code, 400)
 
     @patch('books.lookup.fetch')
-    def test_cover_requires_matching_catalogue_metadata_and_caches_result(self, fetch):
+    def test_cover_requires_matching_catalogue_metadata_and_persists_result(self, fetch):
         self.client.force_authenticate(None)
         cache.delete('books:cover:busy')
         self.addCleanup(cache.delete, 'books:cover:busy')
@@ -128,11 +128,28 @@ class BooksTests(TestCase):
             {"title":"A book II","author_name":["An author"],"cover_i":2},
             {"title":"A book","author_name":["An author"],"cover_i":"url"},
             {"title":"A BOOK","author_name":["An Author"],"cover_i":12}]}"""
-        for _ in range(2):
-            self.assertEqual(self.client.get(self.url + 'cover/?title=ignored').json(), {'coverId': 12})
+        self.assertEqual(self.client.get(self.url + 'cover/?title=ignored').json(), {'coverId': 12})
+        cache.delete(f"book-cover:{self.book['id']}")
+        self.assertEqual(self.client.get(self.url).json()['cover_id'], 12)
+        shelf = self.client.get(self.base + 'library/', {'owner': self.a.pk}).json()
+        self.assertEqual(shelf['results'][0]['book']['cover_id'], 12)
+        self.assertEqual(self.client.get(self.url + 'cover/').json(), {'coverId': 12})
         fetch.assert_called_once_with('https://openlibrary.org/search.json', {
             'title': 'A book', 'author': 'An author', 'fields': 'title,author_name,cover_i', 'limit': 8,
         })
+
+    @patch('books.lookup.fetch')
+    def test_cover_lookup_preserves_a_concurrent_selection(self, fetch):
+        cache.delete('books:cover:busy')
+        self.addCleanup(cache.delete, 'books:cover:busy')
+
+        def concurrent_selection(*args):
+            Book.objects.filter(pk=self.book['id']).update(cover_id=42)
+            return '{"docs":[{"title":"A book","author_name":["An author"],"cover_i":12}]}'
+
+        fetch.side_effect = concurrent_selection
+        self.assertEqual(self.client.get(self.url + 'cover/').json(), {'coverId': 42})
+        self.assertEqual(self.client.get(self.url).json()['cover_id'], 42)
 
     @patch('books.lookup.fetch')
     def test_cover_miss_and_provider_failure_are_cached(self, fetch):
