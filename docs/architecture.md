@@ -18,7 +18,8 @@ oppgaver. Delmål tilhører én oppgave og arver tilgang og sletting via den. To
 
 [Habits](specs/009-habit-tracker.md) lastes ved åpning. Django avgrenser alle
 oppslag til eieren, lagrer én rad per registrert vanedag og låser vanen ved
-oppdatering. Kalender, automatisk gjennomføring og statistikk beregnes ved
+oppdatering. Målinger lagrer dagsmålet slik at økninger ikke endrer låste dager.
+Kalender, automatisk gjennomføring og statistikk beregnes ved
 lesing fra samme regler. Det trengs ingen nattjobb eller lagrede statistikkopier.
 
 [Books](specs/010-books.md) skiller felles bokdata fra den enkelte leserens

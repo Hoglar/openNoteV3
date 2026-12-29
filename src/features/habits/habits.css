@@ -21,14 +21,18 @@
 .habit-list th:first-child { position: sticky; left: 0; z-index: 1; background: #101a24; padding: 6px 10px; text-align: left; min-width: var(--names); max-width: var(--names); }
 .habit-list a { display: block; color: var(--habit); font-size: 15px; padding: 5px 0; }
 .habit-list a:hover { text-decoration: underline; }
-.habit-list .today, .habit-list .active { color: #d9faff; font-weight: 700; }
-.habit-list tfoot td, .habit-list tfoot th { padding-block: 12px; border: 0; }
+.habit-list .today { color: #d9faff; font-weight: 700; }
 .habit-cell { display: block; width: 100%; height: 32px; padding: 0; background: #192735; border: 1px solid #2c4153; color: #acbfcd; border-radius: 4px; font-size: 16px; }
 .habit-cell.done { background: var(--habit); color: #0a1721; border-color: transparent; }
 .habit-cell.recorded { color: var(--habit); background: color-mix(in srgb,var(--habit) 20%,#0a1620); }
 .habit-cell.slip { color: #ffa9a9; background: #452231; border-color: #a65362; }
 .habit-cell.off { background: #101923; color: #516170; border-color: #1e2b35; }
 .habit-cell[aria-current] { box-shadow: 0 0 0 2px var(--habit); }
+.habit-cell.reached {
+  color: #fff; border: 2px solid var(--habit);
+  background: color-mix(in srgb, var(--habit) 36%, #0a1620);
+  box-shadow: 0 0 7px color-mix(in srgb, var(--habit) 65%, transparent);
+}
 .habit-cell:focus-visible, .habit-chart button:focus-visible { outline: 2px solid white; outline-offset: -2px; }
 .habit-modal { margin: auto; max-height: 90dvh; width: min(94vw, 460px); padding: clamp(16px,4vw,28px); color: inherit; background: #101d29; border: 1px solid #385467; border-radius: 8px; }
 .habit-modal::backdrop { background: #020710cd; }

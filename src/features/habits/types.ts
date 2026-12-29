@@ -1,7 +1,8 @@
 export type Day = {
   date: string;
   amount: number | null;
-  status: 'empty' | 'done' | 'recorded' | 'slip' | 'pending' | 'off';
+  goal?: number | null;
+  status: 'reached' | 'marked' | 'empty' | 'done' | 'recorded' | 'slip' | 'pending' | 'off';
 };
 
 export type Habit = {
@@ -33,6 +34,6 @@ export function schedule(h: Habit) {
 }
 export function describeDay(h: Habit, day: Day) {
   const status = { off: 'Not scheduled', empty: 'Not logged', pending: 'In progress', done: 'Done',
-    recorded: 'Recorded', slip: 'Slip' }[day.status];
+    reached: 'Goal reached', marked: 'Marked for midnight', recorded: 'Recorded', slip: 'Slip' }[day.status];
   return [status, day.amount !== null && day.amount + ' ' + h.unit].filter(Boolean).join(' · ');
 }

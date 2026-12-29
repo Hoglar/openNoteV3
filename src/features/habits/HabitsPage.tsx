@@ -2,7 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState, type CSSProperties } from
 import { Link, useNavigate, useParams } from 'react-router';
 import { useSession } from '../auth/Session';
 import { useMutation, useResource } from '../../shared/api';
-import { LogDay, NewHabit } from './HabitForms';
+import { IncreaseGoal, LogDay, NewHabit } from './HabitForms';
 import { describeDay, prettyDate, schedule, type Day, type Habit, type Detail } from './types';
 import './habits.css';
 
@@ -27,6 +27,7 @@ export default function HabitsPage() {
 
 function Dashboard({ id }: { id?: string }) {
   const [year, setYear] = useState<number>();
+  const [raising, setRaising] = useState(false);
   const [creating, setCreating] = useState(false);
   const [selection, setSelection] = useState<Selection>();
   const path = id ? '/api/habits/' + encodeURIComponent(id) + '/' + (year ? '?year=' + year : '') : '/api/habits/';
@@ -36,12 +37,15 @@ function Dashboard({ id }: { id?: string }) {
   const navigate = useNavigate();
   const today = data?.today;
   useEffect(() => {
-    if (!today || selection || creating) return;
+    if (!today || creating || raising) return;
     const timer = window.setInterval(() => {
-      if (localDate.format(new Date()) !== today) reload();
+      if (localDate.format(new Date()) !== today) {
+        setSelection(undefined);
+        reload();
+      }
     }, 60000);
     return () => window.clearInterval(timer);
-  }, [today, creating, selection, reload]);
+  }, [today, creating, raising, reload]);
 
   if (error) return <><Link to="/habits">← Habits</Link><p role="alert">{error}</p><button onClick={reload}>Try again</button></>;
   if (!data) return <p role="status">Loading habits…</p>;
@@ -49,6 +53,7 @@ function Dashboard({ id }: { id?: string }) {
   function saved() {
     setSelection(undefined);
     setCreating(false);
+    setRaising(false);
     reload();
   }
   return <>
@@ -60,13 +65,14 @@ function Dashboard({ id }: { id?: string }) {
       <div className="habit-caption"><span>Today · {prettyDate(data.today)}</span><span>Oslo time</span></div>
       {data.habits.length ? <>
         <HabitTable habits={data.habits} today={data.today} pick={pick} />
-        <p className="habit-hint">Select a day to log or correct it. Open a habit’s name for statistics.</p>
+        <p className="habit-hint">Log today or select a past day to view it. Open a habit’s name for statistics.</p>
         <Legend />
       </> : <div className="habit-empty"><h2>Start with one small habit</h2>
         <p>Check off a routine, measure a goal or track days without a slip.</p></div>}
       {creating && <NewHabit today={data.today} close={() => setCreating(false)} saved={saved} />}
     </> : <>
-      <History habit={data.habit} pick={pick} today={data.today} setYear={setYear} />
+      {raising && <IncreaseGoal habit={data.habit} close={() => setRaising(false)} saved={saved} />}
+      <History increase={() => setRaising(true)} habit={data.habit} pick={pick} today={data.today} setYear={setYear} />
       <button className="quiet remove-habit" disabled={mutation.busy} onClick={() => {
         if (window.confirm('Delete this habit and all its history? This cannot be undone.')) {
           void mutation.run(async () => {
@@ -77,18 +83,18 @@ function Dashboard({ id }: { id?: string }) {
       }}>Delete habit</button>
       {mutation.error && <p role="alert">{mutation.error}</p>}
     </>}
-    {selection && <LogDay {...selection} close={() => setSelection(undefined)} saved={saved} />}
+    {selection && <LogDay locked={selection.day.date !== data.today} {...selection} close={() => setSelection(undefined)} saved={saved} />}
   </>;
 }
 
 function Legend() {
-  return <div className="habit-legend"><span>✓ Done</span><span>◒ Recorded</span><span>× Slip</span>
+  return <div className="habit-legend"><span>✓ Done</span><span>◇ Goal reached</span><span>◒ Recorded</span><span>× Slip</span>
     <span>… In progress</span><span>· Not logged</span><span>– Off</span></div>;
 }
 
 function Cell({ habit, day, pick, today }: Selection & { pick: Pick; today: string }) {
   const label = habit.name + ' · ' + prettyDate(day.date) + ' · ' + describeDay(habit, day);
-  const symbols = { empty: '·', done: '✓', slip: '×', pending: '…', recorded: '◒', off: '–' };
+  const symbols = { reached: '◇', marked: '…', empty: '·', done: '✓', slip: '×', pending: '…', recorded: '◒', off: '–' };
   return <button className={'habit-cell ' + day.status} title={label} aria-label={label}
     aria-current={day.date === today ? 'date' : undefined} disabled={day.status === 'off'}
     onClick={() => pick(habit, day)}>{symbols[day.status]}</button>;
@@ -113,15 +119,12 @@ function HabitTable({ habits, today, pick }: { habits: Habit[]; today: string; p
           <Cell habit={h} day={day} today={today} pick={pick} />
         </td>)}
       </tr>)}</tbody>
-      <tfoot><tr><th scope="row">Completed</th>{days.map((day, i) => {
-        const total = habits.filter(h => h.days[i]?.status === 'done').length;
-        return <td key={day.date} className={total ? 'active' : ''}>{total}</td>;
-      })}</tr></tfoot>
     </table>
   </div>;
 }
 
-function History({ habit: h, today, pick, setYear }: {
+function History({ habit: h, today, pick, setYear, increase }: {
+  increase: () => void;
   habit: Detail; today: string; pick: Pick; setYear: (year: number) => void;
 }) {
   const year = yearOf(h.days[0].date);
@@ -138,6 +141,7 @@ function History({ habit: h, today, pick, setYear }: {
     <Link to="/habits" className="back-link">← Habits</Link>
     <h1>{h.name}</h1>
     <p>{schedule(h)} · Since {prettyDate(h.start)}{h.goal && ' · Goal ' + Number(h.goal) + ' ' + h.unit}</p>
+    {h.goal && <button onClick={increase}>Increase goal</button>}
     <dl>{[['Current streak', current], ['Best streak', best], ['Success rate', rate === null ? '—' : rate + '%'],
       ['Days completed', completed]].map(([label, value], i) =>
       <div key={label}><dt>{label}</dt><dd>{value}{i < 2 && <small> {value === 1 ? period.slice(0, -1) : period}</small>}</dd></div>)}</dl>
@@ -160,7 +164,7 @@ function History({ habit: h, today, pick, setYear }: {
       </div>
     </div>
     <Legend />
-    <p className="habit-hint">Rows run Monday to Sunday. Select a day to see or correct its entry. Oslo time.</p>
+    <p className="habit-hint">Rows run Monday to Sunday. Earlier days are locked at midnight. Oslo time.</p>
   </div>;
 }
 

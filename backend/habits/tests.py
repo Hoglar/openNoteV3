@@ -24,6 +24,9 @@ class HabitTests(TestCase):
         self.assertEqual(result.status_code, 201, result.data)
         self.url = self.list_url + str(result.data['id']) + '/'
 
+    def on_day(self, day):
+        self.clock.return_value = date(2026, 3, day)
+
     def record(self, day, operation='mark', code=204, **kwargs):
         result = self.client.post(self.url + 'record/', {'date': f'2026-03-{day:02}', 'operation': operation,
                                                         **kwargs}, format='json')
@@ -34,7 +37,7 @@ class HabitTests(TestCase):
 
     def test_private_and_delete(self):
         self.create()
-        self.record(2)
+        self.record(18)
         for user in [None, User.objects.create_user()]:
             self.client.force_authenticate(user)
             self.assertEqual(self.client.get(self.list_url).status_code, 403)
@@ -49,21 +52,22 @@ class HabitTests(TestCase):
         self.assertEqual(self.client.delete(self.url).status_code, 204)
         self.assertFalse(Entry.objects.exists())
         self.create()
-        self.record(3)
+        self.record(18)
         self.user.delete()
         self.assertFalse(Habit.objects.exists())
         self.assertFalse(Entry.objects.exists())
 
     def test_sum_goal_and_corrections(self):
         self.create(kind='measure', unit='min', goal=30, strict=True)
+        self.on_day(17)
         self.record(17, 'mark', 400)
         self.record(17, 'add', amount=15)
         self.assertEqual(self.stats()['completed'], 0)
         self.record(17, 'add', amount=20)
-        self.assertEqual(self.stats()['completed'], 1)
+        self.assertEqual(self.stats()['completed'], 0)
         overview = self.client.get(self.list_url).json()['habits'][0]['days']
         self.assertEqual(len(overview), 30)
-        self.assertEqual(overview[-2]['amount'], 35)
+        self.assertEqual(overview[-1]['amount'], 35)
         self.record(17, 'set', amount=0)
         self.assertEqual(self.stats()['completed'], 0)
         self.assertEqual(Entry.objects.get().amount, 0)
@@ -75,53 +79,85 @@ class HabitTests(TestCase):
         self.record(18, 'add', amount=10)
         self.assertEqual(self.stats()['completed'], 0)
         self.record(18, 'add', amount=10)
-        self.assertEqual(self.stats()['current'], 1)
+        self.assertEqual(self.stats()['current'], 0)
         self.record(18, 'add', amount=60)
         self.record(18, 'unmark', code=400)
         day = self.client.get(self.list_url).json()['habits'][0]['days'][-1]
-        self.assertEqual((day['status'], day['amount']), ('done', 80))
+        self.assertEqual((day['status'], day['amount']), ('reached', 80))
         self.record(18, 'set', amount=5)
         self.assertEqual(self.stats()['completed'], 0)
         self.record(18)
-        self.assertEqual(self.stats()['completed'], 1)
+        self.assertEqual(self.stats()['completed'], 0)
+        self.assertEqual(self.client.get(self.list_url).json()['habits'][0]['days'][-1]['status'], 'marked')
         self.record(18, 'unmark')
         self.assertEqual(self.stats()['completed'], 0)
 
     def test_measurement_without_goal_is_manual(self):
         self.create(kind='measure', unit='steps')
+        self.on_day(17)
         self.record(17, 'add', amount=5000)
         self.assertEqual(self.stats()['completed'], 0)
         self.record(17)
         self.assertEqual(self.stats()['completed'], 1)
 
+    def test_increase_goal_preserves_closed_days(self):
+        self.create(kind='measure', unit='reps', goal=20, strict=True)
+        url = self.url + 'increase-goal/'
+        self.record(18, 'add', amount=20)
+        self.assertEqual(self.stats()['completed'], 0)
+        self.on_day(19)
+        self.assertEqual(self.stats()['completed'], 1)
+        for operation in ('set', 'add', 'clear', 'mark', 'unmark'):
+            self.record(18, operation, 400, amount=1)
+        self.record(19, 'add', amount=25)
+        self.client.force_authenticate(User.objects.create_user(display_name='Other'))
+        self.assertEqual(self.client.post(url, {'goal': 30}, format='json').status_code, 404)
+        self.client.force_authenticate(self.user)
+        self.assertEqual(self.client.post(url, {'goal': 30}, format='json').status_code, 204)
+        for invalid in (29, 30, 0):
+            self.assertEqual(self.client.post(url, {'goal': invalid}, format='json').status_code, 400)
+        days = self.client.get(self.list_url).json()['habits'][0]['days']
+        self.assertEqual([(d['status'], d['goal']) for d in days[-2:]], [('done', 20), ('recorded', 30)])
+        self.record(19, 'add', amount=55)
+        self.assertEqual(self.stats()['completed'], 1)
+        self.on_day(20)
+        self.assertEqual(self.stats()['completed'], 2)
+
     def test_weekly(self):
         self.create(frequency='weekly', target=3)
         for d in [2, 3, 4, 5, 9, 10, 11, 16, 17]:
+            self.on_day(d)
             self.record(d)
+        self.on_day(18)
         self.assertEqual(self.stats(), dict(current=2, best=2, completed=9, rate=100))
         self.clock.return_value = date(2026, 3, 23)
         self.assertEqual(self.stats(), dict(current=0, best=2, completed=9, rate=66.7))
-        self.record(18)
-        self.assertEqual(self.stats()['current'], 3)
+        self.record(18, code=400)
+        self.assertEqual(self.stats()['current'], 0)
 
     def test_weekdays_and_flexible(self):
         self.create(frequency='weekdays', weekdays=[0], kind='measure', goal=30, unit='min')
         self.record(1, code=400)
         self.record(3, code=400)
         self.record(23, code=400)
+        self.on_day(9)
         self.record(9, 'add', amount=15)
         self.record(9)
+        self.on_day(16)
         self.record(16)
+        self.assertEqual(self.stats()['current'], 1)
+        self.on_day(17)
         self.assertEqual(self.stats()['current'], 2)
-        self.record(16, 'unmark')
-        self.assertEqual(self.stats()['current'], 0)
+        self.record(16, 'unmark', 400)
 
     def test_avoid(self):
         self.create(kind='avoid', start='2026-03-11')
+        self.on_day(13)
         self.record(13)
+        self.on_day(18)
         self.assertEqual(self.stats(), dict(current=4, best=4, completed=6, rate=85.7))
-        self.record(13, 'unmark')
-        self.assertEqual(self.stats()['current'], 7)
+        self.record(13, 'unmark', 400)
+        self.assertEqual(self.stats()['current'], 4)
         self.assertEqual(self.client.get(self.url).json()['habit']['days'][76]['status'], 'pending')
 
     def test_monthly_and_leap_year(self):

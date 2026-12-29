@@ -1,10 +1,12 @@
+from collections import Counter
+
 from django.db import transaction
 from django.db.models import F, Prefetch, Q
 from django.http import HttpResponse
 from django.shortcuts import get_object_or_404
 from django.views.decorators.csrf import csrf_protect
 from django.views.decorators.http import require_POST
-from rest_framework import serializers, viewsets
+from rest_framework import permissions, serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
@@ -50,6 +52,12 @@ class NoteViewSet(viewsets.ModelViewSet):
         # Saving an edit must not overwrite views recorded since the note was fetched.
         return queryset.select_related('book').defer('view_count', 'pinned').prefetch_related(
             Prefetch('stars', queryset=Star.summaries()))
+
+    @action(detail=False, methods=['get'], permission_classes=[permissions.IsAuthenticated])
+    def topics(self, request):
+        rows = Note.visible().filter(owner=request.user).values_list('tags', flat=True)
+        counts = Counter(tag for tags in rows.iterator() for tag in tags)
+        return Response([tag for tag, _ in counts.most_common(500)])
 
     @action(detail=True, methods=['post'])
     def pin(self, request, pk=None):

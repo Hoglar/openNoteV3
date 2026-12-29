@@ -77,11 +77,37 @@ export function NewHabit({ today, close, saved }: Controls & { today: string }) 
   </Modal>;
 }
 
-export function LogDay({ habit: h, day, close, saved }: Controls & { habit: Habit; day: Day }) {
+export function IncreaseGoal({ habit, close, saved }: Controls & { habit: Habit }) {
+  const mutation = useMutation();
+  const [goal, setGoal] = useState('');
+  const current = Number(habit.goal);
+  return <Modal title="Increase goal" close={close} mutation={mutation}>
+    <form onSubmit={event => {
+      event.preventDefault();
+      void mutation.run(async () => {
+        await mutation.send('/api/habits/' + habit.id + '/increase-goal/', 'POST', { goal });
+        saved();
+      });
+    }}>
+      <p>{habit.name} · {current} {habit.unit} per day</p>
+      <label>New daily goal ({habit.unit})<input type="number" required min={(current + 0.001).toFixed(3)}
+        step="0.001" max="999999999.999" value={goal} onChange={e => setGoal(e.target.value)} /></label>
+      <p>Applies from today. Earlier days keep their goals. You can’t lower this goal later.</p>
+      <button className="primary-button" disabled={Number(goal) <= current}>Save higher goal</button>
+    </form>
+  </Modal>;
+}
+
+export function LogDay({ habit: h, day, locked, close, saved }: Controls & { habit: Habit; day: Day; locked: boolean }) {
   const mutation = useMutation();
   const [amount, setAmount] = useState('');
   const goalReached = h.goal != null && day.amount !== null && day.amount >= Number(h.goal);
-  const marked = h.kind === 'avoid' ? day.status === 'slip' : day.status === 'done';
+  const marked = h.kind === 'avoid' ? day.status === 'slip' : day.status === 'done' || day.status === 'marked';
+  if (locked) return <Modal title={h.name} close={close} mutation={mutation}>
+    <p>{prettyDate(day.date)} · {describeDay(h, day)}</p>
+    {day.goal != null && <p>Daily goal · {day.goal} {h.unit}</p>}
+    <p>This day is locked. Only today can be changed (Oslo time).</p>
+  </Modal>;
   function record(operation: string, value?: string) {
     void mutation.run(async () => {
       await mutation.send('/api/habits/' + h.id + '/record/', 'POST', { date: day.date, operation, amount: value });
@@ -101,7 +127,8 @@ export function LogDay({ habit: h, day, close, saved }: Controls & { habit: Habi
       <div className="habit-options"><button className="primary-button" value="add">Add amount</button>
         {day.amount !== null && <button value="set">Replace total</button>}</div>
       <p>{h.goal
-        ? `Automatically completed at ${Number(h.goal)} ${h.unit}.${h.strict ? '' : ' You can also mark it complete below the goal.'}`
+        ? goalReached ? 'Goal reached. Keep adding until midnight, when the day counts as complete.'
+          : `Goal: ${Number(h.goal)} ${h.unit}. Completion counts at midnight.`
         : 'Measurements and the checkmark are saved separately.'}</p>
     </form>}
     {!h.strict && !goalReached && <button disabled={!!amount} onClick={() => record(marked ? 'unmark' : 'mark')}>

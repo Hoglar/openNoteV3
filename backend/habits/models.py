@@ -25,6 +25,7 @@ class Habit(models.Model):
 class Entry(models.Model):
     habit = models.ForeignKey(Habit, related_name='entries', on_delete=models.CASCADE)
     date = models.DateField()
+    daily_goal = models.DecimalField(max_digits=12, decimal_places=3, null=True)
     marked = models.BooleanField(default=False)
     amount = models.DecimalField(max_digits=12, decimal_places=3, null=True)
 

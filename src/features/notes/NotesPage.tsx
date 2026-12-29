@@ -6,6 +6,7 @@ import { useSession } from '../auth/Session';
 import { api, dateLabel, useMutation, useResource } from '../../shared/api';
 import { PublicProfile, ProfileNav, ShareLink } from '../../shared/PublicProfile';
 import { appPath, profilePath } from '../../shared/profile';
+import { TopicField } from './TopicField';
 import { BookPicker } from "./BookPicker";
 import type { Author, Book, Comment, Note, NoteSummary, Page, StarSummary } from '../../shared/api';
 import { CopyMarkdown, Feedback, Pagination, useUnsaved, WriteGate } from '../../shared/Content';
@@ -165,15 +166,16 @@ function NoteEditor({ initial }: { initial?: Note }) {
     const result = await mutation.send<Note>(initial ? `/api/notes/${initial.id}/` : '/api/notes/', initial ? 'PATCH' : 'POST', { title, body, tags: tags.split(',').map(t => t.trim()).filter(Boolean), star_ids: stars.map(s => s.id), book_id: book?.id ?? null });
     markSaved(); navigate({ pathname: `/notes/${result.id}`, search: sourceId ? "" : search });
   }); }}>
-    <label>Title<input value={title} onChange={e => setTitle(e.target.value)} maxLength={160} required /></label>
+    <div className="note-heading-fields">
+      <label>Title<input value={title} onChange={e => setTitle(e.target.value)} maxLength={160} required /></label>
+      <TopicField value={tags} onChange={setTags} />
+    </div>
     {sourceId && <Feedback resource={source} />}
     {book && <div className="actions"><span>Book · {book.title} · {book.author}</span>
       <button type="button" onClick={() => setChosen(null)}>Unlink book</button></div>}
     <MarkdownEditor allowSinglePane label="Note text" value={body} onChange={setBody} />
-    <details className="note-options" open={Boolean(initial?.tags.length || initial?.stars.length)}>
-      <summary>Topics and links</summary>
-      <label>Topics<input value={tags} onChange={e => setTags(e.target.value)} placeholder="math, integration" aria-describedby="topic-help" /></label>
-      <p className="muted" id="topic-help">Separate topics with commas. Add up to ten.</p>
+    <details className="note-options" open={Boolean(initial?.stars.length)}>
+      <summary>Links</summary>
       <StarPicker selected={stars} onChange={setStars} />
       {!book && !pending && <BookPicker select={setChosen} />}
     </details>

@@ -33,6 +33,13 @@ class NotesTests(TestCase):
         self.assertEqual(self.client.post('/api/notes/', {}, format='json').status_code, 403)
         self.assertEqual(self.client.post(self.comments, {'body': 'x'}, format='json').status_code, 403)
 
+    def test_topics_are_personal_and_ranked(self):
+        Note.objects.create(owner=self.owner, title='Test', tags=['fourier'])
+        Note.objects.create(owner=self.reader, title='Other', tags=['other'])
+        self.assertEqual(self.client.get('/api/notes/topics/').json(), ['fourier', 'matematikk'])
+        self.client.force_authenticate(None)
+        self.assertEqual(self.client.get('/api/notes/topics/').status_code, 403)
+
     def test_summary_has_bounded_plain_excerpt(self):
         self.note.body = '## Integral $x^2$\n\n**Les** [mer](https://example.org) ' + 'tekst ' * 200
         self.note.save()

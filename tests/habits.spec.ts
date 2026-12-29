@@ -27,7 +27,7 @@ for (const strict of [true, false]) test(`create, measure and correct a private 
   let failed = false;
   const days = (year: number, count: number) => Array.from({ length: count }, (_, i): Day => {
     const date = new Date(count === 30 ? Date.UTC(2026, 11, 25 - 29 + i) : Date.UTC(year, 0, 1 + i)).toISOString().slice(0, 10);
-    if (date === today) return { date, amount, status: amount === null ? 'empty' : amount >= 30 ? 'done' : 'recorded' };
+    if (date === today) return { date, amount, status: amount === null ? 'empty' : amount >= 30 ? 'reached' : 'recorded' };
     return { date, amount: null, status: date > today ? 'off' : 'empty' };
   });
   await page.route('**/api/habits/**', async route => {
@@ -40,6 +40,11 @@ for (const strict of [true, false]) test(`create, measure and correct a private 
       if (url.pathname === '/api/habits/') {
         habits.push({ ...data, id: 'one', days: [] });
         return route.fulfill({ json: habits[0], status: 201 });
+      }
+      if (url.pathname === '/api/habits/one/increase-goal/') {
+        expect(data.goal).toBe('40');
+        habits[0].goal = data.goal;
+        return route.fulfill({ status: 204 });
       }
       if (!failed) { failed = true; return route.fulfill({ status: 503, json: {} }); }
       expect(data.date).toBe(today);
@@ -79,14 +84,13 @@ for (const strict of [true, false]) test(`create, measure and correct a private 
   await current.click();
   await field.fill('20');
   await add.click();
-  await expect(current).toHaveClass(/done/);
-  await expect(page.locator(".habit-list tfoot td").last()).toHaveText("1");
+  await expect(current).toHaveClass(/reached/);
+  await expect(current).toHaveText('◇');
   await expect(current).toHaveAccessibleName(/35 minutes/);
   await current.click();
   await expect(page.getByRole('button', { name: 'Undo completion' })).toHaveCount(0);
   await field.fill('5');
   await page.getByRole('button', { name: 'Replace total' }).click();
-  await expect(page.locator(".habit-list tfoot td").last()).toHaveText("0");
   await expect(current).toHaveClass(/recorded/);
   await page.getByRole('link', { name: 'Reading' }).click();
   await expect(page.locator('.habit-chart button')).toHaveCount(1);
@@ -94,37 +98,50 @@ for (const strict of [true, false]) test(`create, measure and correct a private 
   await expect(page.getByText('65%')).toBeVisible();
   await page.screenshot({ path: testInfo.outputPath(`habits-${strict}.png`) });
   expect(await page.getByRole('main').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.getByRole('button', { name: 'Increase goal' }).click();
+  const next = page.getByLabel('New daily goal (minutes)');
+  await next.fill('25');
+  const raise = page.getByRole('button', { name: 'Save higher goal' });
+  await expect(raise).toBeDisabled();
+  await next.fill('40');
+  await raise.click();
+  await expect(page.getByText(/Goal 40 minutes/)).toBeVisible();
   await page.getByRole('button', { name: 'Previous year' }).click();
   await expect(page.getByRole('heading', { name: '2025' })).toBeVisible();
 });
 
-test('record and undo a slip on a previously successful day', async ({ page }) => {
+test('past days are read only and slips can be changed today', async ({ page }) => {
   await session(page);
   let slipped = false;
   await page.route('**/api/habits/**', route => {
     const request = route.request();
     if (request.method() === 'POST') {
-      expect(request.postDataJSON()).toEqual({ date: '2026-12-24', operation: slipped ? 'unmark' : 'mark' });
+      expect(request.postDataJSON()).toEqual({ date: today, operation: slipped ? 'unmark' : 'mark' });
       slipped = !slipped;
       return route.fulfill({ status: 204 });
     }
     return route.fulfill({ json: { today, habits: [{
       id: 'two', name: 'No candy', color: '#bc9aff', frequency: 'daily', kind: 'avoid',
-      days: [{ date: '2026-12-24', status: slipped ? 'slip' : 'done', amount: null },
-        { date: today, status: 'pending', amount: null }],
+      days: [{ date: '2026-12-24', status: 'done', amount: null },
+        { date: today, status: slipped ? 'slip' : 'pending', amount: null }],
     }] } });
   });
   await page.goto('/habits');
   const previous = page.locator('.habit-cell').first();
   await previous.click();
+  await expect(page.getByText(/This day is locked/)).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Register slip' })).toHaveCount(0);
+  await page.keyboard.press('Escape');
+  const current = page.locator('.habit-cell').last();
+  await current.click();
   await page.getByRole('button', { name: 'Register slip' }).click();
-  await expect(previous).toHaveClass(/slip/);
-  await previous.click();
+  await expect(current).toHaveClass(/slip/);
+  await current.click();
   await page.getByRole('button', { name: 'Undo slip' }).click();
-  await expect(previous).toHaveClass(/done/);
+  await expect(current).toHaveClass(/pending/);
 });
 
-test('one shared calendar keeps names and totals aligned', async ({ page }, testInfo) => {
+test('shared calendar keeps names aligned without a totals row', async ({ page }, testInfo) => {
   await session(page);
   const habits = ['Reading', 'Workout', 'Meditation', 'No candy'].map((name, i) => ({
     id: String(i), name, frequency: 'daily', color: ['#79baff', '#99da83', '#bc9aff', '#ffbd69'][i],
@@ -138,7 +155,7 @@ test('one shared calendar keeps names and totals aligned', async ({ page }, test
   const table = page.getByRole('table');
   await expect(table.locator('time')).toHaveCount(30);
   await expect(table.locator('tbody tr')).toHaveCount(4);
-  await expect(table.locator('tfoot td').last()).toHaveText('2');
+  await expect(table.locator('tfoot')).toHaveCount(0);
   await expect(table.locator('[aria-current=date]').last()).toBeInViewport({ ratio: 0.95 });
   await page.screenshot({ path: testInfo.outputPath('overview.png') });
   await page.locator('.habit-list').evaluate(el => { el.scrollLeft = 0; });

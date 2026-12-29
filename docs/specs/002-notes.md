@@ -122,8 +122,11 @@ avgrenset panel med lysere bakgrunn. «Edit note» har samme knappestil som
 - Visningstallet starter på null også for eksisterende notater. Det er en
   samlet teller uten leserhistorikk. Hvis telling feiler, kan notatet fortsatt leses.
 - Oversikter og kommentarer har paginering med 20 resultater per side.
-- «Topics and links» samler valgfrie temaer og stjernekoblinger. Gruppen er lukket
-  for nye notater og åpen ved redigering når notatet allerede har temaer eller koblinger.
+- «Topics» står til høyre for tittelen, under den på mobil. Ved skriving
+  foreslås tidligere brukte temaer fra egne synlige notater, mest brukte først.
+  Forslag velges med trykk eller piltaster og Enter uten å lagre. Komma
+  skiller temaer. Nye temaer er fortsatt tillatt.
+- «Links» samler stjerne- og bokkoblinger og åpnes ved eksisterende stjernekoblinger.
 - Ved publiseringsknappen står det at alle kan lese notatet. Lagringsfeil bevarer teksten.
   Enter i stjernesøket beholder utkastet uten å publisere eller lagre endringer.
   Ulagrede redigeringer varsles ved navigasjon og lukking av fanen så langt

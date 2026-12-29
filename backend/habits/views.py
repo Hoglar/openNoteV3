@@ -74,7 +74,7 @@ class HabitViewSet(viewsets.ModelViewSet):
 
     def get_queryset(self):
         habits = Habit.objects.filter(owner=self.request.user)
-        return habits.select_for_update() if self.action == 'record' else habits
+        return habits.select_for_update() if self.action in ('record', 'increase_goal') else habits
 
     def perform_create(self, serializer):
         serializer.save(owner=self.request.user)
@@ -92,6 +92,21 @@ class HabitViewSet(viewsets.ModelViewSet):
             request.query_params.get('year', now.year))
         return Response({'today': now, 'habit': snapshot(habit, now, year)})
 
+    @action(detail=True, methods=['post'], url_path='increase-goal')
+    @transaction.atomic
+    def increase_goal(self, request, pk=None):
+        habit = self.get_object()
+        if habit.kind != 'measure' or habit.goal is None:
+            raise serializers.ValidationError('This habit has no daily goal.')
+        goal = serializers.DecimalField(max_digits=12, decimal_places=3).run_validation(
+            request.data.get('goal') if isinstance(request.data, dict) else None)
+        if goal <= habit.goal:
+            raise serializers.ValidationError('Choose a higher daily goal.')
+        habit.goal = goal
+        habit.save(update_fields=['goal'])
+        habit.entries.filter(date=today()).update(daily_goal=goal)
+        return Response(status=204)
+
     @action(detail=True, methods=['post'])
     @transaction.atomic
     def record(self, request, pk=None):
@@ -100,11 +115,12 @@ class HabitViewSet(viewsets.ModelViewSet):
         change.is_valid(raise_exception=True)
         values = change.validated_data
         day, op = values['date'], values['operation']
-        if day > today() or not scheduled(habit, day):
-            raise serializers.ValidationError('Choose a scheduled day up to today.')
+        if day != today() or not scheduled(habit, day):
+            raise serializers.ValidationError('Only today can be changed on a scheduled day (Oslo time).')
         entry, _ = Entry.objects.get_or_create(habit=habit, date=day)
+        entry.daily_goal = habit.goal
         if op in ('mark', 'unmark'):
-            if habit.strict or goal_reached(habit, entry.amount):
+            if habit.strict or goal_reached(habit.goal, entry.amount):
                 raise serializers.ValidationError('Completion is determined by the goal.')
             entry.marked = op == 'mark'
         elif op == 'clear':

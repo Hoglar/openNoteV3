@@ -53,6 +53,7 @@ async function fixture(page: BrowserPage, signedIn = true) {
       if (method === 'PATCH') Object.assign(star, body);
       return ok(star);
     }
+    if (path === '/api/notes/topics/') return ok(['utvikling', 'matematikk']);
     if (path === '/api/notes/') {
       if (method === 'POST') {
         if (failSave) return ok({ detail: 'Midlertidig feil' }, 503);
@@ -110,7 +111,7 @@ test('retrying the star picker preserves the note draft without publishing', asy
   await page.goto('/notes/new');
   await page.getByLabel('Title', { exact: true }).fill('Private draft');
   await page.getByLabel('Note text', { exact: true }).fill('Still writing');
-  await page.getByText('Topics and links', { exact: true }).press('Enter');
+  await page.getByText('Links', { exact: true }).press('Enter');
   await page.getByRole('button', { name: 'Find stars' }).click();
   await page.getByRole('button', { name: 'Try again' }).click();
   await expect(page.getByRole('checkbox', { name: 'Integrasjon' })).toBeVisible();
@@ -127,7 +128,7 @@ test('Enter in star search keeps the draft until explicit publication', async ({
   await page.goto('/notes/new');
   await page.getByLabel('Title', { exact: true }).fill('My draft');
   await page.getByLabel('Note text', { exact: true }).fill('Still writing');
-  await page.getByText('Topics and links', { exact: true }).press('Enter');
+  await page.getByText('Links', { exact: true }).press('Enter');
   await page.getByRole('button', { name: 'Find stars' }).click();
   const search = page.getByLabel('Search stars');
   await search.fill('Fourier');
@@ -210,8 +211,22 @@ test('write, preview, retry, edit and find a note; flat Markdown comments', asyn
   await expect(page.locator('.editor-preview p br')).toHaveCount(1);
   await expect(page.locator('.editor-preview .katex')).toBeVisible();
   if (mobile) { await page.getByRole('group', { name: 'Note text: view' }).getByRole('button', { name: 'Write', exact: true }).click(); await expect(page.getByLabel('Note text', { exact: true })).toHaveValue(markdown); }
-  await expect(page.getByLabel('Topics', { exact: true })).toBeHidden();
-  await page.getByText('Topics and links', { exact: true }).press('Enter');
+  const topics = page.getByLabel('Topics', { exact: true });
+  const titleBox = (await page.getByLabel('Title', { exact: true }).boundingBox())!;
+  const topicBox = (await topics.boundingBox())!;
+  if (mobile) expect(topicBox.y).toBeGreaterThan(titleBox.y);
+  else expect(topicBox.x).toBeGreaterThan(titleBox.x + titleBox.width);
+  await topics.fill('utv');
+  const suggestion = page.getByRole('option', { name: 'utvikling' });
+  if (mobile) await suggestion.tap(); else await suggestion.click();
+  await expect(topics).toHaveValue('utvikling');
+  await topics.fill('matematikk, uutvik');
+  await expect(page.getByRole('option', { name: 'utvikling' })).toBeVisible();
+  await topics.press('ArrowDown');
+  await topics.press('Enter');
+  await expect(topics).toHaveValue('matematikk, utvikling');
+  await expect(page).toHaveURL('/notes/new');
+  await page.getByText('Links', { exact: true }).press('Enter');
   await page.getByLabel('Topics', { exact: true }).fill('matematikk, fourier');
   await page.getByRole('button', { name: 'Find stars', exact: true }).click();
   await page.getByRole('checkbox', { name: 'Integrasjon' }).check();

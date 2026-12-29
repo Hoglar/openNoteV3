@@ -11,14 +11,15 @@ Vanene og registreringene er private og tilhører den innloggede kontoen.
   ganger per uke eller måned.
 - En enkel vane krysses av manuelt. Ved måling kan brukeren registrere flere
   resultater samme dag. De summeres i valgt enhet. Når dagssummen når eller
-  overstiger tallmålet, fullføres dagen automatisk, også i historikken.
+  overstiger tallmålet, får ruten en markert kant. Flere målinger kan legges
+  til. Først ved midnatt vises haken og dagen telles i statistikken.
+  Et eksisterende dagsmål kan bare økes. Endringen gjelder fra i dag.
   «Require goal to complete» sperrer manuell fullføring under målet.
   Uten tallmål må brukeren selv krysse av.
 - For en vane som «Unngå godteri» kan eieren velge å bare registrere avvik.
   En planlagt dag uten avvik teller som gjennomført når dagen er over.
   Dagens status er «pågår» fram til et avvik registreres eller dagen er over.
-  Et avvik gjelder bare den aktuelle dagen. Eieren kan etterregistrere og
-  rette avvik i historikken.
+  Et avvik gjelder bare den aktuelle dagen. Avvik kan bare føres og rettes samme dag.
 - Den samlede oversikten viser de siste 30 dagene i et GitHub-inspirert
   rutenett med én rad per vane og én kolonne per dato. Dagens dato står
   helt til høyre. Eieren kan registrere dagens vane direkte i dagens rute.
@@ -39,8 +40,8 @@ vanens måleenhet. En dag uten måling skilles fra et registrert nullresultat.
 
 - «Habits» åpner /habits. Innlogging og brukernavn kreves. Navn, farge og
   startdato (i dag som standard, tidligst 2000) velges ved opprettelse.
-  Hver rute har status i tillegg til farge. Alle planlagte dager fram til
-  i dag kan korrigeres. Sletting krever bekreftelse og fjerner historikken.
+  Hver rute har status i tillegg til farge. Bare dagens planlagte rute kan endres.
+  Alle tidligere dager låses ved midnatt i Oslo og kan åpnes for lesing. Sletting krever bekreftelse og fjerner historikken.
 - Døgn følger Oslo-tid. For faste dager telles rekker i planlagte dager.
   For ukes- og månedsmål telles sammenhengende uker (fra mandag) eller
   kalendermåneder som når målet i antall ulike dager. For avviksregistrering
@@ -58,11 +59,11 @@ vanens måleenhet. En dag uten måling skilles fra et registrert nullresultat.
 1. Eieren kan registrere at en vane er gjennomført og se egne registreringer.
 2. Utloggede og andre kontoer kan verken lese eller endre vanene eller
    registreringene, heller ikke gjennom direkte API-kall.
-3. Med mål på 30 minutter gir 15 og 20 minutter samme dag automatisk
-   fullføring i begge moduser. Bare med fleksibelt mål kan eieren også
-   krysse av etter 15 minutter.
+3. Med mål på 30 minutter gir 15 og 20 minutter markert kant i dag og
+   automatisk fullføring etter midnatt i begge moduser. Bare med fleksibelt mål kan eieren også
+   markere dagen etter 15 minutter. Også denne haken vises først ved midnatt.
 4. En uke uten godteri bortsett fra onsdag viser seks gjennomførte dager
-   og ett avvik, også når onsdagens avvik registreres i etterkant.
+   og ett avvik. Et forsøk på å endre onsdagen på torsdag blir avvist.
 5. Dager før startdato og dager utenfor planen gir ingen automatiske fullføringer.
 6. Dersom en daglig vane med manuell avkryssing registreres mandag og fredag,
    vises tirsdag til torsdag som uregistrerte. Eieren trenger ikke starte vanen på nytt.
@@ -70,8 +71,8 @@ vanens måleenhet. En dag uten måling skilles fra et registrert nullresultat.
    eieren krysse av, føre et resultat eller registrere et avvik, avhengig av
    vanen, uten å åpne en egen vaneside.
 8. Bare eieren kan se vanens årskalender, begge rekkene, gjennomføringsprosent,
-   totalt antall gjennomføringer og eventuell graf. Ved retting av et avvik
-   oppdateres kalenderen og alle berørte nøkkeltall.
+   totalt antall gjennomføringer og eventuell graf. En økning fra 20 til 30 endrer bare dagens
+   og fremtidige mål. En tidligere dag med 20 av 20 beholder haken.
 9. To leseøkter på 15 og 20 minutter samme dag vises som 35 minutter i grafen.
 
 10. Ved mål tre dager i uken gir fire og tre gjennomførte dager to uker
@@ -85,5 +86,4 @@ Poengregler og en eventuell egen treningsmodul avklares senere.
 
 Alle vanene deler én datolinje og horisontal rulling. Navnet blir stående
 til venstre og åpner statistikken. Dagens rute er synlig ved åpning og
-brukes til registrering. «Completed» viser antall fullførte vaner per dato.
-Bare statusen «done» teller. En retting skal oppdatere summen.
+brukes til registrering. Det er ingen summeringsrad under vanene.
