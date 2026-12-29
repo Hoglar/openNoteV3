@@ -91,6 +91,13 @@ jobs:
         run: |
           backup=$(bash scripts/backup.sh)
           bash scripts/restore-check.sh "$backup"
+          bash scripts/production.sh exec -T backend python manage.py shell <<'PYTHON'
+          from moderation.overview import BACKUP_MARKER
+          import os
+          import time
+          assert 0 <= time.time() - BACKUP_MARKER.stat().st_mtime < 1200
+          assert os.statvfs(BACKUP_MARKER.parent).f_flag & os.ST_RDONLY
+          PYTHON
       - name: Prøv oppdatering med eksisterende data
         run: |
           bash scripts/release.sh

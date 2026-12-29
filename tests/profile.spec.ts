@@ -91,6 +91,7 @@ test('reserved editor paths, special usernames and old shared links', async ({ p
 });
 
 test('visitors never see another profile’s account settings', async ({ page }) => {
+  await page.route('**/api/traffic/**', route => route.fulfill({ status: 204 }));
   await page.route('**/api/profiles/**', route => route.fulfill({ json: {
     ...author, overview: { bio: '', notes: [], stars: [], edges: [], reading: [], activity: [],
       counts: { notes: 0, stars: 0, books: 0 } },

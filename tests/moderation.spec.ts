@@ -8,6 +8,7 @@ const row = { id: 3, reason: 'hate', kind: 'note', author: 'Writer', title: cont
 const list = (results: unknown[]) => ({ results, count: results.length, next: null, previous: null });
 
 async function session(page: Page, isModerator = false) {
+  await page.route('**/api/traffic/**', route => route.fulfill({ status: 204 }));
   await page.route('**/api/auth/session/', route => route.fulfill({ json: {
     user: { id: 'reader', displayName: 'Reader', needsDisplayName: false, isModerator }, csrfToken: 'csrf', providers: [],
   } }));
@@ -47,6 +48,7 @@ test('report notes and comments and restrict admin navigation', async ({ page })
 
 test('admin checks current text, hides and restores', async ({ page }, testInfo) => {
   await session(page, true);
+  await page.route('**/api/moderation/dashboard/', route => route.fulfill({ json: dashboard }));
   let hidden = false;
   await page.route('**/api/moderation/queue/**', route => {
     const req = route.request();
@@ -59,6 +61,7 @@ test('admin checks current text, hides and restores', async ({ page }, testInfo)
   });
   await page.goto('/');
   await page.getByRole('link', { name: 'Admin' }).click();
+  await page.getByRole('button', { name: 'Open reports' }).click();
   await expect(page.getByText(/Edited after reporting/)).toBeVisible();
   await expect(page.locator('.review-item pre')).toHaveText(row.body);
   await expect(page.locator('.review-item strong')).toHaveCount(0);
@@ -69,4 +72,52 @@ test('admin checks current text, hides and restores', async ({ page }, testInfo)
   await page.getByRole('button', { name: 'Hidden content' }).click();
   await page.getByRole('button', { name: 'Restore note' }).click();
   await expect(page.getByText('No hidden content.')).toBeVisible();
+});
+
+const dashboard = {
+  checked: now, accounts: 243, comments: 27, notes: 132, views: 2921, stars: 41, exercises: 190, tasks: 365, habits: 36, books: 79,
+  traffic: Array.from({ length: 30 }, (_, i) => ({
+    date: new Date(Date.parse(now) - (29 - i) * 86400000).toISOString().slice(0, 10),
+    openings: i + 2, navigations: 2 * i + 5,
+  })),
+  growth: Array.from({ length: 30 }, (_, i) => ({
+    date: new Date(Date.parse(now) - (29 - i) * 86400000).toISOString().slice(0, 10), count: (i * 7 + i * i) % 11,
+  })),
+};
+
+test('admin can inspect account growth and refresh system status', async ({ page }, info) => {
+  await session(page, true);
+  let checks = 0;
+  await page.route('**/api/moderation/dashboard/', route => route.fulfill({ json: dashboard }));
+  await page.route('**/api/moderation/system/', route => route.fulfill({ json: {
+    checked: now, uptimeSeconds: 912345, databaseBytes: 10485760, backup: ++checks === 1 ? '2026-12-25T02:00:00Z' : null,
+    memory: { total: 4294967296, used: 2147483648 }, disk: { total: 107374182400, used: 10737418240 },
+  } }));
+  await page.goto('/admin');
+  await expect(page.getByText('243')).toBeVisible();
+  await expect(page.getByText('2,921')).toBeVisible();
+  const traffic = page.getByRole('slider', { name: 'Site traffic by day' });
+  await expect(page.getByText('Opens · 495')).toBeVisible();
+  await expect(page.getByText('Internal views · 1,020')).toBeVisible();
+  await traffic.press('Home');
+  await expect(traffic).toHaveAttribute('aria-valuetext', '29 Nov · 2 opens · 5 internal views');
+  const slider = page.getByRole('slider', { name: 'New accounts by day' });
+  await slider.press('Home');
+  await expect(slider).toHaveAttribute('aria-valuetext', '29 Nov · 0 new accounts');
+  await slider.press('ArrowRight');
+  await expect(slider).toHaveAttribute('aria-valuetext', '30 Nov · 8 new accounts');
+  expect(checks).toBe(0);
+  const checkPanel = async (name: string) => {
+    expect(await page.getByRole('main').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+    await page.screenshot({ path: info.outputPath(name + '.png') });
+  };
+  await checkPanel('dashboard');
+  await page.getByRole('button', { name: 'System' }).press('Enter');
+  await expect(page.getByText('Over 26 hours old')).toBeVisible();
+  await expect(page.getByText('10.0 MiB')).toBeVisible();
+  await expect(page.getByText('50%')).toBeVisible();
+  await checkPanel('system');
+  await page.getByRole('button', { name: 'Refresh' }).click();
+  await expect(page.getByText('Unavailable')).toBeVisible();
+  expect(checks).toBe(2);
 });

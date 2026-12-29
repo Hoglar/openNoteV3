@@ -15,11 +15,20 @@ const titles: Record<string, string> = {
 };
 
 export function AppShell() {
-  const { user, signOut } = useSession();
+  const { user, signOut, csrfToken } = useSession();
   const profileLabel = user?.needsDisplayName ? 'My account' : 'My profile';
   const [signingOut, setSigningOut] = useState(false);
   const [logoutError, setLogoutError] = useState<string | null>(null);
   const { pathname } = useLocation();
+  const lastPath = useRef<string | null>(null);
+  useEffect(() => {
+    if (!csrfToken || lastPath.current === pathname) return;
+    const action = lastPath.current === null ? 'open' : 'navigate';
+    lastPath.current = pathname;
+    void fetch('/api/traffic/' + action + '/', {
+      method: 'POST', headers: { 'X-CSRFToken': csrfToken }, referrerPolicy: 'origin', keepalive: true,
+    }).catch(() => {}); // Counting is best effort and must never interrupt navigation.
+  }, [pathname, csrfToken]);
   const app = pathname.split('/')[1];
   const isProfile = /^\/(?:u\/)?[^/]+(?:\/(?:notes|books|easy-work))?\/?$/.test(pathname);
   const title = titles[pathname] ?? (['books', 'habits', 'notes', 'easy-work'].includes(app)

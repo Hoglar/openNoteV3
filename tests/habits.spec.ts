@@ -3,6 +3,7 @@ import type { Habit, Day } from '../src/features/habits/types';
 
 const today = '2026-12-25';
 async function session(page: Page, signedIn = true) {
+  await page.route('**/api/traffic/**', route => route.fulfill({ status: 204 }));
   await page.route('**/api/auth/session/', route => route.fulfill({ json: {
     user: signedIn ? { id: 'ada', displayName: 'Ada', needsDisplayName: false } : null,
     providers: [], csrfToken: 'test-token',

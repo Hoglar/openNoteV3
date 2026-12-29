@@ -409,3 +409,16 @@ og slettinger etter kopitidspunktet er avklart og gjentatt. Dette er manuelt.
 
 Ikke slett filer direkte i Dockers datamappe. Gjennomgå inaktive
 kontoer etter to år og rydd avsluttede e-postsaker innen 90 dager manuelt.
+
+### System i Admin
+
+Ved standard lokal backup oppdaterer `scripts/backup.sh` tidsmarkøren
+`.local/backup-status/last-success` etter fullført dump og kontroll med
+`pg_restore --list`. Backend får bare statusmappen montert skrivebeskyttet.
+En egen eksportmappe påvirker ikke markøren. Ved ukjent eller gammel status
+(over 26 timer), sjekk timer, tjenestelogg og faktiske arkiver som beskrevet
+over. Gjenoppretting og eksterne kopier kontrolleres separat.
+
+Linux-minne og oppetid kommer fra /proc i backend. Disk viser filsystemet
+for appen, som kan avvike fra databasevolumet. Ved nedetid brukes fortsatt
+eksterne helsesjekker og SSH.

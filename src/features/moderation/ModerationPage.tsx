@@ -3,6 +3,7 @@ import { Link } from 'react-router';
 import { useSession } from '../auth/Session';
 import { dateLabel, useMutation, useResource, type Page } from '../../shared/api';
 import { Feedback, Pagination } from '../../shared/Content';
+import { Dashboard, System } from './Overview';
 import { reasons } from './reasons';
 
 type Row = {
@@ -10,25 +11,29 @@ type Row = {
   reason: keyof typeof reasons; reported: string; edited: boolean; version: string;
 };
 
+const sections = { dashboard: 'Dashboard', open: 'Open reports', hidden: 'Hidden content', system: 'System' } as const;
+type Section = keyof typeof sections;
+
 export default function ModerationPage({ mine = false }: { mine?: boolean }) {
   const { user, loading } = useSession();
-  const [hidden, setHidden] = useState(false);
+  const [section, setSection] = useState<Section>('dashboard');
   if (loading) return <p role="status">Loading…</p>;
   if (!user || (!mine && !user.isModerator)) return <section className="content-page">
     <h1>Access restricted</h1><Link to="/">Back to home</Link>
   </section>;
-  const mode = mine ? 'mine' : hidden ? 'hidden' : 'open';
+  const mode = mine ? 'mine' : section;
   return <section className="content-page feature-page moderation">
     <header className="page-heading">
       <p className="eyebrow">{mine ? 'My account' : 'Admin'}</p>
-      <h1>{mine ? 'My hidden content' : 'Reports'}</h1>
+      <h1>{mine ? 'My hidden content' : sections[section]}</h1>
     </header>
     {mine ? <p>These items are hidden from public view. <Link className="text-link" to="/guidelines">Community guidelines</Link></p>
-      : <div className="actions">
-        <button aria-pressed={!hidden} onClick={() => setHidden(false)}>Open reports</button>
-        <button aria-pressed={hidden} onClick={() => setHidden(true)}>Hidden content</button>
+      : <div className="actions admin-tabs" role="group" aria-label="Admin sections">
+        {(Object.keys(sections) as Section[]).map(key =>
+          <button key={key} aria-pressed={section === key} onClick={() => setSection(key)}>{sections[key]}</button>)}
       </div>}
-    <Queue key={user.id + mode} mode={mode} />
+    {mode === 'dashboard' ? <Dashboard key={user.id} /> : mode === 'system' ? <System key={user.id} /> :
+      <Queue key={user.id + mode} mode={mode} />}
   </section>;
 }
 

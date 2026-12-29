@@ -9,6 +9,7 @@ from common.portfolio import portfolio, public_profile
 from todos.views import TaskViewSet
 from habits.views import HabitViewSet
 from books.views import BookViewSet
+from moderation.overview import count_traffic
 from notes.views import NoteViewSet, CommentViewSet, record_view
 from easywork import views as easywork
 
@@ -26,6 +27,8 @@ urlpatterns = [
     path('api/profiles/', public_profile),
     path('api/profiles/<uuid:pk>/', portfolio),
     path('api/auth/bio/', views.edit_bio),
+    path('api/traffic/open/', count_traffic, {'navigation': False}),
+    path('api/traffic/navigate/', count_traffic, {'navigation': True}),
     path('api/moderation/', include('moderation.urls')),
     path('api/', include(router.urls)),
     path('api/notes/<uuid:note_id>/views/', record_view),

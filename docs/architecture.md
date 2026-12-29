@@ -216,3 +216,12 @@ Ingen ekstra aktivitetslogg lagres, og private øvingsdata inngår ikke.
 og kommentarer slik at rapporter slettes med originalen. Notes avgrenser
 offentlige spørringer, også for Books. Modereringsmodulen leser originalene
 med egen tilgangskontroll. Rollen følger en konfigurert intern konto-ID.
+
+[Admin](specs/012-admin.md) bruker eksisterende moderatortilgang. Egne
+leseendepunkter samler summer fra modulene og målinger ved forespørsel.
+For å holde backupene adskilt fra appen deler verten bare en tidsmarkør
+via en egen skrivebeskyttet mappe. Ingen tilgang til Docker-sokkelen kreves.
+
+Trafikk telles med én atomisk økning av en dagssum i PostgreSQL etter at
+appen har fått CSRF-token. Klienten sender kun type, uten besøkt sti.
+Tellekall har egen forespørselsgrense slik at de ikke bruker skrivekvoten.

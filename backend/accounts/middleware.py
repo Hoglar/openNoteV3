@@ -32,6 +32,8 @@ class RateLimitMiddleware:
             '/accounts/google/login/callback/', '/accounts/github/login/callback/',
         ):
             group, limit = 'login', 20
+        elif request.path.startswith('/api/traffic/') and request.method == 'POST':
+            group, limit = 'traffic', 120
         elif request.path.startswith('/api/') and request.method not in ('GET', 'HEAD', 'OPTIONS'):
             group, limit = 'write', 60
         else:

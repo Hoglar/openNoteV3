@@ -159,3 +159,9 @@ eller tilgjengelighet gis før måling på serveren.
   `accounts.0002_unique_username`. Helsesjekk, HTTPS, innloggingsstart på desktop/mobil
   og nettverksavvisning består etter oppdatering. Ny backup er gjenopprettet i en
   separat container med 34 migrasjoner. Ingen ny ekte Google-retur er utført av agenten.
+
+## Driftsstatus
+
+Ved lokal standardbackup deles tidspunktet for siste kontrollerte arkiv
+med System i [Spec 012](012-admin.md). Backend har lesetilgang bare til
+statusmappen. Manglende status skal ikke hindre en backup eller utrulling.

@@ -17,6 +17,7 @@ async function fixture(page: BrowserPage, signedIn = true) {
   let failSave = false;
   await page.route('**/api/**', async route => {
     const request = route.request(); const url = new URL(request.url()); const path = url.pathname; const method = request.method();
+    if (path.startsWith('/api/traffic/')) return route.fulfill({ status: 204 });
     const body = method === 'POST' || method === 'PATCH' ? request.postDataJSON() : null;
     const ok = (json: unknown, status = 200) => route.fulfill({ json, status });
     if (method !== 'GET') expect(request.headers()['x-csrftoken']).toBe('test-csrf');

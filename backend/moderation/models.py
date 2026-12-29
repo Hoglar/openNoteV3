@@ -23,3 +23,9 @@ class Report(models.Model):
             *[models.UniqueConstraint(fields=[kind], condition=Q(hidden=True), name=f'one_hidden_{kind}')
               for kind in ('note', 'comment')],
         ]
+
+
+class DailyTraffic(models.Model):
+    day = models.DateField(primary_key=True)
+    openings = models.PositiveBigIntegerField(default=0)
+    navigations = models.PositiveBigIntegerField(default=0)

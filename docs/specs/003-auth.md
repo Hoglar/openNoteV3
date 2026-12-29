@@ -126,7 +126,8 @@ Innlogging, navnevalg og den delte kontovisningen bruker engelsk.
 
 Innloggingsstart og leverandørretur deler en grense på 20 forespørsler per
 kalenderminutt, tilkoblingsadresse og backendprosess. Skrivende API-kall har
-en egen grense på 60. Overskridelse gir HTTP 429 med sekunder til neste vindu
+en egen grense på 60. Trafikktelleren har separat grense på 120, slik at
+sidebytter ikke bruker skrivekvoten. Overskridelse gir HTTP 429 med sekunder til neste vindu
 i `Retry-After`. Offentlig lesing bruker ingen av disse kvotene. Caddy
 overskriver adresseheaderen før videresending til privat backend. Tellerne
 bruker nøklede adressehasher i prosessminne. Med to prosesser kan samlet

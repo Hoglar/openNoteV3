@@ -4,6 +4,8 @@ root=$(cd -- "$(dirname -- "${BASH_SOURCE[0]}")/.." && pwd)
 compose() { bash "$root/scripts/production.sh" "$@"; }
 # Refuse missing config/images before interrupting the running version.
 compose config --quiet
+# Create as the invoking user before Docker can create a root-owned parent.
+mkdir -p "$root/.local/backup-status"
 while IFS= read -r image; do
   docker image inspect "$image" > /dev/null
 done < <(compose config --images)

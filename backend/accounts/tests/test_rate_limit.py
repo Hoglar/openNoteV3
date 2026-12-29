@@ -21,6 +21,9 @@ class RateLimitTests(SimpleTestCase):
             self.assertEqual(blocked.status_code, 429)
             self.assertEqual(blocked['Retry-After'], '26')
             self.assertEqual(middleware(client.get('/accounts/google/login/callback/', HTTP_X_OPENNOTE_CLIENT_IP='192.0.2.2')), 200)
+            for _ in range(120):
+                self.assertEqual(middleware(client.post('/api/traffic/open/')), 200)
+            self.assertEqual(middleware(client.post('/api/traffic/navigate/')).status_code, 429)
             for _ in range(60):
                 self.assertEqual(middleware(client.post('/api/notes/')), 200)
             self.assertEqual(middleware(client.delete('/api/notes/123/')).status_code, 429)

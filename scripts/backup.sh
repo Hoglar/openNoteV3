@@ -14,4 +14,13 @@ bash "$root/scripts/production.sh" exec -T db sh -c \
 bash "$root/scripts/production.sh" exec -T db pg_restore --list < "$temporary" > /dev/null
 final=${temporary%.partial}.dump
 mv -- "$temporary" "$final"
+# Share only the timestamp of a checked local archive, never export jobs.
+if [[ $# == 0 ]]; then
+  status_dir="$root/.local/backup-status"
+  if ! (mkdir -p "$status_dir" && chmod 755 "$status_dir" &&
+        marker=$(mktemp "$status_dir/.success.XXXXXX") &&
+        mv -f -- "$marker" "$status_dir/last-success"); then
+    echo 'Kunne ikke oppdatere tidsmarkøren for backup.' >&2
+  fi
+fi
 printf '%s\n' "$final"

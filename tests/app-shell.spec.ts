@@ -7,6 +7,7 @@ const anonymousSession = {
 
 // UI contract tests; PostgreSQL and OAuth callback handling are tested in backend/.
 test.beforeEach(async ({ page }) => {
+  await page.route('**/api/traffic/**', route => route.fulfill({ status: 204 }));
   await page.route('**/api/auth/session/', route => route.fulfill({ json: anonymousSession }));
   await page.route(/\/api\/(notes|stars|map|map-owners)\/(\?.*)?$/, route => route.fulfill({
     json: new URL(route.request().url()).pathname === '/api/map/'
@@ -289,4 +290,26 @@ test('account deletion explains shared effects and requires confirmation', async
   await expect(page.getByRole('link', { name: 'Sign in' })).toBeVisible();
   expect(requests).toBe(1);
   expect(await page.evaluate(() => sessionStorage.getItem('openNote:star-draft:test'))).toBeNull();
+});
+
+test('traffic distinguishes loads from navigation without submitting paths or filters', async ({ page }) => {
+  const actions: string[] = [];
+  await page.route('**/api/traffic/**', route => {
+    const req = route.request();
+    expect(req.method()).toBe('POST');
+    expect(req.headers()['x-csrftoken']).toBe('test-csrf');
+    expect(req.headers().referer).toBe(new URL(req.url()).origin + '/');
+    expect(req.postData()).toBeNull();
+    actions.push(new URL(req.url()).pathname);
+    return route.fulfill({ status: 204 });
+  });
+  await page.goto('/notes?tag=foo');
+  await expect.poll(() => actions.length).toBe(1);
+  await page.getByLabel('Topics', { exact: true }).fill('algebra');
+  await page.getByRole('button', { name: 'Search' }).click();
+  await expect(page).toHaveURL(/tag=algebra/);
+  await page.getByRole('link', { name: 'Easy Work', exact: true }).click();
+  await expect.poll(() => actions.length).toBe(2);
+  await page.reload();
+  await expect.poll(() => actions).toEqual(['/api/traffic/open/', '/api/traffic/navigate/', '/api/traffic/open/']);
 });

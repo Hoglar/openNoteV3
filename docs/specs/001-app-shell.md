@@ -55,7 +55,7 @@ og PostgreSQL brukes nå for kontoer og økter, beskrevet i [Spec 003](003-auth.
 | `/login` | Google/GitHub-innlogging, navnevalg og feiltilstander etter Spec 003. |
 | `/account` | My account, tilgjengelig via tannhjulet på egen profil eller direkte fra menyen før navnevalg. |
 | `/privacy` | Offentlig personverninformasjon på engelsk etter Spec 003. |
-| `/guidelines` og `/admin` | Offentlige retningslinjer og adgangsbegrenset rapportkø etter Spec 011. |
+| `/guidelines` og `/admin` | Offentlige retningslinjer og adminoversikt, moderering og systemstatus etter Spec 011 og 012. |
 | Ukjent URL | «Siden finnes ikke» i arbeidsområdet med lenke til startsiden. |
 
 - Serverøkten avgjør om menyen viser Sign in eller Sign out.

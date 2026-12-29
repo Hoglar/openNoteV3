@@ -5,7 +5,7 @@ import { useSession } from './Session';
 export function PrivacyPage() {
   const { user } = useSession();
   return (
-    <PlaceholderPage eyebrow="Last updated · 28 December 2026" title="Privacy notice">
+    <PlaceholderPage eyebrow="Last updated · 29 December 2026" title="Privacy notice">
       <Link className="text-link" to={user ? '/account' : '/login'}>
         {user ? 'Back to my account' : 'Back to sign in'}
       </Link>
@@ -62,6 +62,11 @@ export function PrivacyPage() {
         so you can recover it after a reload. Saving or discarding clears that draft.
         Signing out or deleting your account clears drafts in this tab. Drafts are not
         uploaded or synced across devices.</p>
+
+      <h2>Site traffic</h2>
+      <p>To understand site usage, we count page loads and navigation between pages.
+        We store two totals per day without account IDs, IP addresses, page addresses
+        or individual visit records. We do not use these counts to identify visitors.</p>
 
       <h2>Cookies and security</h2>
       <p>We use two necessary cookies. <strong>sessionid</strong> keeps your session

@@ -1,6 +1,7 @@
 import { expect, test, type Page } from '@playwright/test';
 
 async function session(page: Page, signedIn = true) {
+  await page.route('**/api/traffic/**', route => route.fulfill({ status: 204 }));
   await page.route('**/api/auth/session/', route => route.fulfill({ json: {
     user: signedIn ? { id: 'ada', displayName: 'Ada', needsDisplayName: false } : null,
     providers: [], csrfToken: 'todo-test',
