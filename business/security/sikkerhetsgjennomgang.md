@@ -40,7 +40,7 @@ Etter endringene besto produksjonsbygget, 96 backend-tester, 134 nettlesertester
 | --- | --- | --- |
 | Private data · 008, 009 | API-et avgrenser oppgaver og vaner til innlogget eier. | [Todo](../../backend/todos/views.py#L68), [Habits](../../backend/habits/views.py#L76) og eierskapstestene i [Todo](../../backend/todos/tests.py) og [Habits](../../backend/habits/tests.py) |
 | Bøker og moderering · 010–012 | Aktiv konto må ha konfigurert intern administrator-ID for å redigere felles bokdata. Katalogen kontrollerer koblinger før sletting. | [Rollesjekk](../../backend/moderation/permissions.py), [katalog](../../backend/books/catalogue.py), [tester av roller og sletting](../../backend/books/tests.py#L208), [modereringstester](../../backend/moderation/tests.py) |
-| Notes og Easy Work · 002, 004 | Felles Markdown-visning hopper over rå HTML, blokkerer bilder og begrenser KaTeX. | [Visningskode](../../src/shared/MarkdownRenderer.tsx#L10), [nettlesertest av Markdown](../../tests/content.spec.ts) |
+| Notes og Easy Work · 002, 004 | Felles Markdown-visning hopper over rå HTML, blokkerer bilder og begrenser KaTeX. | [Visningskode](../../src/shared/MarkdownRenderer.tsx#L10), [nettlesertest av Markdown](../../tests/content/notes.spec.ts) |
 | Innlogging og drift · 003, 006 | Økter ligger i databasen. Produksjon krever HTTPS for økt- og CSRF-informasjonskapsler. Allauth lagrer ikke leverandørtokens. Bare webtjenesten publiserer porter. | [Django](../../backend/config/settings.py#L63), [Compose](../../compose.production.yaml), [Caddy](../../deploy/Caddyfile), [driftstest](../../scripts/production-smoke.py) |
 
 ## Verifisert lokalt

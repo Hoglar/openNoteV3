@@ -38,7 +38,7 @@ uten CSS, fonter eller API-svar. Nettverkstid og minnebruk er ikke målt her.
   og Easy Work låser skjemaet under lagring. [Felles lagring](../../src/shared/useEditorSave.ts)
   sjekker at det fortsatt er åpent før navigasjon. Forespørselen
   kan fortsatt fullføres på serveren. Samme låsing gjelder kommentarer.
-- Regresjonstester i [content.spec.ts](../../tests/content.spec.ts#L815)
+- Regresjonstester i [delte visninger](../../tests/content/shared.spec.ts) og [Notes](../../tests/content/notes.spec.ts)
   og [books.spec.ts](../../tests/books.spec.ts) bruker simulerte API-svar.
 
 ## Profil og kart 28.12.2026

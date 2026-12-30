@@ -3,18 +3,13 @@ from decimal import Decimal
 
 from django.db import transaction
 from django.db.models import Prefetch
-from rest_framework import permissions, serializers, viewsets
+from rest_framework import serializers, viewsets
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
-from common.api import StrictSerializer
+from common.api import HasUsername, StrictSerializer
 from .calendar import days, goal_reached, scheduled, statistics, today
 from .models import Habit, Entry
-
-
-class HabitAccess(permissions.BasePermission):
-    def has_permission(self, request, view):
-        return request.user.is_authenticated and bool(request.user.display_name)
 
 
 class HabitSerializer(StrictSerializer):
@@ -69,7 +64,7 @@ def snapshot(habit, now, year=None):
 
 class HabitViewSet(viewsets.ModelViewSet):
     serializer_class = HabitSerializer
-    permission_classes = [HabitAccess]
+    permission_classes = [HasUsername]
     http_method_names = ['get', 'post', 'delete', 'head', 'options']
 
     def get_queryset(self):

@@ -2,13 +2,18 @@ from rest_framework import permissions, serializers
 from rest_framework.pagination import PageNumberPagination
 
 
-class PublicReadOwnerWrite(permissions.BasePermission):
+class HasUsername(permissions.BasePermission):
+    """Views must still restrict private querysets to the owner."""
+
+    def has_permission(self, request, view):
+        return request.user.is_authenticated and bool(request.user.display_name)
+
+
+class PublicReadOwnerWrite(HasUsername):
     message = 'Logg inn og velg brukernavn før du lagrer innhold.'
 
     def has_permission(self, request, view):
-        return request.method in permissions.SAFE_METHODS or (
-            request.user.is_authenticated and bool(request.user.display_name)
-        )
+        return request.method in permissions.SAFE_METHODS or super().has_permission(request, view)
 
     def has_object_permission(self, request, view, obj):
         return request.method in permissions.SAFE_METHODS or obj.owner_id == request.user.pk

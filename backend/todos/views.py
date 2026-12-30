@@ -1,19 +1,14 @@
 from django.db import transaction
 from django.db.models import F
 from rest_framework.generics import get_object_or_404
-from rest_framework import permissions, serializers, viewsets
+from rest_framework import serializers, viewsets
 
 from rest_framework.decorators import action
 from rest_framework.response import Response
 
 from accounts.models import User
-from common.api import Pagination, StrictSerializer
+from common.api import HasUsername, Pagination, StrictSerializer
 from .models import Task, Subtask
-
-
-class HasUsername(permissions.BasePermission):
-    def has_permission(self, request, view):
-        return request.user.is_authenticated and bool(request.user.display_name)
 
 
 class SubtaskSerializer(StrictSerializer):

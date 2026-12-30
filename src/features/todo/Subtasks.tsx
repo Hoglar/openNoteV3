@@ -1,14 +1,14 @@
 import { useRef, useState } from 'react';
-
-export type Subtask = { id: number; title: string; checked: boolean };
+import { TitleEditor } from './TitleEditor';
+import type { Subtask, SubtaskChange } from './useTaskList';
 
 export function Subtasks({ name, items, locked, update }: {
   name: string; items: Subtask[]; locked: boolean;
-  update: (method: 'POST' | 'PATCH' | 'DELETE', id?: number, patch?: Partial<Pick<Subtask, 'checked' | 'title'>>, done?: () => void) => void;
+  update: (change: SubtaskChange, done?: () => void) => void;
 }) {
   const [open, setOpen] = useState(false);
   const [title, setTitle] = useState('');
-  const [edit, setEdit] = useState<Subtask | null>(null);
+  const [editId, setEditId] = useState<number | null>(null);
   const input = useRef<HTMLInputElement>(null);
   const progress = items.filter(item => item.checked).length + '/' + items.length;
   return <>
@@ -17,28 +17,23 @@ export function Subtasks({ name, items, locked, update }: {
       <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m3 6 2 2 4-5M12 6h9M3 13h6m-3-3v6m6-3h9M12 20h9" /></svg>
       {!!items.length && <span>{progress}</span>}
     </button>
-    {open && <div className="subtasks" onPointerDown={e => e.stopPropagation()}>
-      {items.map(item => edit?.id === item.id ?
-        <form key={item.id} className="todo-edit" onSubmit={e => {
-          e.preventDefault();
-          update('PATCH', item.id, { title: edit.title.trim() }, () => setEdit(null));
-        }}>
-          <input autoFocus aria-label="Edit subtask" required readOnly={locked} maxLength={240}
-            value={edit.title} onChange={e => setEdit({ ...edit, title: e.target.value })} />
-          <button disabled={locked || !edit.title.trim()}>Save</button>
-          <button type="button" disabled={locked} onClick={() => setEdit(null)}>Cancel</button>
-        </form> :
+    {/* Keep an unfinished edit mounted when the list is collapsed. */}
+    {(open || editId !== null) && <div hidden={!open} className="subtasks" onPointerDown={e => e.stopPropagation()}>
+      {items.map(item => editId === item.id ?
+        <TitleEditor key={item.id} label="Edit subtask" initialTitle={item.title} locked={locked}
+          onSave={title => update({ method: 'PATCH', id: item.id, patch: { title } }, () => setEditId(null))}
+          onCancel={() => setEditId(null)} /> :
         <div className="subtask" key={item.id}>
           <label><input type="checkbox" checked={item.checked} disabled={locked}
-            onChange={e => update('PATCH', item.id, { checked: e.target.checked })} /><span>{item.title}</span></label>
-          <button disabled={locked || !!edit} aria-label={`Edit subtask ${item.title}`} onClick={() => setEdit(item)}>Edit</button>
+            onChange={e => update({ method: 'PATCH', id: item.id, patch: { checked: e.target.checked } })} /><span>{item.title}</span></label>
+          <button disabled={locked || editId !== null} aria-label={`Edit subtask ${item.title}`} onClick={() => setEditId(item.id)}>Edit</button>
           <button disabled={locked} className="todo-delete" aria-label={`Delete subtask ${item.title}`} onClick={() => {
-            if (window.confirm(`Delete “${item.title}”?`)) update('DELETE', item.id);
+            if (window.confirm(`Delete “${item.title}”?`)) update({ method: 'DELETE', id: item.id });
           }}>×</button>
         </div>)}
       <form className="todo-add" onSubmit={e => {
         e.preventDefault();
-        if (title.trim()) update('POST', undefined, { title: title.trim() }, () => {
+        if (title.trim()) update({ method: 'POST', patch: { title: title.trim() } }, () => {
           setTitle(''); input.current?.focus();
         });
       }}>

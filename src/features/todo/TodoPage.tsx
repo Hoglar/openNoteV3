@@ -1,14 +1,13 @@
-import { Subtasks, type Subtask } from './Subtasks';
 import { useEffect, useRef, useState } from 'react';
 import { Link } from 'react-router';
 import { useSession } from '../auth/Session';
-import { useMutation, useResource, type Page } from '../../shared/api';
+import { Subtasks } from './Subtasks';
+import { TitleEditor } from './TitleEditor';
+import { useTaskList } from './useTaskList';
 import { PriorityHandle, useRowDrag } from './PriorityHandle';
 import './todo.css';
 
-type Task = { subtasks: Subtask[]; id: string; title: string; checked: boolean; completed: boolean };
-const pageSize = 20;
-const endpoint = '/api/todos/';
+type Edit = { id: string; field: 'title' | 'priority' };
 
 export default function TodoPage() {
   const { user, loading, error, refresh } = useSession();
@@ -38,18 +37,13 @@ export default function TodoPage() {
 
 function TaskList() {
   const [title, setTitle] = useState('');
-  const [status, setStatus] = useState<'open' | 'completed'>('open');
-  const [page, setPage] = useState(1);
-  const [edit, setEdit] = useState<Task | null>(null);
-  const [checks, setChecks] = useState<Record<string, boolean>>({});
+  const [edit, setEdit] = useState<Edit | null>(null);
   const input = useRef<HTMLInputElement>(null);
-  const list = useResource<Page<Task>>(`${endpoint}?status=${status}&page=${page}`);
-  const { busy, error, run, send } = useMutation();
-  const [priorityEdit, setPriorityEdit] = useState<string | null>(null);
+  const tasks = useTaskList();
+  const { list, busy, error, status, page, offset, selectedCount } = tasks;
   const [focusId, setFocusId] = useState<string | null>(null);
-  const locked = busy || !!edit || !!priorityEdit;
+  const locked = busy || !!edit;
   const drag = useRowDrag();
-  const offset = (page - 1) * pageSize;
   const total = list.data?.count ?? 0;
 
   useEffect(() => {
@@ -58,86 +52,20 @@ function TaskList() {
     setFocusId(null);
   }, [focusId, locked, list.data]);
 
-  function move(task: Task, from: number, priority: number) {
-    const data = list.data;
-    if (!data || busy) return;
-    setPriorityEdit(null);
+  function move(index: number, priority: number) {
+    const task = list.data?.results[index];
+    if (!task || busy) return;
+    setEdit(null);
     setFocusId(task.id);
-    if (priority === offset + from + 1) return;
-    void run(async () => {
-      await send(`${endpoint}${task.id}/move/`, 'POST', { priority });
-      const destination = Math.ceil(priority / pageSize);
-      if (destination !== page) {
-        setChecks({});
-        setPage(destination);
-      } else {
-        const results = [...data.results];
-        results.splice(from, 1);
-        results.splice(priority - offset - 1, 0, task);
-        list.replaceData({ ...data, results });
-      }
-    });
-  }
-
-  const checked = (task: Task) => checks[task.id] ?? task.checked;
-  const selected = list.data?.results.filter(checked).map(task => task.id) ?? [];
-
-  function refresh(removed: number) {
-    setChecks({});
-    if (page > 1 && removed === list.data?.results.length) setPage(page - 1);
-    else list.reload();
-  }
-
-  function updateSubtasks(task: Task, method: 'POST' | 'PATCH' | 'DELETE', id?: number,
-    patch?: Partial<Pick<Subtask, 'checked' | 'title'>>, done?: () => void) {
-    const data = list.data;
-    if (!data || locked) return;
-    void run(async () => {
-      const path = `${endpoint}${task.id}/subtasks/${id === undefined ? '' : id + '/'}`;
-      const result = await send<Task>(path, method, patch);
-      list.replaceData({ ...data, results: data.results.map(row => row.id === task.id ? result : row) });
-      done?.();
-    });
-  }
-
-  function moveChecked() {
-    void run(async () => {
-      await send(endpoint + 'complete/', 'POST', { ids: selected });
-      refresh(selected.length);
-    });
-  }
-
-  function changeTask(task: Task, patch: Partial<Pick<Task, 'checked' | 'title'>> | null) {
-    void run(async () => {
-      const path = `${endpoint}${task.id}/`;
-      if (status === 'open' && patch?.checked !== undefined) {
-        const previous = checks;
-        setChecks({ ...checks, [task.id]: patch.checked });
-        try {
-          await send(path, 'PATCH', patch);
-        } catch (cause) {
-          setChecks(previous);
-          throw cause;
-        }
-        return;
-      }
-      await send(path, patch ? 'PATCH' : 'DELETE', patch ?? undefined);
-      setEdit(null);
-      refresh(!patch || 'checked' in patch ? 1 : 0);
-    });
+    void tasks.move(task, index, priority);
   }
 
   return <>
     <form className="todo-add" onSubmit={event => {
       event.preventDefault();
       if (!title.trim() || locked) return;
-      void run(async () => {
-        await send(endpoint, 'POST', { title: title.trim() });
-        setChecks({});
+      void tasks.add(title.trim(), () => {
         setTitle('');
-        setStatus('open');
-        setPage(1);
-        list.reload();
         input.current?.focus();
       });
     }}>
@@ -149,7 +77,7 @@ function TaskList() {
     <div className="todo-filters" role="group" aria-label="Show tasks">
       {(['open', 'completed'] as const).map(value => (
         <button key={value} disabled={locked} aria-pressed={status === value}
-          onClick={() => { if (value !== status) { setChecks({}); setStatus(value); setPage(1); } }}>
+          onClick={() => { if (value !== status) tasks.show(value); }}>
           {value === 'open' ? 'Open' : 'Completed'}
           {status === value && list.data && <span aria-hidden="true">{list.data.count}</span>}
         </button>
@@ -157,72 +85,65 @@ function TaskList() {
     </div>
     {list.loading && <p role="status">Loading tasks…</p>}
     {list.error && <div role="alert"><p>{list.error}</p>
-      <button className="primary-button" onClick={() => { setPage(1); list.reload(); }}>Try again</button></div>}
+      <button className="primary-button" onClick={() => tasks.show(status)}>Try again</button></div>}
     {list.data && (list.data.count === 0 ? (
       <p className="todo-empty">{status === 'open' ? 'No open tasks. Add one above.' : 'Tasks you finish will appear here.'}</p>
     ) : <>
       {status === 'open' && <div className="todo-move">
         <span id="todo-priority-tip">Drag a row with your mouse or use the number.</span>
-        <button disabled={locked || !selected.length} onClick={moveChecked}>
-          Move to Completed ({selected.length}) <span aria-hidden="true">→</span>
+        <button disabled={locked || !selectedCount} onClick={tasks.moveChecked}>
+          Move to Completed ({selectedCount}) <span aria-hidden="true">→</span>
         </button>
       </div>}
       <ul className="todo-list" data-reorder={status === 'open' && !locked && total > 1}>
         {list.data.results.map((task, index) => <li key={task.id} id={'task-' + task.id}
-          className={checked(task) ? 'todo-finished' : undefined}
+          className={task.checked ? 'todo-finished' : undefined}
           onPointerDown={event => {
             if (status === 'open' && !locked && total > 1) {
-              drag.start(event, target => move(task, index, offset + target + 1));
+              drag.start(event, target => move(index, offset + target + 1));
             }
           }}
           onClickCapture={drag.suppressDragClick}>
-          {priorityEdit === task.id ? (
+          {edit?.id === task.id && edit.field === 'priority' ? (
             <form className="todo-edit" onSubmit={event => {
               event.preventDefault();
-              move(task, index, Number(new FormData(event.currentTarget).get('priority')));
-            }} onKeyDown={event => { if (event.key === 'Escape') setPriorityEdit(null); }}>
+              move(index, Number(new FormData(event.currentTarget).get('priority')));
+            }} onKeyDown={event => { if (event.key === 'Escape') setEdit(null); }}>
               <input autoFocus required type="number" name="priority" aria-label="Set priority"
                 min={1} max={total} defaultValue={offset + index + 1} onFocus={event => event.target.select()} />
               <button>Move</button>
-              <button type="button" onClick={() => setPriorityEdit(null)}>Cancel</button>
+              <button type="button" onClick={() => setEdit(null)}>Cancel</button>
             </form>
           ) : edit?.id === task.id ? (
-            <form className="todo-edit" onSubmit={event => {
-              event.preventDefault();
-              if (edit.title.trim() && !busy) changeTask(task, { title: edit.title.trim() });
-            }}>
-              <input autoFocus autoComplete="off" aria-label="Edit task" maxLength={240} value={edit.title}
-                readOnly={busy} onChange={e => setEdit({ ...edit, title: e.target.value })}
-                onKeyDown={e => { if (e.key === 'Escape' && !busy) setEdit(null); }} />
-              <button disabled={busy || !edit.title.trim()}>Save</button>
-              <button type="button" disabled={busy} onClick={() => setEdit(null)}>Cancel</button>
-            </form>
+            <TitleEditor label="Edit task" initialTitle={task.title} locked={busy}
+              onSave={title => tasks.rename(task, title, () => setEdit(null))}
+              onCancel={() => setEdit(null)} />
           ) : <>
             {status === 'open' && <PriorityHandle title={task.title} priority={offset + index + 1}
-              count={total} disabled={locked} onEdit={() => setPriorityEdit(task.id)}
-              onMove={priority => move(task, index, priority)} />}
+              count={total} disabled={locked} onEdit={() => setEdit({ id: task.id, field: 'priority' })}
+              onMove={priority => move(index, priority)} />}
             <label>
               <input type="checkbox" disabled={locked}
-                checked={checked(task)}
-                onChange={event => changeTask(task, { checked: event.target.checked })} />
+                checked={task.checked}
+                onChange={event => tasks.check(task, event.target.checked)} />
               <span>{task.title}</span>
             </label>
             <Subtasks key={task.id} name={task.title} items={task.subtasks ?? []} locked={locked}
-              update={(...args) => updateSubtasks(task, ...args)} />
-            <button type="button" disabled={locked} aria-label={`Edit ${task.title}`} title="Edit" onClick={() => setEdit(task)}>
+              update={(...args) => tasks.updateSubtask(task, ...args)} />
+            <button type="button" disabled={locked} aria-label={`Edit ${task.title}`} title="Edit" onClick={() => setEdit({ id: task.id, field: 'title' })}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="m4 16 12-12a2.8 2.8 0 0 1 4 4L8 20l-5 1zM14 6l4 4" /></svg>
             </button>
             <button type="button" className="todo-delete" disabled={locked} aria-label={`Delete ${task.title}`} title="Delete"
-              onClick={() => { if (window.confirm(`Delete “${task.title}”${task.subtasks?.length ? ' and all its subtasks' : ''}?`)) changeTask(task, null); }}>
+              onClick={() => { if (window.confirm(`Delete “${task.title}”${task.subtasks?.length ? ' and all its subtasks' : ''}?`)) void tasks.remove(task); }}>
               <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 6h18M9 6V3h6v3M6 6l1 15h10l1-15M10 10v7m4-7v7" /></svg>
             </button>
           </>}
         </li>)}
       </ul>
       {(list.data.previous || list.data.next) && <div className="todo-pages">
-        <button disabled={locked || !list.data.previous} onClick={() => { setChecks({}); setPage(page - 1); }}>Previous</button>
+        <button disabled={locked || !list.data.previous} onClick={() => tasks.setPage(page - 1)}>Previous</button>
         <span>Page {page}</span>
-        <button disabled={locked || !list.data.next} onClick={() => { setChecks({}); setPage(page + 1); }}>Next</button>
+        <button disabled={locked || !list.data.next} onClick={() => tasks.setPage(page + 1)}>Next</button>
       </div>}
     </>)}
   </>;

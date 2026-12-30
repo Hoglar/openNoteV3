@@ -27,6 +27,8 @@ flere enheter. Grensesnittet er på engelsk som resten av appen.
   Begge visninger har redigering, avbryt og sletting med bekreftelse.
 - «Subtasks» viser delmål i ett nivå under oppgaven, med antall avkrysset
   av totalt antall. Delmål kan legges til, krysses av, redigeres og slettes.
+  «Cancel» eller Escape avbryter tittelredigering for oppgaver og delmål.
+  Tomme titler kan ikke lagres. Ved lagringsfeil beholdes teksten i feltet.
   Hvert delmål har 1–240 tegn. Delmål følger hovedoppgaven ved flytting,
   arkivering, gjenåpning og sletting. Hovedoppgaven krysses av manuelt.
 - `/api/todos/` tilbyr liste og oppretting. `?status=open` og `?status=completed`
