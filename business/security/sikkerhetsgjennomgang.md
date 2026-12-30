@@ -8,6 +8,22 @@ Vurderingen dekker versjonert kode, tester og driftsbeskrivelser. Produksjon, Go
 
 ## Oppfølging 30.12.2026
 
+Kontosletting med nytt kontovalg er publisert i `16c8a98`. Brukeren meldte at Google-kontrollen så ut til å virke frem til avbrudd.
+
+De tolv [Dependabot-varslene](https://github.com/Hoglar/openNoteV3/security/dependabot) gjaldt fem pakker. Versjonene i prosjektet er oppdatert etter GitHubs oppgitte rettelser.
+
+| Pakke | Før → etter | Bruk |
+| --- | --- | --- |
+| [Django](https://docs.djangoproject.com/en/5.2/releases/5.2.20/) | 5.2.19 → 5.2.20 | Backend, sju varsler inkludert ett kritisk |
+| [Vite](https://github.com/advisories/GHSA-p4f5-76q4-ffq7) | 7.3.7 → 7.3.8 | Utvikling og bygg, ett kritisk varsel |
+| React Router | 7.18.4 → 7.18.8 | Navigasjon, to varsler |
+| KaTeX | 0.16.47 → 0.18.2 | Matematikk i Markdown |
+| parse5 | 8.1.0 → 8.1.1 | Indirekte via rehype-katex |
+
+I tillegg varslet npm om [semver](https://github.com/advisories/GHSA-rfgr-cjwv-66j6) i byggeverktøyene. Etter oppdatering fra 6.3.1 til 6.3.2 ga `npm audit` ingen funn. Varslene gjelder pakkeversjoner. Gjennomgangen fastslår ikke om feilene kunne utnyttes i openNote.
+
+En midlertidig `overrides` i package.json gjør at rehype-katex og micromark-extension-math også bruker prosjektets KaTeX. Fjern den når begge støtter oppdatert versjon direkte. Kontroller med `npm ls katex` og nettlesertestene for Notes og Easy Work.
+
 [Gjenopprettingsprøven](../../docs/deployment.md#manuell-nedlasting) av kopien fra 29. desember bestod med originalnøkkelen. Publiseringskontrollen bekreftet at begge fristene er oppfylt. En separat, testet nøkkelkopi gjenstår.
 
 ## Oppfølging 29.12.2026
