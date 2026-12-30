@@ -4,7 +4,7 @@ import type { ReactNode } from 'react';
 
 type User = { isModerator?: boolean; id: string; displayName: string; needsDisplayName: boolean };
 type Provider = { id: 'google' | 'github'; name: string; enabled: boolean };
-type SessionData = { user: User | null; csrfToken: string; providers: Provider[] };
+type SessionData = { deletionVerified?: boolean; user: User | null; csrfToken: string; providers: Provider[] };
 type Session = SessionData & {
   loading: boolean;
   error: string | null;
@@ -79,7 +79,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   async function signOut() {
     const result = await post('/api/auth/logout/');
     clearStarDrafts();
-    setData(current => ({ ...current, user: null, csrfToken: result.csrfToken }));
+    setData(current => ({ ...current, deletionVerified: false, user: null, csrfToken: result.csrfToken }));
   }
 
   async function saveName(displayName: string) {
@@ -90,7 +90,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   async function deleteAccount(confirmedId: string) {
     const result = await post('/api/auth/delete/', { confirmAccountId: confirmedId });
     clearStarDrafts();
-    setData(current => ({ ...current, user: null, csrfToken: result.csrfToken }));
+    setData(current => ({ ...current, deletionVerified: false, user: null, csrfToken: result.csrfToken }));
   }
 
   return <SessionContext.Provider value={{ ...data, loading, error, refresh, signOut, saveName, deleteAccount }}>

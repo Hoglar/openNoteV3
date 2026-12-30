@@ -90,7 +90,12 @@ Innlogging, navnevalg og den delte kontovisningen bruker engelsk.
   Eksisterende API-felter `displayName`/`needsDisplayName` beholdes for kompatibilitet,
   men representerer nå brukernavn og behov for å velge det.
 - `POST /api/auth/logout/`: avslutter økten, også trygt når allerede utlogget.
-- `POST /api/auth/delete/`: krever innlogging, CSRF og eksplisitt bekreftelse
+- `POST /accounts/delete/verify/` krever CSRF og starter nytt kontovalg hos
+  kontoens leverandør. Samme tilknyttede identitet må bekreftes innen fem
+  minutter. Leverandøren kan bruke eksisterende innlogging uten nytt passord.
+  Avbrudd, feil konto og utløp gir ingen sletting eller ny konto.
+- `POST /api/auth/delete/` krever innlogging, CSRF, godkjent kontroll i samme
+  økt de siste fem minuttene og separat eksplisitt bekreftelse
   for kontoen som vises. Slettingen skjer i én transaksjon.
 - `POST /_allauth/browser/v1/auth/provider/redirect`: starter valgt leverandør.
 - `/accounts/google/login/callback/` og `/accounts/github/login/callback/`

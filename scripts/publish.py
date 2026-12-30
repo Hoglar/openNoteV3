@@ -14,6 +14,8 @@ import tarfile
 import tempfile
 import time
 
+from backup_reminder import warn_if_due
+
 ROOT = Path(__file__).resolve().parents[1]
 REPO = "Hoglar/openNoteV3"
 SITE = "https://opennote.no"
@@ -147,6 +149,7 @@ def publish():
     parser.add_argument("--vis", action="store_true", help="vis hva som vil bli publisert")
     args = parser.parse_args()
     os.chdir(ROOT)
+    warn_if_due()
     server = os.environ.get("OPENNOTE_SSH_HOST", "administrator@185.117.250.140")
     if not re.fullmatch(r"[a-zA-Z0-9_][a-zA-Z0-9_@.\-]*", server):
         raise ValueError("Bruk et SSH-alias eller bruker@vertsnavn.")

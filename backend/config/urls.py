@@ -4,7 +4,7 @@ from allauth.socialaccount.providers.github.views import oauth2_callback as gith
 from django.urls import include, path
 from rest_framework.routers import SimpleRouter
 
-from accounts import views
+from accounts import deletion, views
 from common.portfolio import portfolio, public_profile
 from todos.views import TaskViewSet
 from habits.views import HabitViewSet
@@ -48,6 +48,7 @@ urlpatterns = [
     path('api/auth/delete/', views.delete_account),
     path('_allauth/browser/v1/auth/provider/redirect',
          views.LoginRedirectView.as_api_view(client=Client.BROWSER)),
+    path('accounts/delete/verify/', deletion.verify),
     path('accounts/google/login/callback/', views.configured_callback('google', google_callback), name='google_callback'),
     path('accounts/github/login/callback/', views.configured_callback('github', github_callback), name='github_callback'),
 ]

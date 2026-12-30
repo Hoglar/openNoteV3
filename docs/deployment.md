@@ -324,6 +324,43 @@ På en betrodd maskin med Docker, dekrypter i en privat midlertidig mappe med
 `umask 077` og `gpg --homedir ~/.local/share/opennote-backup/gnupg --output kopi.dump --decrypt ARKIV`.
 Kjør `sudo bash scripts/restore-check.sh kopi.dump` og fjern klartekstkopien etterpå.
 
+30. desember 2026 ble den krypterte kopien fra 29. desember dekryptert
+direkte til en midlertidig PostgreSQL 17 på utviklingsmaskinen. Databasen
+brukte privat Unix-sokkel uten nettverkslytting. Gjenoppretting med begrenset
+rolle, lesing, skriving og tilbakerulling bestod. Testbasen ble fjernet og
+kontrolltidspunktet registrert. Prøven brukte den lokale originalnøkkelen.
+
+### Kontroll ved publisering
+
+`python3 scripts/publish.py` og `--vis` varsler hvis siste lokale nedlasting
+mangler eller er eldre enn sju dager. Datoen hentes fra filnavnet, så
+kontrollen alene viser ikke at innholdet kan gjenopprettes. Uten publisering
+kommer ingen varsel. Kjør eventuelt `python3 scripts/backup_reminder.py`
+separat. Returkode 1 betyr at noe må følges opp.
+
+Etter en vellykket prøve fra et eksternt arkiv med `restore-check.sh` som
+beskrevet over, noter dato og resultat uten brukerdata i driftsloggen.
+Kjør så `touch ~/.local/share/opennote-backup/restore-checked`. Manglende
+markør eller minst 30 dager siden prøven gir en påminnelse. Varslene
+blokkerer aldri publisering.
+
+### Separat nøkkelkopi
+
+Monter en betrodd USB-enhet. Kontroller med `lsblk -f` at monteringspunktet
+tilhører riktig fysisk enhet. Bruk det faktiske monteringspunktet i stedet
+for eksemplet under.
+
+```sh
+bash scripts/backup-key.sh "/media/bruker/USB"
+```
+
+Velg en lang, unik passfrase i GPG-vinduet. Skriptet lager en ny mappe,
+krypterer nøkkelmaterialet og sammenligner den dekrypterte kopien med
+originalen i minnet. Se etter «Kontrollert nøkkelkopi» før du løser ut
+enheten. Oppbevar passfrasen separat og behold originalen. Ved feil skal
+kopien regnes som ubekreftet. Prøv gjenoppretting på en separat betrodd
+maskin med tom, privat GPG-mappe før du baserer deg på kopien.
+
 ### Daglig backup på VPS-en
 
 Aktivert 16. desember 2026. Første manuelle kjøring av tjenesten og gjenoppretting
@@ -356,7 +393,10 @@ Stans fremtidige kjøringer med `sudo systemctl disable --now opennote-backup.ti
   `bash scripts/production.sh exec -T backend python manage.py clearsessions`.
   Følg opp feil i timerjobbene. Automatisk varsling gjenstår.
 - Ukentlig: vurder sikkerhetsoppdateringer og logger. Test nye bilder før
-  utrulling; håndter kritiske sikkerhetsoppdateringer raskt.
+  utrulling. Prosjekteier går gjennom [Dependabot-varsler](https://github.com/Hoglar/openNoteV3/security/dependabot)
+  for npm og Python hver uke. Sjekk egne varslingsinnstillinger på GitHub.
+  Vurder kritiske varsler straks, oppdater låste versjoner og kjør CI og
+  Production check før publisering. Varsling fletter ingen endringer.
 - Månedlig: prøv ekstern gjenoppretting og kontroller faktura mot budsjettet.
   Kostnadsvarsler er ikke et hardt tak; ingen automatisk kapasitetsøkning.
 - PostgreSQL-hovedoppgradering krever egen plan. Ikke bytt hovedversjon over

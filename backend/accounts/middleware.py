@@ -29,7 +29,7 @@ class RateLimitMiddleware:
         if not settings.RATE_LIMIT_ENABLED:
             return self.get_response(request)
         if request.path == '/_allauth/browser/v1/auth/provider/redirect' or request.path in (
-            '/accounts/google/login/callback/', '/accounts/github/login/callback/',
+            '/accounts/delete/verify/', '/accounts/google/login/callback/', '/accounts/github/login/callback/',
         ):
             group, limit = 'login', 20
         elif request.path.startswith('/api/traffic/') and request.method == 'POST':

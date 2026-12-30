@@ -162,6 +162,13 @@ eller tilgjengelighet gis før måling på serveren.
 
 ## Driftsstatus
 
+Publiseringsskriptet varsler hvis den krypterte kopien mangler eller er
+eldre enn sju dager. Det minner om gjenopprettingsprøve etter 30 dager.
+Varsler stopper ikke publisering.
+Ekstern henting forblir manuell. En beskyttet nøkkelkopi på separat medium
+skal prøves før den regnes som sikret. GitHub-varsler for Python og npm
+følges opp ukentlig og ved hastevarsler.
+
 Ved lokal standardbackup deles tidspunktet for siste kontrollerte arkiv
 med System i [Spec 012](012-admin.md). Backend har lesetilgang bare til
 statusmappen. Manglende status skal ikke hindre en backup eller utrulling.

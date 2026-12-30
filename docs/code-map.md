@@ -6,7 +6,7 @@ Finn området i tabellen og les specen. Følg lenkene etter behov.
 | Område og spec | Start i React | Start i Django | Nettlesertest |
 | --- | --- | --- | --- |
 | [Appskall](specs/001-app-shell.md) | [Ruter](../src/app/App.tsx) og [navigasjon](../src/app/AppShell.tsx) | [API-ruter](../backend/config/urls.py) | [app-shell](../tests/app-shell.spec.ts) |
-| [Innlogging](specs/003-auth.md) | [Session](../src/features/auth/Session.tsx) | [accounts](../backend/accounts/views.py) | [app-shell](../tests/app-shell.spec.ts) |
+| [Innlogging](specs/003-auth.md) | [Session](../src/features/auth/Session.tsx) | [accounts](../backend/accounts/views.py) og [slettekontroll](../backend/accounts/deletion.py) | [app-shell](../tests/app-shell.spec.ts) |
 | [Profil](architecture.md#offentlige-profiler) | [ProfilePage](../src/app/ProfilePage.tsx) og [profiladresser](../src/shared/profile.ts) | [portfolio](../backend/common/portfolio.py) | [profile](../tests/profile.spec.ts) |
 | [Notes](specs/002-notes.md) | [Ruter](../src/features/notes/NotesPage.tsx) og [API](../src/features/notes/notesApi.ts) | [notes](../backend/notes/views.py) | [content](../tests/content.spec.ts) |
 | [Easy Work](specs/004-easy-work.md) | [Kart](../src/features/easy-work/StarMap.tsx) og [editor](../src/features/easy-work/StarEditor.tsx) | [easywork](../backend/easywork/views.py) og [kartlogikk](../backend/easywork/services.py) | [content](../tests/content.spec.ts) |

@@ -76,8 +76,10 @@ export function LoginPage({ accountPage = false }: { accountPage?: boolean }) {
 }
 
 function DeleteAccount({ accountId, onDeleted }: { accountId: string; onDeleted: () => void }) {
-  const { deleteAccount } = useSession();
-  const [confirming, setConfirming] = useState(false);
+  const { deleteAccount, csrfToken, deletionVerified } = useSession();
+  const [params, setParams] = useSearchParams();
+  const verified = deletionVerified && params.get('delete') === 'confirm';
+  const [confirming, setConfirming] = useState(params.has('delete'));
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState('');
   if (!confirming) return <button type="button" onClick={() => setConfirming(true)}>Delete account…</button>;
@@ -86,14 +88,23 @@ function DeleteAccount({ accountId, onDeleted }: { accountId: string; onDeleted:
     <p>Your tasks, habits, habit history, bookshelf, reading history, reviews, ratings, notes, comments, stars, maps and practice history will be deleted, including other people’s comments on your notes.
       Stars others borrowed from you will disappear from their maps along with their practice on those stars.</p>
     <p>This cannot be undone. You will be signed out.</p>
-    <button type="button" disabled={busy} onClick={() => { setConfirming(false); setError(''); }}>Cancel</button>
-    <button type="button" disabled={busy} onClick={async () => {
+    {params.get('delete') === 'failed' && <p role="alert">Verification failed or was cancelled. Your account is unchanged.</p>}
+    <form method="post" action="/accounts/delete/verify/">
+      <input type="hidden" name="csrfmiddlewaretoken" value={csrfToken} />
+      <input type="hidden" name="confirmAccountId" value={accountId} />
+      {verified ? <button disabled={busy} name="cancel" value="1">Cancel</button> : <>
+        <p>Choose the same account with your sign-in provider. You’ll confirm deletion here afterwards.</p>
+        <button type="button" onClick={() => { setConfirming(false); setError(''); setParams({}, { replace: true }); }}>Cancel</button>
+        <button disabled={!csrfToken}>Verify my account</button>
+      </>}
+    </form>
+    {verified && <button type="button" disabled={busy} onClick={async () => {
       setBusy(true);
       setError('');
       try { await deleteAccount(accountId); onDeleted(); }
       catch (cause) { setError(cause instanceof Error ? cause.message : 'Could not delete your account.'); }
       finally { setBusy(false); }
-    }}>{busy ? 'Deleting…' : 'Delete account permanently'}</button>
+    }}>{busy ? 'Deleting…' : 'Delete account permanently'}</button>}
     {error && <p role="alert">{error}</p>}
   </section>;
 }

@@ -13,6 +13,7 @@ from rest_framework import serializers
 from rest_framework.decorators import api_view
 from rest_framework.response import Response
 
+from accounts import deletion
 from accounts.models import User
 from moderation.permissions import is_moderator
 
@@ -40,6 +41,7 @@ def session(request):
     return JsonResponse({
         'user': user_payload(request.user) if request.user.is_authenticated else None,
         'csrfToken': get_token(request),
+        'deletionVerified': deletion.verified(request),
         'providers': [{'id': p, 'name': name, 'enabled': bool(settings.SOCIALACCOUNT_PROVIDERS[p].get('APP'))}
                       for p, name in [('google', 'Google'), ('github', 'GitHub')]],
     })
@@ -57,6 +59,8 @@ def delete_account(request):
     # Bind confirmation to the account shown before a possible tab/session switch.
     if request.data != {'confirmAccountId': str(request.user.pk)}:
         return Response({'error': 'Åpne Min konto på nytt og bekreft slettingen.'}, status=400)
+    if not deletion.verified(request):
+        return Response({'error': 'Verify your account again before deleting it.'}, status=409)
     with transaction.atomic():
         user = User.objects.select_for_update().filter(pk=request.user.pk).first()
         logout(request)

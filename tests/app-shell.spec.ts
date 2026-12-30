@@ -278,12 +278,25 @@ test('account deletion explains shared effects and requires confirmation', async
     expect(route.request().headers()['x-csrftoken']).toBe('test-csrf');
     await route.fulfill({ json: { user: null, csrfToken: 'next-token' } });
   });
+  await page.route('**/accounts/delete/verify/', async route => {
+    const data = new URLSearchParams(route.request().postData()!);
+    expect(data.get('confirmAccountId')).toBe('test-id');
+    expect(data.get('csrfmiddlewaretoken')).toBe('test-csrf');
+    await page.route('**/api/auth/session/', r => r.fulfill({ json: {
+      ...anonymousSession, deletionVerified: true, user: { id: 'test-id', displayName: 'Månestjerne', needsDisplayName: false },
+    } }));
+    await route.fulfill({ status: 303, headers: { location: '/account?delete=confirm' } });
+  });
   await page.goto('/account');
   await page.getByRole('button', { name: 'Delete account…' }).click();
   await expect(page.getByText(/other people’s comments on your notes/)).toBeVisible();
   await page.getByRole('button', { name: 'Cancel' }).click();
   expect(requests).toBe(0);
   await page.getByRole('button', { name: 'Delete account…' }).click();
+  await expect(page.getByRole('button', { name: 'Delete account permanently' })).toHaveCount(0);
+  await page.getByRole('button', { name: 'Verify my account' }).click();
+  await expect(page.getByRole('button', { name: 'Delete account permanently' })).toBeVisible();
+  expect(requests).toBe(0);
   await page.evaluate(() => sessionStorage.setItem('openNote:star-draft:test', 'kept'));
   await page.getByRole('button', { name: 'Delete account permanently' }).click();
   await expect(page.getByText('Your openNote account has been deleted.')).toBeVisible();

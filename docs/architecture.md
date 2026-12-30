@@ -48,7 +48,9 @@ Et eget oppslag for én bok unngår å laste hele kartet.
   under navnevalg, slik at samtidige forespørsler ikke kan endre valgt navn.
   Feltet `display_name` og API-feltene beholdes for kompatibilitet.
   Provider-tilpasninger fjerner ekstra profildata før allauth gjør databaseoppslag
-  og oppdatering. Kun innloggingsstart og callback-ruter eksponeres fra allauth.
+  og oppdatering. Allauth håndterer også nytt kontovalg før sletting via egen OAuth-state
+  og eksisterende callback. Adapteren stanser denne flyten før ordinær
+  innlogging eller registrering slik at feil konto aldri bytter økten.
   Serverøkt og profil-API er beskrevet i [Spec 003](specs/003-auth.md).
 - Backend håndhever eierskap og validering, og bruker serverlagrede økter.
 - I neste versjon teller backend innloggingsforsøk og skrivende API-kall per
