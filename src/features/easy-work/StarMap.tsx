@@ -10,8 +10,14 @@ type SetStar = Dispatch<SetStateAction<string | null>>;
 
 type MapPoint = {
   star: { id: string; title: string };
-  x: number; y: number; light?: number; bookId?: string;
+  x: number; y: number; light?: number; bookId?: string; diameter?: number;
 };
+
+function foundationId({ source, target, relation }: Pick<Sky['connections'][number], 'source' | 'target' | 'relation'>) {
+  if (relation === 'builds_on') return target;
+  if (relation === 'foundation_for') return source;
+  return null;
+}
 
 function pointPath(entry: MapPoint) {
   return entry.bookId ? `/books/${entry.bookId}` : `/easy-work/stars/${entry.star.id}`;
@@ -40,19 +46,33 @@ const StarButton = memo(function StarButton({ entry, highlighted, matched, isSel
         closestStar(event.currentTarget, event.clientX, event.clientY);
       navigate(button.dataset.path!);
     }}>
-    <span className="star-dot">{!entry.bookId && <span className="practice-glow" style={{ opacity: entry.light ?? 0 }} />}</span>{!isSelected && <span className="star-name">{entry.bookId && 'Book · '}{title}</span>}
+    <span className="star-dot" style={{ width: entry.diameter, height: entry.diameter }}>
+      {!entry.bookId && <span className="practice-glow" style={{ opacity: entry.light ?? 0 }} />}
+    </span>
+    {!isSelected && <span className="star-name">{entry.bookId && 'Book · '}{title}</span>}
   </button>;
 });
 
 export function StarMap({ sky, query, replace }: { sky: Sky; query: string; replace: (sky: Sky) => void }) {
   const [selected, setSelected] = useState<string | null>(null); const [hovered, setHovered] = useState<string | null>(null);
   const active = hovered ?? selected;
+  const topics = useMemo(() => {
+    const counts = new Map<string, number>();
+    for (const edge of sky.connections) {
+      const base = foundationId(edge);
+      if (base) counts.set(base, (counts.get(base) ?? 0) + 1);
+    }
+    return sky.entries.map(entry => {
+      const count = counts.get(entry.star.id) ?? 0;
+      return { ...entry, diameter: count ? Math.min(12, 7 + count) : 6 };
+    });
+  }, [sky.entries, sky.connections]);
   const entries = useMemo<MapPoint[]>(() => [
-    ...sky.entries,
+    ...topics,
     ...(sky.books ?? []).map(book => ({
       x: book.x, y: book.y, bookId: book.id, star: { id: 'book-' + book.id, title: book.title },
     })),
-  ], [sky.entries, sky.books]);
+  ], [topics, sky.books]);
   const points = useMemo(() => new Map(entries.map(e => [e.star.id, e])), [entries]);
   const connections = useMemo(() => [
     ...sky.connections,
@@ -119,10 +139,11 @@ export function StarMap({ sky, query, replace }: { sky: Sky; query: string; repl
       {connections.filter(edge => edge.source === active || edge.target === active).map(edge => {
       const source = points.get(edge.source); const target = points.get(edge.target);
       if (!source || !target) return null;
-      if (!edge.relation || edge.relation === 'related') {
+      const foundation = foundationId(edge);
+      if (!foundation) {
         return <line key={edge.id} x1={source.x * 10} y1={source.y * 6.5} x2={target.x * 10} y2={target.y * 6.5} />;
       }
-      const [base, next] = edge.relation === 'builds_on' ? [target, source] : [source, target];
+      const [base, next] = foundation === edge.source ? [source, target] : [target, source];
       const middle = `${(base.x + next.x) * 5},${(base.y + next.y) * 3.25}`;
       return <polyline key={edge.id} markerMid="url(#foundation-arrow)"
         points={`${base.x * 10},${base.y * 6.5} ${middle} ${next.x * 10},${next.y * 6.5}`} />;

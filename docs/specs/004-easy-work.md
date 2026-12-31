@@ -91,6 +91,10 @@ oppgave beholder det som er skrevet. Fasit er valgfri.
   Hvis Fourier-rekker bygger på Integrasjon, viser Integrasjon at det er grunnlag
   for Fourier-rekker. Kartet viser pil fra grunnlag til påbygg og strek uten pil
   for nøytrale forbindelser. Øvingslys virker fortsatt begge veier.
+- I Easy Work blir et grunnlag større jo flere temaer på kartet som bygger
+  direkte på det. Diameteren er 6 px uten påbygg, 8 px med ett og deretter
+  1 px mer per påbygg, opptil 12 px. Øving, bøker og nøytrale forbindelser
+  påvirker ikke størrelsen. Treffområdet er fortsatt 44 × 44 px.
 - «Connect» lar brukeren velge og endre koblingen fra den åpne stjernens
   perspektiv. Ved opprettelse velges forholdet fra den nye stjernens perspektiv.
   Valget tilhører eget kart og endrer ikke stjernens innhold.
@@ -169,6 +173,9 @@ eller valg gir full lysstyrke. Lyset viser aktivitet, ikke mestring.
 19. To temaer koblet til samme bok viser én bokstjerne. Fjerning av én
     kobling bevarer den andre og bokas posisjon. Fra boka kan eieren fjerne
     én kobling eller bekrefte fjerning fra hele eget kart. Bokhyllen og andres kart beholdes.
+20. «Builds on» og «Foundation for» gir samme størrelse på grunnlaget når
+    koblingen beskrives fra hver sin ende. Ved bytte til «Related to» faller
+    bidraget bort. Søk og zoom bevarer størrelsen.
 
 ## Avgrensning
 

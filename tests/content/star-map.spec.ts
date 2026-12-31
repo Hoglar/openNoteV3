@@ -84,6 +84,8 @@ test('directed connections read both ways and can return to neutral', async ({ p
   await expect(nearby).toContainText('Foundation for Fourier');
   await page.goto('/easy-work');
   await page.getByRole('button', { name: 'Integrasjon' }).focus();
+  const baseDot = page.getByRole('button', { name: 'Integrasjon' }).locator('.star-dot');
+  await expect(baseDot).toHaveCSS('width', '8px');
   await expect(page.locator('.constellations polyline')).toHaveAttribute('points', '150,182 375,221 600,260');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
@@ -94,6 +96,38 @@ test('directed connections read both ways and can return to neutral', async ({ p
   await page.reload();
   await expect(nearby).toContainText('Related to Fourier');
   await expect(nearby.getByRole('link', { name: 'Fourier', exact: true })).toHaveCount(1);
+  await page.goto('/easy-work');
+  await expect(baseDot).toHaveCSS('width', '6px');
+});
+
+test('only direct dependants enlarge a foundation, up to a fixed diameter', async ({ page }) => {
+  await fixture(page);
+  const entries = Array.from({ length: 9 }, (_, i) => ({
+    star: { id: String(i), title: 'Topic ' + i }, light: i === 2 ? 1 : 0,
+    x: 20 + (i % 3) * 30, y: 20 + Math.floor(i / 3) * 30,
+  }));
+  const connections = [
+    { source: '0', target: '1', relation: 'foundation_for' },
+    { source: '2', target: '0', relation: 'builds_on' },
+    { source: '0', target: '3', relation: 'related' },
+    ...entries.slice(3).map(({ star }) => ({ source: star.id, target: '1', relation: 'builds_on' })),
+  ].map((edge, id) => ({ ...edge, id }));
+  const books = [{ id: 'book', title: 'Atlas', x: 35, y: 35, topics: ['0', '2'] }];
+  await page.route('**/api/map/', route => route.fulfill({ json: { owner: author, entries, connections, books } }));
+  await page.goto('/easy-work');
+  const topic = (i: number) => page.getByRole('button', { name: 'Topic ' + i, exact: true });
+  await expect(topic(0).locator('.star-dot')).toHaveCSS('width', '9px');
+  await expect(topic(1).locator('.star-dot')).toHaveCSS('width', '12px');
+  await expect(topic(2).locator('.star-dot')).toHaveCSS('width', '6px');
+  await expect(page.locator('.book-star .star-dot')).toHaveCSS('width', '7px');
+  for (const i of [1, 2]) {
+    await expect(topic(i)).toHaveCSS('width', '44px');
+    await expect(topic(i)).toHaveCSS('height', '44px');
+  }
+  await page.getByRole('button', { name: 'Zoom in' }).press('Enter');
+  await page.getByLabel('Search this map').fill('Topic 0');
+  await expect(topic(0)).toHaveClass(/matched/);
+  await expect(topic(0).locator('.star-dot')).toHaveCSS('width', '9px');
 });
 
 test('a shared book star links to the catalogue and can be unlinked per topic', async ({ page }, testInfo) => {
