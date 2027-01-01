@@ -37,7 +37,7 @@ test('guest can discover a public shelf and read progress', async ({ page }, inf
   await expect(page.getByRole('combobox', { name: /Reading status/ })).toHaveCount(0);
 });
 
-test('My library opens on Reading and shares its status picker with the book page', async ({ page }, info) => {
+test('My library opens on Reading and status changes only on the book page', async ({ page }, info) => {
   let mine = row;
   let fail = true;
   const other = { ...row, book: { ...book, id: 'second', title: 'Foundation', author: 'Isaac Asimov' } };
@@ -68,31 +68,42 @@ test('My library opens on Reading and shares its status picker with the book pag
   await page.goto('/books');
   const reading = page.getByRole('button', { name: 'Reading', exact: true });
   const picker = page.getByRole('combobox', { name: 'Reading status for Dune' });
+  const dune = page.getByRole('link', { name: 'Dune' });
+  const card = page.locator('.book-card').filter({ has: dune });
   await expect(reading).toHaveAttribute('aria-pressed', 'true');
   await expect(page.getByText(/Progress is public/)).toBeVisible();
-  await expect(picker).toHaveValue('reading');
   await expect(page.locator('.book-card')).toHaveCount(2);
+  await expect(page.locator('.book-card select')).toHaveCount(0);
+  await expect(card).toContainText('Page 150 of 300 · 50%');
   expect(await page.locator('.books').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   await page.screenshot({ path: info.outputPath('reading.png') });
+  await dune.press('Enter');
+  await expect(picker).toHaveValue('reading');
   await picker.selectOption('want');
   await expect(page.getByRole('alert')).toBeVisible();
   await expect(picker).toHaveValue('reading');
   await picker.selectOption('want');
-  await expect(page.getByText('Dune → Want to read')).toBeVisible();
-  await expect(picker).toHaveCount(0);
+  await expect(page.getByText(/Page 150 saved/)).toBeVisible();
+  await page.getByRole('link', { name: 'My library' }).click();
+  await expect(page.locator('.book-card')).toHaveCount(1);
+  await expect(dune).toHaveCount(0);
   await page.getByRole('button', { name: 'Want to read', exact: true }).press('Enter');
+  await expect(card).toContainText('Want to read');
+  await expect(picker).toHaveCount(0);
+  await dune.click();
   await expect(picker).toHaveValue('want');
-  await page.getByRole('link', { name: 'Dune' }).click();
   await expect(page.getByText(/Page 150 saved/)).toBeVisible();
   await page.screenshot({ path: info.outputPath('want.png') });
   await picker.press('ArrowUp');
   await expect(page.getByLabel('Current page')).toHaveValue('150');
+  await picker.selectOption('finished');
+  await expect(picker).toHaveValue('finished');
   await page.getByRole('link', { name: 'My library' }).click();
   await expect(reading).toHaveAttribute('aria-pressed', 'true');
   await page.getByRole('button', { name: 'All', exact: true }).click();
-  await picker.selectOption('finished');
-  await expect(picker).toHaveValue('finished');
   await expect(page.locator('.book-card')).toHaveCount(2);
+  await expect(card).toContainText('Finished');
+  await expect(picker).toHaveCount(0);
 });
 
 test('manual fallback after lookup failure and linking a book to Notes', async ({ page }) => {

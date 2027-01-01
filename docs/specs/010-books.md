@@ -16,9 +16,9 @@ andres offentlige bokhyller og skrive vanlige notater om en bok.
   Kortet viser omslag, tittel, forfatter og aktuell lesestatus. Bøker
   uten omslagsbilde får et typografisk omslag laget med CSS.
 - «My library» åpner med «Reading». Delte hyller viser «All» først.
-  Behold søk og de fire filtrene. Eieren kan bytte mellom «Reading»,
-  «Want to read» og «Finished» direkte på kortet og på boksiden.
-  Valget lagres med en gang. Hvis boka går ut av filteret, vis hvor den havnet.
+  Hyllen har søk og fire filtre. Kortene viser status eller fremdrift
+  uten redigeringsfelt. Eieren kan bytte mellom «Reading», «Want to read»
+  og «Finished» på boksiden. Valget lagres med en gang.
 - «Want to read» beholder sist lagrede side og startdato. Tilbake til
   «Reading» fortsetter samme uferdige gjennomlesning. «Finished» avslutter
   den. Hvis ingen lesing finnes, opprettes én fullført lesing. Å flytte en
@@ -119,8 +119,8 @@ andres offentlige bokhyller og skrive vanlige notater om en bok.
     Notatteksten og temaene forblir synlige.
 
 18. Egen hylle åpner med bøker under lesing. I en delt hylle vises alle
-    statuser. Bare eieren ser statusvelgeren. Ved feil beholdes gammel
-    status og endringen kan prøves igjen.
+    statuser. Statusvelgeren vises bare på boksiden for eierens egen
+    hylleplass. Ved feil beholdes gammel status og endringen kan prøves igjen.
 19. Etter «Reading» → «Want to read» → «Reading» er side, startdato,
     lesings-ID, omtale og vurdering uendret. Etter «Finished» gir «Read
     again» en ny lesing. Statusbytte skal fungere på mobil og med tastatur.

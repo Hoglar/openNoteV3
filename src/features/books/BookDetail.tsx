@@ -6,7 +6,7 @@ import { Link, useParams } from 'react-router';
 import { useSession } from '../auth/Session';
 import { useMutation, useResource, type NoteSummary, type Page } from '../../shared/api';
 import { Feedback, Pagination, useUnsaved } from '../../shared/Content';
-import { Cover, Progress, PublicNotice, ReadingStatus, type Detail, type Shelf } from './common';
+import { Cover, Progress, PublicNotice, type Detail, type Shelf } from './common';
 
 export function BookDetail() {
   const { id } = useParams();
@@ -119,7 +119,14 @@ function ShelfControls({ book, reload, updateShelf }: {
             <button type="button" onClick={() => { setDirty(false); setEditing(false); }}>Cancel</button></div>
         </form> : <>
           <div className="shelf-actions">
-            <ReadingStatus row={row} change={save} />
+            <select className="reading-status" aria-label={'Reading status for ' + book.title}
+              value={row.status} onChange={e => save({
+                action: 'status', previous: row.status, status: e.target.value, reading: current?.id ?? null,
+              })}>
+              <option value="reading">{current?.finished ? 'Read again' : 'Reading'}</option>
+              <option value="want">Want to read</option>
+              <option value="finished">Finished</option>
+            </select>
             <button onClick={() => setEditing(true)}>Rate &amp; review</button>
           </div>
           {row.status === 'want' && current && !current.finished &&

@@ -14,14 +14,12 @@
   cursor: pointer;
 }
 .books select.reading-status:disabled { opacity: .6; cursor: wait; }
-.book-card .reading-status { margin-top: 10px; }
 .shelf-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0; }
 .books .shelf-actions select { width: 10rem; }
 .books .book-controls button.remove-shelf:not(.primary-button) {
   padding-inline: 0; background: transparent; border-color: transparent; color: #e9a9ae;
 }
 .books .book-controls button.remove-shelf:hover { text-decoration: underline; }
-.shelf-notice { color: var(--accent); overflow-wrap: anywhere; font-size: 14px; }
 .books .library-list .library-item { width: 100%; justify-content: space-between; }
 .book-section .library-item .text-link { overflow-wrap: anywhere; margin-left: 0; }
 .books .library-item span { margin: 0; }

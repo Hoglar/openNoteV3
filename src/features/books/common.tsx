@@ -36,28 +36,11 @@ export function Progress({ row }: { row: Shelf }) {
     <progress aria-label="Reading progress" value={page} max={pages} /></>}</div>;
 }
 
-export type StatusChange = { action: 'status'; previous: Status; status: Status; reading: number | null };
-
-export function ReadingStatus({ row, change, disabled }: {
-  row: Shelf; change: (data: StatusChange) => void; disabled?: boolean;
-}) {
-  const latest = row.readings[0];
-  return <select className="reading-status" aria-label={'Reading status for ' + row.book.title}
-    value={row.status} disabled={disabled} onChange={e => change({
-      action: 'status', previous: row.status, status: e.target.value as Status, reading: latest?.id ?? null,
-    })}>
-    <option value="reading">{latest?.finished ? 'Read again' : 'Reading'}</option>
-    <option value="want">Want to read</option>
-    <option value="finished">Finished</option>
-  </select>;
-}
-
-export function Card({ book, row, children }: { book: Book; row?: Shelf; children?: React.ReactNode }) {
+export function Card({ book, row }: { book: Book; row?: Shelf }) {
   return <article className="book-card">
     <Link to={'/books/' + book.id}><Cover book={book} /><strong>{book.title}</strong></Link>
     <span>{book.author}</span>
-    {children}
-    {row && (row.status === 'reading' || !children) && <Progress row={row} />}
+    {row && <Progress row={row} />}
     {row?.rating && <span className="book-stars">{'★'.repeat(row.rating)}</span>}
   </article>;
 }
