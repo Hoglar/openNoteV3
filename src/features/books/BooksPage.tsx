@@ -1,3 +1,4 @@
+import { asIs } from '../../shared/previews';
 import { useSettledText } from '../../shared/useSettledText';
 import { appPath } from '../../shared/profile';
 import { preconnect } from 'react-dom';
@@ -46,12 +47,14 @@ function Reader() {
 }
 
 function Library({ owner }: { owner: string }) {
+  const { user } = useSession();
   const [filter, setFilter] = useState('');
   const [query, setQuery] = useState('');
   const search = useSettledText(query.trim());
   const [page, setPage] = useState(1);
   const params = new URLSearchParams({ owner, status: filter, page: String(page), q: search });
-  const resource = useResource<Page<Shelf> & { owner: Author }>('/api/books/library/?' + params);
+  const resource = useResource<Page<Shelf> & { owner: Author }>(
+    '/api/books/library/?' + params, owner === user?.id && !filter && !search && page === 1 ? asIs : undefined);
   return <>
     <div className="toolbar">
       <div className="book-filters">{Object.entries({ '': 'All', ...statuses }).map(([value, name]) =>

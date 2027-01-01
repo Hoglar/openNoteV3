@@ -1,6 +1,6 @@
 import { PublicProfile } from '../../shared/PublicProfile';
 import { appPath, profilePath } from '../../shared/profile';
-import { useState } from 'react';
+import { useEffect, useRef, useState } from 'react';
 import { Link, Route, Routes, useNavigate, useSearchParams } from 'react-router';
 import { useSession } from '../auth/Session';
 import { useResource } from '../../shared/api';
@@ -24,11 +24,15 @@ export default function EasyWorkPage() {
   </Routes></section>;
 }
 
+function publicMap(sky: Sky): Sky {
+  return { ...sky, entries: sky.entries.map(({ star, x, y }) => ({ star, x, y })) };
+}
+
 function MapPage({ author }: { author?: Author }) {
   const navigate = useNavigate();
-  const { user, loading } = useSession(); const [params, setParams] = useSearchParams();
+  const { user } = useSession(); const [params, setParams] = useSearchParams();
   const owner = author?.id ?? params.get('owner'); const [query, setQuery] = useState('');
-  const resource = useResource<Sky>(loading ? null : `/api/map/${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`);
+  const resource = useResource<Sky>(`/api/map/${owner ? `?owner=${encodeURIComponent(owner)}` : ''}`, owner ? undefined : publicMap);
   return <><div className="map-screen">
     <header className="map-tools">
       <div className="map-title"><h1>Easy Work</h1>
@@ -48,33 +52,50 @@ function MapPage({ author }: { author?: Author }) {
       {!!resource.data?.entries.length && <p>Hover to see connections. Tap a star to open it.{user && resource.data.owner?.id === user.id && ' Practice brightens a star and its neighbours.'}</p>}
       <a href="#star-library">Star library <span aria-hidden="true">↓</span></a>
     </footer>
-  </div><div className="map-directory">
+  </div><MapDirectory /></>;
+}
+
+function MapDirectory() {
+  const { user } = useSession();
+  const directory = useRef<HTMLDivElement>(null);
+  const [visible, setVisible] = useState(false);
+  useEffect(() => {
+    const observer = new IntersectionObserver(([entry]) => {
+      if (entry.intersectionRatio >= 0.01) {
+        setVisible(true);
+        observer.disconnect();
+      }
+    }, { threshold: 0.01 });
+    observer.observe(directory.current!);
+    return () => observer.disconnect();
+  }, []);
+  return <div ref={directory} className="map-directory" onFocus={() => setVisible(true)}>
     {!user && <p className="callout"><Link to="/login">Sign in</Link> to build your own map.</p>}
     <div className="discovery-grid">
       <section>
         <h2 id="star-library" tabIndex={-1}>Star library</h2>
-        <div><StarLibrary /></div>
+        <div><StarLibrary enabled={visible} /></div>
       </section>
       <section>
         <h2>Explore other maps</h2>
-        <div><MapOwners /></div>
+        <div><MapOwners enabled={visible} /></div>
       </section>
     </div>
-  </div></>;
+  </div>;
 }
 
-function StarLibrary() {
+function StarLibrary({ enabled }: { enabled: boolean }) {
   const [query, setQuery] = useState(''); const [page, setPage] = useState(1);
-  const resource = useResource<Page<StarSummary>>(`/api/stars/?q=${encodeURIComponent(query)}&page=${page}`);
+  const resource = useResource<Page<StarSummary>>(enabled ? `/api/stars/?q=${encodeURIComponent(query)}&page=${page}` : null);
   return <><label>Search the library<input type="search" value={query} onChange={e => { setQuery(e.target.value); setPage(1); }} placeholder="Fourier, Markdown, physics…" /></label><Feedback resource={resource} />
     {resource.data && <><div className="library-list">{resource.data.results.map(star => <Link className="library-item" key={star.id} to={`/easy-work/stars/${star.id}`}><span className="star-glyph" aria-hidden="true">✦</span><span><strong>{star.title}</strong><span className="meta">{star.owner.displayName} · {star.exercise_count} {star.exercise_count === 1 ? 'exercise' : 'exercises'}</span></span><span aria-hidden="true">↗</span></Link>)}</div>
       {!resource.data.count && <p className="muted">No stars found.</p>}<Pagination data={resource.data} page={page} onPage={setPage} /></>}
   </>;
 }
 
-function MapOwners() {
+function MapOwners({ enabled }: { enabled: boolean }) {
   const [query, setQuery] = useState(''); const [page, setPage] = useState(1);
-  const resource = useResource<Page<Author>>(`/api/map-owners/?q=${encodeURIComponent(query)}&page=${page}`);
+  const resource = useResource<Page<Author>>(enabled ? `/api/map-owners/?q=${encodeURIComponent(query)}&page=${page}` : null);
   return <><label>Search by username<input type="search" value={query} onChange={e => { setQuery(e.target.value); setPage(1); }} /></label><Feedback resource={resource} />
     {resource.data && <><div className="library-list">{resource.data.results.map(owner => <Link className="library-item" key={owner.id} to={appPath(owner, 'easy-work')}>{owner.displayName}<span aria-hidden="true">↗</span></Link>)}</div>
       {!resource.data.count && <p className="muted">No maps found.</p>}<Pagination data={resource.data} page={page} onPage={setPage} /></>}

@@ -1,5 +1,43 @@
 # Ytelse og minne i profilene og appene
 
+## Appbytte 01.01.2027
+
+Lokalt produksjonsbygg ved `50b7b3e` og arbeidskopien med raskere appbytte.
+[UI-målingen](../../scripts/measure_ui.mjs) bruker Chromium 156, 1440 × 900,
+simulert innlogging og 100 ms ventetid per kodefil, stilark og dataforespørsel.
+Pekeren hviler 350 ms over ikonet før klikk. Tidene er medianer fra tre
+runder, fra klikk til første innholdselement i DOM. Appene åpnes i rekkefølgen
+i tabellen og besøkes så på nytt i samme fane.
+
+| App | Første klikk før → etter | Retur før → etter |
+| --- | ---: | ---: |
+| Notes | 432 → 132 ms | 118 → 14 ms |
+| Easy Work | 249 → 127 ms | 118 → 13 ms |
+| Books | 238 → 119 ms | 114 → 11 ms |
+| Todo | 227 → 117 ms | 113 → 114 ms |
+| Habits | 263 → 152 ms | 143 → 145 ms |
+
+Ved retur kan Notes, Easy Work og Books vise en tidligere oversikt mens
+nye data hentes. Todo og Habits venter på ferske data og har omtrent
+uendret returtid. Målingen dekker verken ferdig oppdatering, bildeinnlasting,
+direkte lenker eller raske trykk uten pekerhvile. Notes var alltid først
+og må derfor også laste felles kode. Tallene sier lite om faktisk mobilnett.
+
+## Åpning av Easy Work 01.01.2027
+
+Versjon `50b7b3e`, offentlig kart med sju temaer og fem bøker på opennote.no.
+Tre ferske Chromium-kontekster og én ny navigasjon til samme adresse i hver.
+Fra navigasjonsstart til andre animasjonsramme etter første stjerne i DOM
+tok det 695–1 005 ms første gang og 287–445 ms ved gjentakelse. Kartkallet
+tok 81–115 ms inkludert nettverk. Første lokale kjøring av
+[avstandsberegningen](../../src/shared/spaceMapPoints.ts) i Chromium tok
+0,6 ms med de samme punktene. Ingen sammenligning med forrige versjon.
+
+I disse målingene kom kartkallet etter økt og profil. [Kartet](../../src/features/easy-work/EasyWorkPage.tsx#L31)
+venter på økten og bruker profilens ID ved åpning via brukernavn.
+Via sidemenyen slipper eget kart profiloppslaget, men henter kartet på nytt
+og inkluderer privat øvingslys. Mål innlogget navigasjon før tiltak.
+
 ## Lokalt sammenligningsgrunnlag 01.01.2027
 
 Arbeidskopi ved `910c221` med lokale Habits-endringer. Se

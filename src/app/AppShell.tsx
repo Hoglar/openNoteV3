@@ -1,3 +1,4 @@
+import * as apps from './appModules';
 import { useEffect, useRef, useState } from 'react';
 import { Link, NavLink, Outlet, useLocation, useNavigate } from 'react-router';
 import { useSession } from '../features/auth/Session';
@@ -55,23 +56,23 @@ export function AppShell() {
         <div className="sidebar-divider" />
         <nav className="app-nav" aria-label="Apps">
           <p className="nav-caption">Workspace</p>
-          <NavLink to="/notes" className="nav-item" aria-label="Notes">
+          <NavLink {...apps.notes.intent} to="/notes" className="nav-item" aria-label="Notes">
             <Icon name="notes" /><span className="nav-label">Notes</span>
             <span className="nav-tooltip" aria-hidden="true">Notes</span>
           </NavLink>
-          <NavLink to="/easy-work" className="nav-item" aria-label="Easy Work">
+          <NavLink {...apps.easyWork.intent} to="/easy-work" className="nav-item" aria-label="Easy Work">
             <Icon name="network" /><span className="nav-label">Easy Work</span>
             <span className="nav-tooltip" aria-hidden="true">Easy Work</span>
           </NavLink>
-          <NavLink to="/todo" className="nav-item" aria-label="Todo">
+          <NavLink {...apps.todo.intent} to="/todo" className="nav-item" aria-label="Todo">
             <Icon name="todo" /><span className="nav-label">Todo</span>
             <span className="nav-tooltip" aria-hidden="true">Todo</span>
           </NavLink>
-          <NavLink to="/habits" className="nav-item" aria-label="Habits">
+          <NavLink {...apps.habits.intent} to="/habits" className="nav-item" aria-label="Habits">
             <Icon name="habits" /><span className="nav-label">Habits</span>
             <span className="nav-tooltip" aria-hidden="true">Habits</span>
           </NavLink>
-          <NavLink to="/books" className="nav-item" aria-label="Books">
+          <NavLink {...apps.books.intent} to="/books" className="nav-item" aria-label="Books">
             <Icon name="books" /><span className="nav-label">Books</span>
             <span className="nav-tooltip" aria-hidden="true">Books</span>
           </NavLink>

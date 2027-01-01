@@ -1,3 +1,4 @@
+import { asIs } from '../../shared/previews';
 import { api, useResource, type Comment, type Note, type NoteSummary, type Page, type Send } from '../../shared/api';
 
 const base = '/api/notes/';
@@ -5,7 +6,7 @@ const detail = (id: string) => base + encodeURIComponent(id) + '/';
 const comments = (id: string) => detail(id) + 'comments/';
 
 export function useNotes(query: URLSearchParams) {
-  return useResource<Page<NoteSummary>>(base + '?' + query);
+  return useResource<Page<NoteSummary>>(base + '?' + query, query.size ? undefined : asIs);
 }
 
 export function useNote(id: string) {

@@ -326,3 +326,112 @@ test('traffic distinguishes loads from navigation without submitting paths or fi
   await page.reload();
   await expect.poll(() => actions).toEqual(['/api/traffic/open/', '/api/traffic/navigate/', '/api/traffic/open/']);
 });
+
+test('menu intent loads only code and the map directory waits for navigation below the sky', async ({ page }) => {
+  const paths: string[] = [];
+  page.on('request', req => {
+    const path = new URL(req.url()).pathname;
+    if (path.startsWith('/api/') && !path.startsWith('/api/traffic/')) paths.push(path);
+  });
+  await page.goto('/');
+  const easy = page.getByRole('link', { name: 'Easy Work', exact: true });
+  const loaded = page.waitForResponse(r => /\/assets\/EasyWorkPage-.*\.js$/.test(r.url()));
+  await easy.focus();
+  await loaded;
+  expect(paths).toEqual(['/api/auth/session/']);
+  await easy.press('Enter');
+  await expect(page.locator('.sky-empty')).toBeVisible();
+  expect(paths).toEqual(['/api/auth/session/', '/api/map/']);
+  await page.getByRole('link', { name: /Star library/ }).press('Enter');
+  await expect(page.getByText('No maps found.')).toBeVisible();
+  await expect(page.getByText('No stars found.')).toBeVisible();
+});
+
+test('returning to a map shows a public preview until the fresh response, then logout clears it', async ({ page }) => {
+  let signedIn = true;
+  const owner = { id: '1', displayName: 'Ada' };
+  await page.route('**/api/auth/session/', route => route.fulfill({ json: { ...anonymousSession, user: owner } }));
+  await page.route('**/api/auth/logout/', route => {
+    signedIn = false;
+    return route.fulfill({ json: { csrfToken: 'out' } });
+  });
+  let requests = 0;
+  let release!: () => void;
+  const wait = new Promise<void>(resolve => { release = resolve; });
+  let loggedOut!: () => void;
+  const afterLogout = new Promise<void>(resolve => { loggedOut = resolve; });
+  await page.route('**/api/map/', async route => {
+    const count = ++requests;
+    if (!signedIn) {
+      await afterLogout;
+      return route.fulfill({ json: { owner: null, entries: [], connections: [] } });
+    }
+    if (count === 2) await wait;
+    return route.fulfill({ json: { owner, connections: [],
+      entries: [{ star: { id: 'star', title: 'Version ' + count }, x: 50, y: 50, light: 1 }] } });
+  });
+  await page.goto('/easy-work');
+  const glow = page.locator('.practice-glow');
+  await expect(glow).toHaveCSS('opacity', '1');
+  await page.locator('.brand').click();
+  const easy = page.getByRole('link', { name: 'Easy Work', exact: true });
+  await easy.click();
+  await expect(page.getByRole('button', { name: 'Version 1' })).toBeVisible();
+  await expect(glow).toHaveCSS('opacity', '0');
+  release();
+  await expect(page.getByRole('button', { name: 'Version 2' })).toBeVisible();
+  await page.getByRole('button', { name: 'Sign out' }).click();
+  await expect(page).toHaveURL('/');
+  await easy.click();
+  await expect(page.locator('.map-screen [role=status]')).toBeVisible();
+  await expect(page.locator('.sky-star')).toHaveCount(0);
+  loggedOut();
+  await expect(page.locator('.sky-empty')).toBeVisible();
+});
+
+test('direct map entry fetches in parallel with the session and rejects expired previews', async ({ page }) => {
+  let finishSession!: () => void;
+  const waiting = new Promise<void>(resolve => { finishSession = resolve; });
+  await page.route('**/api/auth/session/', async route => {
+    await waiting;
+    await route.fulfill({ json: anonymousSession });
+  });
+  let count = 0;
+  let finishMap!: () => void;
+  const delayed = new Promise<void>(resolve => { finishMap = resolve; });
+  await page.route('**/api/map/', async route => {
+    if (++count > 1) await delayed;
+    await route.fulfill({ json: { owner: null, entries: [], connections: [] } });
+  });
+  await page.clock.install();
+  await page.goto('/easy-work');
+  await expect(page.locator('.sky-empty')).toBeVisible();
+  finishSession();
+  await page.locator('.brand').click();
+  await page.clock.fastForward(16_000);
+  await page.locator('.app-nav a[href="/easy-work"]').click();
+  await expect(page.locator('.map-screen [role=status]')).toBeVisible();
+  await expect(page.locator('.sky-empty')).toHaveCount(0);
+  finishMap();
+  await expect(page.locator('.sky-empty')).toBeVisible();
+  expect(count).toBe(2);
+});
+
+test('refresh failure removes the Notes preview and retry gets new data', async ({ page }) => {
+  let reads = 0;
+  await page.route('**/api/notes/*', route => {
+    if (++reads === 2) return route.fulfill({ status: 503, json: {} });
+    const note = { id: '1', title: 'Revision ' + reads, tags: [], view_count: 0, excerpt: '', updated_at: '2027-01-01',
+      owner: { id: '1', displayName: 'Ada' } };
+    return route.fulfill({ json: { count: 1, results: [note] } });
+  });
+  await page.goto('/notes');
+  await expect(page.locator('.note-card')).toContainText('Revision 1');
+  await page.locator('.brand').click();
+  await page.locator('.app-nav a[href="/notes"]').click();
+  const error = page.getByRole('alert');
+  await expect(error).toBeVisible();
+  await expect(page.locator('.note-card')).toHaveCount(0);
+  await error.getByRole('button').click();
+  await expect(page.locator('.note-card')).toContainText('Revision 3');
+});

@@ -36,6 +36,12 @@ Easy Work bruker også engelsk i kartet, stjerneeditoren og øvingen.
   På lave skjermer komprimeres menyen for å holde kontoknappene tilgjengelige.
 - Appbytte oppdaterer URL og arbeidsområde uten full sideinnlasting. Menyen blir
   stående. Lange sider ruller i arbeidsområdet uten å flytte menyen.
+- Ved kort pekerhvile, tastaturfokus eller trykk på et appikon kan
+  nettleseren hente appkoden. Ingen appdata hentes før navigasjon.
+- Ved retur innen 15 sekunder kan den ufiltrerte notatlisten, eget kart
+  uten øvingslys og første side av egen offentlige bokhylle vises mens
+  nye data hentes. Kopiene brukes bare i den åpne fanen. Lagring og
+  utlogging tømmer dem. Todo og Habits hentes alltid på nytt.
 - Logoen øverst i menyen gir en vei tilbake til startsiden.
 
 ## Sider og tekniske rammer
@@ -82,6 +88,9 @@ og PostgreSQL brukes nå for kontoer og økter, beskrevet i [Spec 003](003-auth.
 7. Ukjente URL-er viser feilsiden innenfor den samme rammen.
 8. Typekontroll og produksjonsbygg passerer. Navigasjon og innloggingsgrensesnitt
    kontrolleres med nettlesertester; utseendet vurderes på mobil og desktop.
+9. Fokus på et appikon starter ingen dataforespørsel til appen.
+   Et nytt svar erstatter forhåndsvisningen. Ved feil fjernes den og
+   brukeren får mulighet til å prøve igjen.
 
 ## Avgrensning og designvalg
 

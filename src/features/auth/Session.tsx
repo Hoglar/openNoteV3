@@ -1,3 +1,4 @@
+import { clearPreviews } from '../../shared/previews';
 import { clearStarDrafts } from '../../shared/starDrafts';
 import { createContext, useCallback, useContext, useEffect, useState } from 'react';
 import type { ReactNode } from 'react';
@@ -43,6 +44,7 @@ export function SessionProvider({ children }: { children: ReactNode }) {
   const [error, setError] = useState<string | null>(null);
 
   const refresh = useCallback(async (signal?: AbortSignal) => {
+    clearPreviews();
     setLoading(true);
     setError(null);
     try {
@@ -73,7 +75,9 @@ export function SessionProvider({ children }: { children: ReactNode }) {
     } catch {
       throw new Error('Could not reach the server. Try again.');
     }
-    return readResponse(response);
+    const result = await readResponse(response);
+    clearPreviews();
+    return result;
   }
 
   async function signOut() {

@@ -239,6 +239,7 @@ test('public author link, profile filters and profile pins', async ({ page }) =>
   await expect(page.locator('.note-card')).toContainText('Pinned');
   await page.getByRole('navigation', { name: 'Public profile' }).getByText('Easy Work').click();
   await expect(page).toHaveURL('/easy-work/Ada');
+  await page.locator('.map-directory').scrollIntoViewIfNeeded();
   await expect(page.locator('.map-directory').getByRole('link', { name: 'Ada', exact: true })).toHaveAttribute('href', '/easy-work/Ada');
 });
 

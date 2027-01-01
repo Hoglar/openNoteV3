@@ -208,5 +208,6 @@ node scripts/measure_ui.mjs
 API-testen krever Linux, PostgreSQL 17 med `initdb` og `pg_ctl` i PATH og
 en vanlig bruker uten root. Den starter og fjerner en egen database og
 Gunicorn med private Unix-sokler. Beregn litt over to minutter. UI-testen
-bruker Playwright Chromium og port 4281 på loopback. Les
+bruker Playwright Chromium og port 4281 på loopback. Den måler også
+appbytte med simulert innlogging og 100 ms forsinkelse. Les
 [målemetoden og resultatene](business/review/ytelse-og-minne.md) før sammenligning.

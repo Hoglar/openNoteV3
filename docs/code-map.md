@@ -5,7 +5,7 @@ Finn området i tabellen og les specen. Følg lenkene etter behov.
 
 | Område og spec | Start i React | Start i Django | Nettlesertest |
 | --- | --- | --- | --- |
-| [Appskall](specs/001-app-shell.md) | [Ruter](../src/app/App.tsx) og [navigasjon](../src/app/AppShell.tsx) | [API-ruter](../backend/config/urls.py) | [app-shell](../tests/app-shell.spec.ts) |
+| [Appskall](specs/001-app-shell.md) | [Ruter](../src/app/App.tsx), [appmoduler](../src/app/appModules.tsx) og [navigasjon](../src/app/AppShell.tsx) | [API-ruter](../backend/config/urls.py) | [app-shell](../tests/app-shell.spec.ts) |
 | [Innlogging](specs/003-auth.md) | [Session](../src/features/auth/Session.tsx) | [accounts](../backend/accounts/views.py) og [slettekontroll](../backend/accounts/deletion.py) | [app-shell](../tests/app-shell.spec.ts) |
 | [Profil](architecture.md#offentlige-profiler) | [ProfilePage](../src/app/ProfilePage.tsx) og [profiladresser](../src/shared/profile.ts) | [portfolio](../backend/common/portfolio.py) | [profile](../tests/profile.spec.ts) |
 | [Notes](specs/002-notes.md) | [Ruter](../src/features/notes/NotesPage.tsx) og [API](../src/features/notes/notesApi.ts) | [notes](../backend/notes/views.py) | [notes](../tests/content/notes.spec.ts) |
@@ -31,6 +31,7 @@ Finn området i tabellen og les specen. Følg lenkene etter behov.
 - Notes og Easy Work deler [Markdown](../src/shared/Markdown.tsx).
   De deler også [skjemalagring](../src/shared/useEditorSave.ts) med Books.
   [API-klienten](../src/shared/api.ts) håndterer felles forespørsler og feil.
+  [Forhåndsvisning](../src/shared/previews.ts) gjelder utvalgte offentlige oversikter.
 - Se først etter CSS i modulmappen. [Felles stiler](../src/styles.css) brukes
   på tvers, blant annet av både profilens stjernehimmel og kartet.
 

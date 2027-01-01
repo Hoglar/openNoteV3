@@ -14,9 +14,9 @@ Backend er en modulær monolitt med implementerte moduler for `accounts`,
 
 [Todo](specs/008-todo.md) har egne endepunkter som alltid filtrerer på
 innlogget eier. Offentlig lesetilgang for notater og stjerner gjelder ikke
-oppgaver. Delmål tilhører én oppgave og arver tilgang og sletting via den. Todo lastes først når brukeren åpner modulen.
+oppgaver. Delmål tilhører én oppgave og arver tilgang og sletting via den. Oppgavene lastes først når brukeren åpner modulen.
 
-[Habits](specs/009-habit-tracker.md) lastes ved åpning. Django avgrenser alle
+Data for [Habits](specs/009-habit-tracker.md) lastes ved åpning. Django avgrenser alle
 oppslag til eieren, lagrer én rad per registrert vanedag og låser vanen ved
 oppdatering. Målinger lagrer dagsmålet slik at økninger ikke endrer låste dager.
 Pausedag lagres på dagens rad. En egen målhistorikk per vane og dato
@@ -40,6 +40,15 @@ Manuell registrering og lesing fungerer uavhengig av dem.
 Books låser katalograden ved administrasjon og fremdrift slik at kontrollen av
 sidetall og koblinger gjelder når endringen lagres. Easy Work eier også frakobling fra boksiden.
 Et eget oppslag for én bok unngår å laste hele kartet.
+
+## Appbytte
+
+Meny og ruter deler dynamiske importer for de fem appene. Fokus, pekerhvile
+og trykk forbereder koden uten å åpne siden. Bare oversiktene i
+[Spec 001](specs/001-app-shell.md) velger eksplisitt forhåndsvisning
+i API-klienten. Inntil tre svar kan brukes i minnet i 15 sekunder.
+Et nytt kall går alltid til serveren. Søk, privat øvingslys, Todo og
+Habits er utelatt. Endringer og øktbytte forkaster kopiene.
 
 ## Backend og videre drift
 

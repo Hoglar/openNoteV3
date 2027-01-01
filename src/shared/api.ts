@@ -1,4 +1,5 @@
-import { useEffect, useState } from 'react';
+import { clearPreviews, publicPreview } from './previews';
+import { useEffect, useRef, useState } from 'react';
 import { contentText, useContentText } from './contentLanguage';
 import { useSession } from '../features/auth/Session';
 
@@ -42,24 +43,35 @@ export async function api<T>(path: string, options: RequestInit = {}, copy = con
     const detail = await response.json().catch(() => null);
     throw new Error(response.status === 400 ? describe(detail) || copy.invalid : copy.server);
   }
+  if (options.method && options.method !== 'GET' && !path.endsWith('/views/')) clearPreviews();
   return response.status === 204 ? undefined as T : response.json();
 }
 
-export function useResource<T>(path: string | null) {
+export function useResource<T>(path: string | null, preview?: (data: T) => T) {
   const copy = useContentText();
+  const pending = useRef<AbortController | null>(null);
   const [state, setState] = useState<{ path: string | null; data: T | null; error: string | null; loading: boolean }>({ path, data: null, error: null, loading: true });
   const [revision, setRevision] = useState(0);
   useEffect(() => {
     const controller = new AbortController();
-    setState({ path, data: null, error: null, loading: !!path });
+    pending.current = controller;
+    const snapshot = path && preview ? publicPreview(path, preview) : null;
+    const previous = snapshot?.data ?? null;
+    setState({ path, data: previous, error: null, loading: !!path && !previous });
     if (path) void api<T>(path, { signal: controller.signal }, copy).then(data => {
-      if (!controller.signal.aborted) setState({ path, data, error: null, loading: false });
+      if (controller.signal.aborted) return;
+      snapshot?.save(data);
+      setState({ path, data, error: null, loading: false });
     }).catch(cause => {
-      if (!controller.signal.aborted) setState({ path, data: null, error: cause.message, loading: false });
+      if (controller.signal.aborted) return;
+      snapshot?.forget();
+      setState({ path, data: null, error: cause.message, loading: false });
     });
     return () => controller.abort();
-  }, [path, revision, copy]);
+  }, [path, revision, copy, preview]);
   function replaceData(data: T) {
+    // A slow background refresh must not overwrite an edit.
+    if (preview) pending.current?.abort();
     setState(current => current.path === path ? { ...current, data } : current);
   }
   return { replaceData, ...(state.path === path ? state : { data: null, error: null, loading: !!path }), reload: () => setRevision(n => n + 1) };

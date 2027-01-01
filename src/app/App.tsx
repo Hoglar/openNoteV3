@@ -1,3 +1,4 @@
+import * as apps from './appModules';
 import { lazy, Suspense } from 'react';
 import { Link, Route, Routes } from 'react-router';
 import { AppShell } from './AppShell';
@@ -11,11 +12,6 @@ import { Guidelines } from '../features/moderation/Guidelines';
 
 const ModerationPage = lazy(() => import('../features/moderation/ModerationPage'));
 const ProfilePage = lazy(() => import('./ProfilePage'));
-const BooksPage = lazy(() => import('../features/books/BooksPage'));
-const HabitsPage = lazy(() => import('../features/habits/HabitsPage'));
-const TodoPage = lazy(() => import('../features/todo/TodoPage'));
-const NotesPage = lazy(() => import('../features/notes/NotesPage'));
-const EasyWorkPage = lazy(() => import('../features/easy-work/EasyWorkPage'));
 
 export function App() {
   return (
@@ -23,11 +19,11 @@ export function App() {
       <Routes>
         <Route element={<AppShell />}>
           <Route index element={<HomePage />} />
-          <Route path="notes/*" element={<Suspense fallback={<p className="content-page" role="status">Opening notes…</p>}><NotesPage /></Suspense>} />
-          <Route path="easy-work/*" element={<Suspense fallback={<p className="content-page" role="status">Opening Easy Work…</p>}><EasyWorkPage /></Suspense>} />
-          <Route path="books/*" element={<Suspense fallback={<p className="content-page" role="status">Opening Books…</p>}><BooksPage /></Suspense>} />
-          <Route path="habits/:id?" element={<Suspense fallback={<p className="content-page" role="status">Opening Habits…</p>}><HabitsPage /></Suspense>} />
-          <Route path="todo" element={<Suspense fallback={<p className="content-page" role="status">Opening Todo…</p>}><TodoPage /></Suspense>} />
+          <Route path="notes/*" element={<Suspense fallback={<p className="content-page" role="status">Opening notes…</p>}><apps.notes.Page /></Suspense>} />
+          <Route path="easy-work/*" element={<Suspense fallback={<p className="content-page" role="status">Opening Easy Work…</p>}><apps.easyWork.Page /></Suspense>} />
+          <Route path="books/*" element={<Suspense fallback={<p className="content-page" role="status">Opening Books…</p>}><apps.books.Page /></Suspense>} />
+          <Route path="habits/:id?" element={<Suspense fallback={<p className="content-page" role="status">Opening Habits…</p>}><apps.habits.Page /></Suspense>} />
+          <Route path="todo" element={<Suspense fallback={<p className="content-page" role="status">Opening Todo…</p>}><apps.todo.Page /></Suspense>} />
           <Route path="guidelines" element={<Guidelines />} />
           <Route path="admin" element={<Suspense fallback={<p role="status">Loading…</p>}><ModerationPage /></Suspense>} />
           <Route path="account/hidden" element={<Suspense fallback={<p role="status">Loading…</p>}><ModerationPage mine /></Suspense>} />

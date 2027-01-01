@@ -25,21 +25,27 @@ const fixtures = {
     frequency: 'daily', kind: 'check', days })) },
 };
 
+fixtures['/api/books/library/'] = { owner, ...list(fixtures['/api/books/'].results.map(book =>
+  ({ owner, book, status: 'reading', readings: [] }))) };
+
 const screens = [
   ['/notes', '.note-card', 20], ['/easy-work', '.sky-star', 50], ['/books/explore', '.book-card', 20],
   ['/todo', '.todo-list li', 20], ['/habits', '.habit-cell', 300], ['/notes/new', '.editor-preview .katex', 100],
 ];
 
-async function sample(browser, base, [path, selector, count]) {
+async function testPage(browser, base, latency = 0) {
   const page = await browser.newPage({ viewport: { width: 1440, height: 900 } });
   const faults = [];
   page.on('pageerror', e => faults.push(e.message));
-  await page.route('**/*', route => {
+  await page.route('**/*', async route => {
     const req = route.request();
     const url = new URL(req.url());
     if (url.origin !== base) return route.abort();
     if (url.pathname.startsWith('/api/traffic/')) return route.fulfill({ status: 204 });
     if (/^\/api\/books\/\d+\/cover\/$/.test(url.pathname)) return route.fulfill({ json: { coverId: null } });
+    if (latency && (url.pathname in fixtures || url.pathname.endsWith('.js') || url.pathname.endsWith('.css'))) {
+      await new Promise(resolve => setTimeout(resolve, latency));
+    }
     if (url.pathname in fixtures) return route.fulfill({ json: fixtures[url.pathname] });
     if (req.method() !== 'GET' || url.pathname.startsWith('/api/')) {
       faults.push(url.pathname);
@@ -47,6 +53,42 @@ async function sample(browser, base, [path, selector, count]) {
     }
     return route.continue();
   });
+  return { page, faults };
+}
+
+// Measure from the click to the first data row in the DOM, excluding pointer dwell.
+async function navigation(browser, base) {
+  const { page, faults } = await testPage(browser, base, 100);
+  await page.goto(base);
+  await page.locator('.session-control[aria-label="Sign out"]').waitFor();
+  const times = [];
+  for (let pass = 0; pass < 2; pass++) {
+    for (const [path, selector] of screens.slice(0, 5)) {
+      const target = path === '/books/explore' ? '/books' : path;
+      const link = page.locator('.app-nav a[href="' + target + '"]');
+      await link.hover();
+      await page.waitForTimeout(350);
+      const time = await link.evaluate((el, target) => new Promise(resolve => {
+        const start = performance.now();
+        const observer = new MutationObserver(() => {
+          if (document.querySelector(target)) {
+            observer.disconnect();
+            resolve(performance.now() - start);
+          }
+        });
+        observer.observe(document.body, { childList: true, subtree: true });
+        el.click();
+      }), selector, { timeout: 5000 });
+      times.push(Math.round(time));
+    }
+  }
+  await page.close();
+  if (faults.length) throw new Error(faults.join(', '));
+  return times;
+}
+
+async function sample(browser, base, [path, selector, count]) {
+  const { page, faults } = await testPage(browser, base);
   const cdp = await page.context().newCDPSession(page);
   await page.goto(base + path);
   const editor = path === '/notes/new';
@@ -82,6 +124,11 @@ try {
   const browser = await chromium.launch();
   try {
     console.log('Chromium', browser.version());
+    console.log('Sidebar ms (100 ms simulated latency), Notes, Easy Work, Books, Todo, Habits');
+    for (let i = 0; i < 3; i++) {
+      const times = await navigation(browser, 'http://127.0.0.1:4281');
+      console.log('first', times.slice(0, 5), 'return', times.slice(5));
+    }
     for (const screen of screens) {
       const runs = [];
       for (let i = 0; i < 3; i++) runs.push(await sample(browser, 'http://127.0.0.1:4281', screen));

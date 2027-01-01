@@ -58,6 +58,9 @@ oppgave beholder det som er skrevet. Fasit er valgfri.
   engelske ledetekster.
 - Under kartet står søk i stjernebiblioteket og brukernavnsøk på samme høyde i
   to like brede kolonner. På mobil følger brukernavnsøket etter biblioteket.
+  Kartet kan hentes samtidig med økten. Biblioteket og brukerlisten hentes
+  først når området blir synlig eller får fokus. Lenken «Star library»
+  skal fortsatt fungere med tastatur. Ved retur følger kartet [Spec 001](001-app-shell.md).
 - Hver bruker har ett kart, som starter tomt. Andres kart kan søkes opp og leses.
 - Nye frittstående stjerner får tilfeldig plassering med litt luft rundt seg.
   «Add linked star» søker først tett ved utgangspunktet og så gradvis lenger
