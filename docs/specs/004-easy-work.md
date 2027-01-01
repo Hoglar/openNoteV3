@@ -64,6 +64,9 @@ oppgave beholder det som er skrevet. Fasit er valgfri.
   ut når det er trangt. Grupper kan gli inn i hverandre, men enkeltstjerner
   skal ha nok avstand til å velges når plassen tillater det.
   Koordinatene lagres i databasen og endres ikke ved omlasting eller nye stjerner.
+  I visningen får nære temaer og bøker mer luft. På referansekartet 1000 × 650
+  sikter vi mot 110 px mellom punkter med høyst 42 px forskyvning per punkt.
+  Samme punkter gir samme visning. Nye naboer kan påvirke forskyvningen.
 - Stjerner vises som lysende punkter. Peker eller tastaturfokus viser tittel og
   forbindelser. Ett klikk, trykk eller Enter åpner temaet eller boka direkte.
   På eget kart kan man gå videre med Tab til «Add linked star» og bokvalg.
@@ -76,7 +79,7 @@ oppgave beholder det som er skrevet. Fasit er valgfri.
   når flere temaer kobles til. Bokstjernen åpner boksiden direkte.
   Eieren kan fjerne enkeltkoblinger. Når siste tema fjernes eller kobles fra,
   forsvinner bokstjernen. Skjulte bøker skjuler også bokstjernen til gjenoppretting.
-  Profilkartet bruker samme posisjoner, bokmerker og forbindelser for
+  Profilkartet bruker samme lagrede posisjoner og avstandsregel, bokmerker og forbindelser for
   temaene i utsnittet. Bøker har ingen øvingslys eller oppgaver.
 - Kartet kan rulles på små skjermer. Knapper og musehjul zoomer, og
   bakgrunnen kan dras med mus. «Overview» viser hele kartet. «Locate» finner
@@ -91,16 +94,18 @@ oppgave beholder det som er skrevet. Fasit er valgfri.
   Hvis Fourier-rekker bygger på Integrasjon, viser Integrasjon at det er grunnlag
   for Fourier-rekker. Kartet viser pil fra grunnlag til påbygg og strek uten pil
   for nøytrale forbindelser. Øvingslys virker fortsatt begge veier.
-- I Easy Work blir et grunnlag større jo flere temaer på kartet som bygger
-  direkte på det. Diameteren er 6 px uten påbygg, 8 px med ett og deretter
-  1 px mer per påbygg, opptil 12 px. Øving, bøker og nøytrale forbindelser
+- I Easy Work starter diameteren på 6 px. Hvert direkte påbygg gir
+  grunnlaget 3 px ekstra. «Related to» gir begge ender 2 px per nøytral
+  kobling utover den første. Maksimal diameter er 16 px. Bøker og øving
   påvirker ikke størrelsen. Treffområdet er fortsatt 44 × 44 px.
 - «Connect» lar brukeren velge og endre koblingen fra den åpne stjernens
   perspektiv. Ved opprettelse velges forholdet fra den nye stjernens perspektiv.
   Valget tilhører eget kart og endrer ikke stjernens innhold.
-- «Connect» ved tittelen åpner søk etter tittel i eget kart med eier, eksisterende
-  koblinger, koble til/fra og «New connected star». Direkte naboer vises som
-  lenker ved tittelen, opptil fire med resten tilgjengelig i dialogen.
+- «Connect» åpner med fokus i tittelsøket og «New connected star».
+  Tomt søk viser ingen forslag. Søk i eget kart viser tre treff om gangen
+  med eier og valg for kobling. «Show more» viser tre til.
+  Opptil fire direkte naboer vises ved tittelen. «View all» åpner samme
+  dialog med bare eksisterende koblinger før brukeren skriver.
   «New connected star» og «Add linked star» forhåndsvelger utgangspunktet.
   I samme skjema kan man velge én egen eller lånt stjerne i eget kart,
   bytte den eller fjerne koblingen uten å miste tekst eller oppgaver.
@@ -156,6 +161,7 @@ eller valg gir full lysstyrke. Lyset viser aktivitet, ikke mestring.
 10. En stjerne kan lagres med kun tittel og kobles direkte til en egen eller lånt stjerne.
 11. Øvingslys avtar over tid, går bare ett ledd og er privat.
 12. «Connect» fungerer med tastatur og mobil. Søk viser eier og forklarer tomme treff.
+    Ny åpning via «Connect» starter uten treff, også etter «View all».
 13. Oppgaver kan åpnes, skrives, forhåndsvises og fjernes. Ved manglende
     spørsmål åpnes riktig rad og spørsmålet får fokus.
 14. Bytte av retning eller tilbake til nøytral fra begge ender beholder én
@@ -174,8 +180,9 @@ eller valg gir full lysstyrke. Lyset viser aktivitet, ikke mestring.
     kobling bevarer den andre og bokas posisjon. Fra boka kan eieren fjerne
     én kobling eller bekrefte fjerning fra hele eget kart. Bokhyllen og andres kart beholdes.
 20. «Builds on» og «Foundation for» gir samme størrelse på grunnlaget når
-    koblingen beskrives fra hver sin ende. Ved bytte til «Related to» faller
-    bidraget bort. Søk og zoom bevarer størrelsen.
+    koblingen beskrives fra hver sin ende. Tre nøytrale koblinger alene
+    gir 10 px i sentrum og 6 px på hver enkelt ytterstjerne. Søk og zoom
+    bevarer størrelsen og de justerte posisjonene.
 
 ## Avgrensning
 

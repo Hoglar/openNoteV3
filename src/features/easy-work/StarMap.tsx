@@ -1,3 +1,4 @@
+import { spaceMapPoints } from '../../shared/spaceMapPoints';
 import { closestStar } from '../../shared/closestStar';
 import { Fragment, memo, useEffect, useMemo, useRef, useState, type Dispatch, type SetStateAction } from 'react';
 import { Link, useNavigate } from 'react-router';
@@ -57,22 +58,26 @@ export function StarMap({ sky, query, replace }: { sky: Sky; query: string; repl
   const [selected, setSelected] = useState<string | null>(null); const [hovered, setHovered] = useState<string | null>(null);
   const active = hovered ?? selected;
   const topics = useMemo(() => {
-    const counts = new Map<string, number>();
+    const foundations = new Map<string, number>();
+    const related = new Map<string, number>();
     for (const edge of sky.connections) {
       const base = foundationId(edge);
-      if (base) counts.set(base, (counts.get(base) ?? 0) + 1);
+      if (base) foundations.set(base, (foundations.get(base) ?? 0) + 1);
+      else for (const id of [edge.source, edge.target]) related.set(id, (related.get(id) ?? 0) + 1);
     }
     return sky.entries.map(entry => {
-      const count = counts.get(entry.star.id) ?? 0;
-      return { ...entry, diameter: count ? Math.min(12, 7 + count) : 6 };
+      const id = entry.star.id;
+      const dependants = foundations.get(id) ?? 0;
+      const extraNeighbours = Math.max(0, (related.get(id) ?? 0) - 1);
+      return { ...entry, diameter: Math.min(16, 6 + 3 * dependants + 2 * extraNeighbours) };
     });
   }, [sky.entries, sky.connections]);
-  const entries = useMemo<MapPoint[]>(() => [
+  const entries = useMemo(() => spaceMapPoints<MapPoint>([
     ...topics,
     ...(sky.books ?? []).map(book => ({
       x: book.x, y: book.y, bookId: book.id, star: { id: 'book-' + book.id, title: book.title },
     })),
-  ], [topics, sky.books]);
+  ]), [topics, sky.books]);
   const points = useMemo(() => new Map(entries.map(e => [e.star.id, e])), [entries]);
   const connections = useMemo(() => [
     ...sky.connections,

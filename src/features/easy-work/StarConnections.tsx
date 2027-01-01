@@ -3,6 +3,8 @@ import { Link } from 'react-router';
 import { relationFrom, relationLabels, RelationPicker } from './RelationPicker';
 import { useMutation, type Relation, type Sky, type Star, type StarSummary } from '../../shared/api';
 
+const pageSize = 3;
+
 type Connection = Sky['connections'][number];
 
 export function StarConnections({ star, sky, picker, replace }: {
@@ -12,6 +14,8 @@ export function StarConnections({ star, sky, picker, replace }: {
   replace: (sky: Sky) => void;
 }) {
   const [query, setQuery] = useState('');
+  const [showConnected, setShowConnected] = useState(false);
+  const [limit, setLimit] = useState(pageSize);
   const [notice, setNotice] = useState('');
   const mutation = useMutation();
   const [choices, setChoices] = useState<Record<string, Relation>>({});
@@ -22,8 +26,11 @@ export function StarConnections({ star, sky, picker, replace }: {
   }
   const others = sky.entries.map(entry => entry.star).filter(item => item.id !== star.id);
   const neighbours = others.filter(item => links.has(item.id));
-  const matches = others.filter(item => item.title.toLowerCase().includes(query.trim().toLowerCase()))
-    .sort((a, b) => Number(links.has(b.id)) - Number(links.has(a.id)));
+  const term = query.trim().toLowerCase();
+  const matches = term
+    ? others.filter(item => item.title.toLowerCase().includes(term))
+      .sort((a, b) => Number(links.has(b.id)) - Number(links.has(a.id)))
+    : showConnected ? neighbours : [];
 
   function save(item: StarSummary, relation?: Relation) {
     const edge = links.get(item.id);
@@ -51,21 +58,26 @@ export function StarConnections({ star, sky, picker, replace }: {
         <span className="muted">{relationLabels[relationFrom(links.get(item.id)!, star.id)]} </span>
         <Link to={`/easy-work/stars/${item.id}`}>{item.title}</Link>
       </span>)}
-      {neighbours.length > 4 && <button onClick={() => picker.current?.showModal()}>View all ({neighbours.length})</button>}
+      <button onClick={() => { setShowConnected(true); picker.current?.showModal(); }}>
+        View all ({neighbours.length})
+      </button>
     </nav>}
     <dialog ref={picker} className="connect-dialog" aria-labelledby="connect-title"
-      onClose={() => { setQuery(''); setChoices({}); }} onCancel={event => { if (mutation.busy) event.preventDefault(); }}>
+      onClose={() => { setQuery(''); setChoices({}); setShowConnected(false); setLimit(pageSize); }} onCancel={event => { if (mutation.busy) event.preventDefault(); }}>
       <div className="section-heading"><h2 id="connect-title">Connect</h2>
         <button disabled={mutation.busy} onClick={() => picker.current?.close()}>Close</button>
       </div>
       <p className="meta">From {star.title} · On your map only</p>
       <label>Find a star on your map
-        <input ref={field => { if (field) field.autofocus = true; }} type="search" placeholder="Search by title" value={query} onChange={e => setQuery(e.target.value)} />
+        <input ref={field => { if (field) field.autofocus = true; }} type="search" placeholder="Search by title" value={query} onChange={e => {
+          setQuery(e.target.value);
+          setLimit(pageSize);
+        }} />
       </label>
       <Link className="text-link" to={`/easy-work/new?connect=${star.id}`}>+ New connected star</Link>
       {mutation.error && <p role="alert" className="error-box">{mutation.error}</p>}
-      {!matches.length && <p className="muted">No matching stars on your map.</p>}
-      <ul className="connection-list">{matches.map(item => {
+      {term && !matches.length && <p role="status" className="muted">No matching stars on your map.</p>}
+      {matches.length > 0 && <ul className="connection-list">{matches.slice(0, limit).map(item => {
         const edge = links.get(item.id);
         const current = edge && relationFrom(edge, star.id);
         const choice = choices[item.id] ?? current ?? 'related';
@@ -79,7 +91,8 @@ export function StarConnections({ star, sky, picker, replace }: {
               {edge ? 'Save' : 'Connect'}<span className="sr-only"> {item.title}</span>
             </button>}
         </li>;
-      })}</ul>
+      })}</ul>}
+      {matches.length > limit && <button onClick={() => setLimit(limit + pageSize)}>Show more ({matches.length - limit})</button>}
     </dialog>
   </>;
 }

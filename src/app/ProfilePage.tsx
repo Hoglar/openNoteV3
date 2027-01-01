@@ -1,5 +1,6 @@
+import { spaceMapPoints } from '../shared/spaceMapPoints';
 import { closestStar } from '../shared/closestStar';
-import { useState } from 'react';
+import { useMemo, useState } from 'react';
 import { Link, Navigate, useLocation } from 'react-router';
 import { useSession } from '../features/auth/Session';
 import { Cover } from '../features/books/common';
@@ -120,7 +121,8 @@ function Bio({ text, saved }: { text: string; saved: (bio: string) => void }) {
 
 function MiniMap({ data, path }: { data: Portfolio; path: string }) {
   const [active, setActive] = useState<Point>();
-  const points = new Map(data.stars.map(p => [p.id, p]));
+  const stars = useMemo(() => spaceMapPoints(data.stars), [data.stars]);
+  const points = new Map(stars.map(p => [p.id, p]));
   return <section className="profile-sky">
     <div className="profile-field">
       <svg aria-hidden="true" className="constellations">
@@ -129,7 +131,7 @@ function MiniMap({ data, path }: { data: Portfolio; path: string }) {
           return start && end && <line key={a+b} x1={start.x+'%'} y1={start.y+'%'} x2={end.x+'%'} y2={end.y+'%'} />;
         })}
       </svg>
-      {data.stars.map(p => <Link key={p.id} data-star-id={p.id} className={p.bookId ? 'sky-star book-star' : 'sky-star'}
+      {stars.map(p => <Link key={p.id} data-star-id={p.id} className={p.bookId ? 'sky-star book-star' : 'sky-star'}
         aria-label={p.bookId ? 'Book: ' + p.title : p.title}
         style={{ left: p.x + '%', top: p.y + '%' }} to={p.bookId ? '/books/' + p.bookId : '/easy-work/stars/' + p.id}
         onClick={event => {

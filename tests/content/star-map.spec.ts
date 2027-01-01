@@ -54,6 +54,8 @@ test('search connections, disconnect and reconnect on my map', async ({ page }, 
   const dialog = page.getByRole('dialog', { name: 'Connect' });
   const search = dialog.getByRole('searchbox');
   await expect(search).toBeFocused();
+  await expect(dialog.getByRole('listitem')).toHaveCount(0);
+  await expect(dialog).not.toContainText('No matching stars');
   await search.fill('missing');
   await expect(dialog).toContainText('No matching stars');
   await search.fill('four');
@@ -64,10 +66,41 @@ test('search connections, disconnect and reconnect on my map', async ({ page }, 
   await expect(dialog).toBeHidden();
   await expect(nearby).toHaveCount(0);
   await connect.click();
+  await search.fill('four');
   await dialog.getByRole('button', { name: 'Connect Fourier-rekker', exact: true }).click();
   await expect(nearby).toContainText('Fourier-rekker');
   await page.reload();
   await expect(nearby).toContainText('Fourier-rekker');
+});
+
+test('Connect keeps suggestions hidden until search and separates existing links', async ({ page }) => {
+  await fixture(page);
+  const entries = ['star-1', 'a', 'b', 'c', 'd', 'e'].map((id, i) => ({
+    star: { id, title: i ? 'Topic ' + i : 'Integrasjon', owner: author }, x: i * 10, y: 30,
+  }));
+  const connections = entries.slice(1, 3).map(({ star }) => ({
+    id: star.id, source: 'star-1', target: star.id, relation: 'related',
+  }));
+  await page.route('**/api/map/?*', route => route.fulfill({ json: { owner: author, entries, connections } }));
+  await page.goto('/easy-work/stars/star-1');
+  const dialog = page.getByRole('dialog');
+  const rows = dialog.getByRole('listitem');
+  const search = dialog.getByRole('searchbox');
+  await page.getByRole('button', { name: 'View all (2)' }).press('Enter');
+  await expect(rows).toHaveCount(2);
+  await page.keyboard.press('Escape');
+  await page.getByRole('button', { name: 'Connect', exact: true }).press('Enter');
+  await expect(search).toBeFocused();
+  await expect(rows).toHaveCount(0);
+  await search.fill('topic');
+  await expect(rows).toHaveCount(3);
+  await dialog.getByRole('button', { name: 'Show more (2)' }).press('Enter');
+  await expect(rows).toHaveCount(5);
+  await search.fill('  ');
+  await expect(rows).toHaveCount(0);
+  await search.fill('TOP');
+  await expect(rows).toHaveCount(3);
+  expect(await dialog.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
 });
 
 test('directed connections read both ways and can return to neutral', async ({ page }) => {
@@ -85,10 +118,11 @@ test('directed connections read both ways and can return to neutral', async ({ p
   await page.goto('/easy-work');
   await page.getByRole('button', { name: 'Integrasjon' }).focus();
   const baseDot = page.getByRole('button', { name: 'Integrasjon' }).locator('.star-dot');
-  await expect(baseDot).toHaveCSS('width', '8px');
+  await expect(baseDot).toHaveCSS('width', '9px');
   await expect(page.locator('.constellations polyline')).toHaveAttribute('points', '150,182 375,221 600,260');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
+  await page.getByRole('dialog').getByRole('searchbox').fill('Fourier');
   const field = page.getByLabel('Integrasjon relationship to Fourier', { exact: true });
   await expect(field).toHaveValue('foundation_for');
   await field.selectOption('related');
@@ -97,10 +131,10 @@ test('directed connections read both ways and can return to neutral', async ({ p
   await expect(nearby).toContainText('Related to Fourier');
   await expect(nearby.getByRole('link', { name: 'Fourier', exact: true })).toHaveCount(1);
   await page.goto('/easy-work');
-  await expect(baseDot).toHaveCSS('width', '6px');
+  await expect(baseDot).toHaveCSS('width', '8px');
 });
 
-test('only direct dependants enlarge a foundation, up to a fixed diameter', async ({ page }) => {
+test('direct dependants enlarge a foundation, up to a fixed diameter', async ({ page }) => {
   await fixture(page);
   const entries = Array.from({ length: 9 }, (_, i) => ({
     star: { id: String(i), title: 'Topic ' + i }, light: i === 2 ? 1 : 0,
@@ -116,8 +150,8 @@ test('only direct dependants enlarge a foundation, up to a fixed diameter', asyn
   await page.route('**/api/map/', route => route.fulfill({ json: { owner: author, entries, connections, books } }));
   await page.goto('/easy-work');
   const topic = (i: number) => page.getByRole('button', { name: 'Topic ' + i, exact: true });
-  await expect(topic(0).locator('.star-dot')).toHaveCSS('width', '9px');
-  await expect(topic(1).locator('.star-dot')).toHaveCSS('width', '12px');
+  await expect(topic(0).locator('.star-dot')).toHaveCSS('width', '12px');
+  await expect(topic(1).locator('.star-dot')).toHaveCSS('width', '16px');
   await expect(topic(2).locator('.star-dot')).toHaveCSS('width', '6px');
   await expect(page.locator('.book-star .star-dot')).toHaveCSS('width', '7px');
   for (const i of [1, 2]) {
@@ -127,7 +161,39 @@ test('only direct dependants enlarge a foundation, up to a fixed diameter', asyn
   await page.getByRole('button', { name: 'Zoom in' }).press('Enter');
   await page.getByLabel('Search this map').fill('Topic 0');
   await expect(topic(0)).toHaveClass(/matched/);
-  await expect(topic(0).locator('.star-dot')).toHaveCSS('width', '9px');
+  await expect(topic(0).locator('.star-dot')).toHaveCSS('width', '12px');
+});
+
+test('neutral hub grows and crowded topics and books spread consistently', async ({ page }) => {
+  await fixture(page);
+  const entries = [[40, 55], [47, 62], [49, 52], [32, 56]].map(([x, y], i) => ({
+    star: { id: String(i), title: 'Topic ' + i }, x, y,
+  }));
+  const connections = entries.slice(1).map(({ star }) => ({
+    id: star.id, source: star.id, target: '0', relation: 'related',
+  }));
+  const books = [{ id: 'book', title: 'Atlas', x: 33, y: 48, topics: ['0'] }];
+  await page.route('**/api/map/', route => route.fulfill({ json: { owner: author, entries, connections, books } }));
+  await page.goto('/easy-work');
+  const hub = page.getByRole('button', { name: 'Topic 0' });
+  await expect(hub.locator('.star-dot')).toHaveCSS('width', '10px');
+  await expect(page.getByRole('button', { name: 'Topic 1' }).locator('.star-dot')).toHaveCSS('width', '6px');
+  const positions = () => page.locator('.sky-star').evaluateAll(nodes => nodes.map(el => {
+    const { left, top } = (el as HTMLElement).style;
+    return { x: parseFloat(left), y: parseFloat(top) };
+  }));
+  const points = await positions();
+  const distance = (a: typeof points[number], b: typeof points[number]) =>
+    Math.hypot((a.x - b.x) * 10, (a.y - b.y) * 6.5);
+  const original = [...entries, ...books];
+  for (const [i, point] of points.entries()) {
+    expect(distance(point, original[i])).toBeLessThanOrEqual(42.01);
+  }
+  expect(distance(points[0], points[1])).toBeGreaterThan(distance(original[0], original[1]));
+  expect(distance(points[3], points[4])).toBeGreaterThan(distance(original[3], original[4]));
+  await page.reload();
+  await expect(hub).toBeVisible();
+  expect(await positions()).toEqual(points);
 });
 
 test('a shared book star links to the catalogue and can be unlinked per topic', async ({ page }, testInfo) => {

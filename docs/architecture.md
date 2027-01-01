@@ -214,7 +214,9 @@ til VPS-en ved manuell utrulling uten at utviklingsmaskinen må bygge på nytt.
 
 ## Videre produktretning
 
-Stjernestørrelse i Easy Work følger direkte påbygg i kartet, se [Spec 004](specs/004-easy-work.md).
+Stjernestørrelse i Easy Work følger direkte påbygg og nøytrale koblinger.
+Profilkartet og Easy Work deler en deterministisk justering av avstand i
+visningen. Den lagrede plasseringen beholdes, se [Spec 004](specs/004-easy-work.md).
 Adaptiv halveringstid, størrelse etter aktivitet og repetisjonsintervaller er
 fortsatt ideer i [idénotatet](ideas/easy-work-stjernehimmel.md), ikke implementert
 læringsteori. AI kan brukes utenfor portalen; ingen integrert AI er innført.
