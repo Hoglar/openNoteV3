@@ -9,7 +9,7 @@ from rest_framework.response import Response
 
 from common.api import HasUsername, StrictSerializer
 from .calendar import days, goal_reached, scheduled, statistics, today
-from .models import Habit, Entry
+from .models import Habit, Entry, GoalChange
 
 
 class HabitSerializer(StrictSerializer):
@@ -46,19 +46,24 @@ class HabitSerializer(StrictSerializer):
 
 class Change(serializers.Serializer):
     date = serializers.DateField()
-    operation = serializers.ChoiceField(choices=['mark', 'unmark', 'add', 'set', 'clear'])
+    operation = serializers.ChoiceField(choices=['mark', 'unmark', 'add', 'set', 'clear', 'rest', 'resume'])
     amount = serializers.DecimalField(max_digits=12, decimal_places=3, min_value=Decimal('0'), required=False)
 
 
 def snapshot(habit, now, year=None):
     result = HabitSerializer(habit).data
     entries = {row.date: row for row in habit.entries.all()}
+    goals = {}
     if year is None:
         first, last = now - timedelta(days=29), now
     else:
         first, last = date(year, 1, 1), date(year, 12, 31)
         result['stats'] = statistics(habit, entries, now)
-    result['days'] = days(habit, entries, first, last, now)
+        if habit.goal is not None:
+            goals = dict(habit.goals.values_list('date', 'goal'))
+        if habit.kind == 'measure' and year == now.year:
+            result['recent'] = days(habit, entries, now - timedelta(days=29), now, now, goals)
+    result['days'] = days(habit, entries, first, last, now, goals)
     return result
 
 
@@ -71,8 +76,11 @@ class HabitViewSet(viewsets.ModelViewSet):
         habits = Habit.objects.filter(owner=self.request.user)
         return habits.select_for_update() if self.action in ('record', 'increase_goal') else habits
 
+    @transaction.atomic
     def perform_create(self, serializer):
-        serializer.save(owner=self.request.user)
+        habit = serializer.save(owner=self.request.user)
+        if habit.goal is not None:
+            GoalChange.objects.create(habit=habit, date=habit.start, goal=habit.goal)
 
     def list(self, request):
         now = today()
@@ -99,7 +107,9 @@ class HabitViewSet(viewsets.ModelViewSet):
             raise serializers.ValidationError('Choose a higher daily goal.')
         habit.goal = goal
         habit.save(update_fields=['goal'])
-        habit.entries.filter(date=today()).update(daily_goal=goal)
+        day = today()
+        GoalChange.objects.update_or_create(habit=habit, date=day, defaults={'goal': goal})
+        habit.entries.filter(date=day).update(daily_goal=goal)
         return Response(status=204)
 
     @action(detail=True, methods=['post'])
@@ -114,7 +124,13 @@ class HabitViewSet(viewsets.ModelViewSet):
             raise serializers.ValidationError('Only today can be changed on a scheduled day (Oslo time).')
         entry, _ = Entry.objects.get_or_create(habit=habit, date=day)
         entry.daily_goal = habit.goal
-        if op in ('mark', 'unmark'):
+        if op in ('rest', 'resume'):
+            if entry.marked or entry.amount is not None or 'amount' in values:
+                raise serializers.ValidationError('Clear today’s log before taking a rest day.')
+            entry.rest = op == 'rest'
+        elif entry.rest:
+            raise serializers.ValidationError('Undo the rest day before logging.')
+        elif op in ('mark', 'unmark'):
             if habit.strict or goal_reached(habit.goal, entry.amount):
                 raise serializers.ValidationError('Completion is determined by the goal.')
             entry.marked = op == 'mark'
@@ -126,7 +142,7 @@ class HabitViewSet(viewsets.ModelViewSet):
             entry.amount = values['amount'] + ((entry.amount or 0) if op == 'add' else 0)
             if entry.amount >= 1_000_000_000:
                 raise serializers.ValidationError('Daily total is too large.')
-        if entry.marked or entry.amount is not None:
+        if entry.rest or entry.marked or entry.amount is not None:
             entry.save()
         else:
             entry.delete()

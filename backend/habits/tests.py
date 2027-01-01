@@ -28,7 +28,7 @@ class HabitTests(TestCase):
         self.clock.return_value = date(2026, 3, day)
 
     def record(self, day, operation='mark', code=204, **kwargs):
-        result = self.client.post(self.url + 'record/', {'date': f'2026-03-{day:02}', 'operation': operation,
+        result = self.client.post(self.url + 'record/', {'date': self.clock.return_value.replace(day=day).isoformat(), 'operation': operation,
                                                         **kwargs}, format='json')
         self.assertEqual(result.status_code, code, result.data)
 
@@ -173,3 +173,51 @@ class HabitTests(TestCase):
             result = self.client.post(self.list_url, {'name': 'Read', 'kind': 'check', 'frequency': 'daily',
                                                      'start': '2026-03-02', **invalid}, format='json')
             self.assertEqual(result.status_code, 400, invalid)
+
+    def test_rest_is_neutral_and_locked_at_midnight(self):
+        self.create(start='2026-03-02')
+        for d in range(2, 12):
+            self.on_day(d)
+            self.record(d)
+        self.on_day(12)
+        self.record(12, 'rest')
+        self.record(12, 'mark', 400)
+        self.assertEqual(self.stats()['current'], 10)
+        self.record(12, 'resume')
+        self.assertFalse(Entry.objects.filter(date='2026-03-12').exists())
+        self.record(12, 'rest')
+        self.on_day(13)
+        self.record(12, 'resume', 400)
+        self.record(13)
+        self.record(13, 'rest', 400)
+        self.assertEqual(self.stats(), dict(current=11, best=11, completed=11, rate=100))
+
+    def test_rest_on_avoid_and_weekly_habits(self):
+        self.create(kind='avoid', start='2026-03-17')
+        self.on_day(17)
+        self.record(17, 'rest')
+        self.on_day(18)
+        self.assertEqual(self.stats(), dict(current=0, best=0, completed=0, rate=None))
+        self.create(frequency='weekly', target=3)
+        for d in range(2, 19):
+            self.on_day(d)
+            self.record(d, 'mark' if d in (2, 3, 16, 17, 18) else 'rest')
+        self.assertEqual(self.stats(), dict(current=2, best=2, completed=5, rate=100))
+
+    def test_goal_history_across_years_without_measurements(self):
+        self.create(kind='measure', unit='reps', goal=20, strict=True, start='2025-12-20')
+        self.clock.return_value = date(2026, 1, 1)
+        for goal in (30, 40):
+            self.assertEqual(self.client.post(self.url + 'increase-goal/', {'goal': goal}, format='json').status_code, 204)
+        self.assertFalse(Entry.objects.exists())
+        self.clock.return_value = date(2026, 1, 2)
+        self.record(2, 'add', amount=0)
+        self.record(2, 'rest', 400)
+        self.record(2, 'clear')
+        self.record(2, 'rest')
+        self.record(2, 'add', 400, amount=1)
+        data = self.client.get(self.url).json()['habit']
+        self.assertEqual([d['goal'] for d in data['recent'][-3:]], [20, 40, 40])
+        self.assertEqual(data['days'][1]['status'], 'rest')
+        self.assertIsNone(data['days'][2]['goal'])
+        self.assertNotIn('recent', self.client.get(self.url + '?year=2025').json()['habit'])

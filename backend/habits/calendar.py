@@ -20,6 +20,8 @@ def goal_reached(goal, amount):
 def status(habit, day, now, entry):
     if day > now or not scheduled(habit, day):
         return 'off'
+    if entry and entry.rest:
+        return 'rest'
     marked = entry and entry.marked
     if habit.kind == 'avoid':
         if marked:
@@ -36,14 +38,18 @@ def status(habit, day, now, entry):
     return 'recorded' if amount is not None else 'empty'
 
 
-def days(habit, entries, first, last, now):
+def days(habit, entries, first, last, now, goals=None):
+    goals = goals or {}
+    previous = max((date for date in goals if date < first), default=None)
+    goal = goals.get(previous)
     result = []
     for i in range((last - first).days + 1):
         day = first + timedelta(days=i)
+        goal = goals.get(day, goal)
         entry = entries.get(day)
         result.append({'date': day, 'status': status(habit, day, now, entry),
                        'amount': entry.amount if entry else None,
-                       'goal': entry.daily_goal if entry else None})
+                       'goal': entry.daily_goal if entry else goal if habit.start <= day <= now else None})
     return result
 
 
@@ -63,11 +69,16 @@ def statistics(habit, entries, now):
             day += timedelta(days=1)
             continue
         end = period_end(day, habit.frequency)
-        target = min(habit.target, (end-day).days + 1)
+        available = (end-day).days + 1
         hits = 0
         while day <= min(now, end):
-            hits += status(habit, day, now, entries.get(day)) == 'done'
+            state = status(habit, day, now, entries.get(day))
+            available -= state == 'rest'
+            hits += state == 'done'
             day += timedelta(days=1)
+        if not available:
+            continue
+        target = min(habit.target, available)
         completed += hits
         if hits >= target or end < now:
             counted += 1

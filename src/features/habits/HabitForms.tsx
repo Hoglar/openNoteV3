@@ -114,6 +114,11 @@ export function LogDay({ habit: h, day, locked, close, saved }: Controls & { hab
       saved();
     });
   }
+  if (day.status === 'rest') return <Modal title={h.name} close={close} mutation={mutation}>
+    <p>{prettyDate(day.date)} · Rest day</p>
+    <p>Your streak stays intact. This day won’t count as completed.</p>
+    <button className="primary-button" onClick={() => record('resume')}>Undo rest day</button>
+  </Modal>;
   return <Modal title={h.name} close={close} mutation={mutation}>
     <p>{prettyDate(day.date)} · {describeDay(h, day)}</p>
     {h.kind === 'avoid' && <p>Days without a slip count as done after midnight.</p>}
@@ -134,6 +139,10 @@ export function LogDay({ habit: h, day, locked, close, saved }: Controls & { hab
     {!h.strict && !goalReached && <button disabled={!!amount} onClick={() => record(marked ? 'unmark' : 'mark')}>
       {h.kind === 'avoid' ? marked ? 'Undo slip' : 'Register slip' : marked ? 'Undo completion' : 'Mark complete'}
     </button>}
+    {(day.status === 'empty' || day.status === 'pending') && <>
+      <button disabled={!!amount} onClick={() => record('rest')}>Rest day</button>
+      <p>Keep your streak without counting today as completed.</p>
+    </>}
     {day.amount !== null && <button disabled={!!amount} onClick={() => record('clear')}>Clear day</button>}
   </Modal>;
 }

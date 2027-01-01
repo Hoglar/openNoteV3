@@ -1,5 +1,62 @@
 # Ytelse og minne i profilene og appene
 
+## Lokalt sammenligningsgrunnlag 01.01.2027
+
+Arbeidskopi ved `910c221` med lokale Habits-endringer. Se
+[kvalitetskravene](../../docs/non-functional-requirements.md) og
+[kommandoene](../../README.md#lokale-ytelsesmålinger). Bruk samme maskin,
+datasett og versjoner ved sammenligning. P95 er tiden som minst 95 % av
+målingene var innenfor.
+
+### API med innloggede økter
+
+| Endepunkt | P95 ved 1 økt | P95 ved 20 | P95 ved 100 | Median ved 100 |
+| --- | ---: | ---: | ---: | ---: |
+| Notes | 13,1 ms | 16,2 ms | 31,2 ms | 13,5 ms |
+| Kart | 15,1 ms | 17,2 ms | 35,3 ms | 13,1 ms |
+| Books | 7,6 ms | 8,5 ms | 24,9 ms | 7,3 ms |
+| Todo | 6,4 ms | 9,0 ms | 26,6 ms | 7,5 ms |
+| Habits | 13,1 ms | 16,2 ms | 30,7 ms | 11,2 ms |
+
+Alle 7 300 lesinger bestod. Med 100 økter målte vi 98 lesinger per sekund.
+Høyeste P95 var 19,4 ms i forrige forsøk og 35,3 ms i dette. Begge lå
+under målet på 300 ms. Gjenta ved avvik før vi konkluderer om en endring.
+Dette er lokal HTTP over Unix-sokkel uten nettverk, TLS, skriving eller
+eksterne tjenester. Kapasiteten i produksjon er fortsatt ukjent.
+
+[API-testen](../../scripts/measure_api.py) varmer opp hvert endepunkt én gang.
+Én økt leser 100 ganger uten pause. Ved 20 og 100 økter leser hver økt
+60 ganger med ett sekund mellom svar og neste kall. Hvert endepunkt får
+henholdsvis 20, 240 og 1 200 målinger. Testen kontrollerer HTTP-status
+og antall elementer i hvert svar.
+
+Linux x86_64, Python 3.13.5, Django 5.2.20, Gunicorn 26.2.0 med to
+prosesser og to tråder per prosess, PostgreSQL 17.11. De 100 testkontoene
+deler 2 000 notater, 500 bøker og 50 stjerner uten koblinger. Hver konto
+har 30 oppgaver og 10 vaner med 15 registreringer per vane.
+
+### Nettleser
+
+| Visning | Brukt JS-minne | HTML-elementer |
+| --- | ---: | ---: |
+| Notes, 20 kort | 2,95 MiB | 377 |
+| Easy Work, 50 stjerner | 2,90 MiB | 324 |
+| Books, 20 bøker uten omslag | 3,40 MiB | 434 |
+| Todo, 20 oppgaver | 2,82 MiB | 415 |
+| Habits, 10 vaner over 30 dager | 2,98 MiB | 790 |
+| Notes-editor, 100 synlige matteuttrykk | 5,56 MiB | 2 424 |
+
+[Nettlesertesten](../../scripts/measure_ui.mjs) bruker produksjonsbygget med
+simulerte API-svar i Chromium 156.0.8078.4 ved 1440 × 900. Tabellen viser
+medianen fra tre ferske nettleserkontekster etter tvungen minneopprydding.
+Den dekker hele sidens JavaScript-heap. Bilder, grafikk og øvrig prosessminne
+er utelatt. En slik måling kan ikke påvise eller utelukke en minnelekkasje.
+
+I editoren var P95 **31,9 ms** fra tastetrykk til andre
+`requestAnimationFrame` (3 × 55 tegn med 45 ms mellomrom). Dette anslår
+responsen under skriving. Det måler verken faktisk skjermoppdatering eller
+ferdig forhåndsvisning. For NFR-002 gjenstår også kartsøk og avkryssing i Todo.
+
 ## Skriving og bokomslag 29.12.2026
 
 Utgangspunkt `fe4198a`. Lokalt produksjonsbygg, Chromium på PC, simulerte API-svar.

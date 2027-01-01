@@ -6,6 +6,7 @@ Se [ytelse og minne](ytelse-og-minne.md) og
 
 ## Grunnlag
 
+- [Kvalitetskrav](../../docs/non-functional-requirements.md) på tvers av appene og foreslåtte måltall.
 - [Specs](../../docs/specs/): avtalt oppførsel og akseptansekriterier.
 - [Arkitektur](../../docs/architecture.md): ansvar og grenser mellom modulene.
 - [CI](../../docs/specs/005-ci.md) og [produksjonsforberedelse](../../docs/specs/006-production.md): kontrollomfang og begrensninger.

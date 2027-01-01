@@ -2,7 +2,7 @@ export type Day = {
   date: string;
   amount: number | null;
   goal?: number | null;
-  status: 'reached' | 'marked' | 'empty' | 'done' | 'recorded' | 'slip' | 'pending' | 'off';
+  status: 'rest' | 'reached' | 'marked' | 'empty' | 'done' | 'recorded' | 'slip' | 'pending' | 'off';
 };
 
 export type Habit = {
@@ -21,6 +21,7 @@ export type Habit = {
 };
 
 export type Detail = Habit & {
+  recent?: Day[];
   stats: { current: number; best: number; completed: number; rate: number | null };
 };
 export const weekdays = ['Mon', 'Tue', 'Wed', 'Thu', 'Fri', 'Sat', 'Sun'];
@@ -33,7 +34,7 @@ export function schedule(h: Habit) {
   return h.target + (h.target === 1 ? ' day' : ' days') + (h.frequency === 'weekly' ? ' / week' : ' / month');
 }
 export function describeDay(h: Habit, day: Day) {
-  const status = { off: 'Not scheduled', empty: 'Not logged', pending: 'In progress', done: 'Done',
+  const status = { rest: 'Rest day', off: 'Not scheduled', empty: 'Not logged', pending: 'In progress', done: 'Done',
     reached: 'Goal reached', marked: 'Marked for midnight', recorded: 'Recorded', slip: 'Slip' }[day.status];
   return [status, day.amount !== null && day.amount + ' ' + h.unit].filter(Boolean).join(' · ');
 }

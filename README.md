@@ -4,6 +4,7 @@
 Notes, Easy Work og Books gir offentlige notater, kunnskapskart og bokhyller.
 Todo og Habits er private. [Spesifikasjonene](docs/specs/) beskriver appene,
 og [arkitekturen](docs/architecture.md) forklarer hvordan de henger sammen.
+[Kvalitetskravene](docs/non-functional-requirements.md) samler mål og kontroller på tvers av modulene.
 [Kodekartet](docs/code-map.md) viser hvor du finner kode og tester for hver modul.
 
 ## Kjør lokalt
@@ -192,3 +193,20 @@ intern UUID for operatørens konto i det aktuelle miljøets `.env` eller
 nye konfigurasjonen og last siden på nytt. Tom verdi gir ingen administrator.
 Kontroller /admin med både administrator og vanlig konto. Køen må sjekkes
 manuelt. Den sender ingen varsler.
+
+## Lokale ytelsesmålinger
+
+Kjør fra prosjektroten etter installasjon av avhengigheter. Begge målinger
+bruker syntetiske data. Kjør dem hver for seg på en ellers ledig maskin.
+
+```sh
+backend/.venv/bin/python scripts/measure_api.py
+npm run build
+node scripts/measure_ui.mjs
+```
+
+API-testen krever Linux, PostgreSQL 17 med `initdb` og `pg_ctl` i PATH og
+en vanlig bruker uten root. Den starter og fjerner en egen database og
+Gunicorn med private Unix-sokler. Beregn litt over to minutter. UI-testen
+bruker Playwright Chromium og port 4281 på loopback. Les
+[målemetoden og resultatene](business/review/ytelse-og-minne.md) før sammenligning.

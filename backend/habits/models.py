@@ -26,8 +26,18 @@ class Entry(models.Model):
     habit = models.ForeignKey(Habit, related_name='entries', on_delete=models.CASCADE)
     date = models.DateField()
     daily_goal = models.DecimalField(max_digits=12, decimal_places=3, null=True)
+    rest = models.BooleanField(default=False)
     marked = models.BooleanField(default=False)
     amount = models.DecimalField(max_digits=12, decimal_places=3, null=True)
 
     class Meta:
         constraints = [models.UniqueConstraint(fields=['habit', 'date'], name='unique_habit_day')]
+
+
+class GoalChange(models.Model):
+    habit = models.ForeignKey(Habit, related_name='goals', on_delete=models.CASCADE)
+    date = models.DateField()
+    goal = models.DecimalField(max_digits=12, decimal_places=3)
+
+    class Meta:
+        constraints = [models.UniqueConstraint(fields=['habit', 'date'], name='unique_goal_day')]

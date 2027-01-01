@@ -4,6 +4,7 @@ import { useSession } from '../auth/Session';
 import { useMutation, useResource } from '../../shared/api';
 import { IncreaseGoal, LogDay, NewHabit } from './HabitForms';
 import { describeDay, prettyDate, schedule, type Day, type Habit, type Detail } from './types';
+import { HabitChart } from './HabitChart';
 import './habits.css';
 
 type Selection = { habit: Habit; day: Day };
@@ -88,13 +89,13 @@ function Dashboard({ id }: { id?: string }) {
 }
 
 function Legend() {
-  return <div className="habit-legend"><span>✓ Done</span><span>◇ Goal reached</span><span>◒ Recorded</span><span>× Slip</span>
+  return <div className="habit-legend"><span>✓ Done</span><span>Ⅱ Rest day</span><span>◇ Goal reached</span><span>◒ Recorded</span><span>× Slip</span>
     <span>… In progress</span><span>· Not logged</span><span>– Off</span></div>;
 }
 
 function Cell({ habit, day, pick, today }: Selection & { pick: Pick; today: string }) {
   const label = habit.name + ' · ' + prettyDate(day.date) + ' · ' + describeDay(habit, day);
-  const symbols = { reached: '◇', marked: '…', empty: '·', done: '✓', slip: '×', pending: '…', recorded: '◒', off: '–' };
+  const symbols = { rest: 'Ⅱ', reached: '◇', marked: '…', empty: '·', done: '✓', slip: '×', pending: '…', recorded: '◒', off: '–' };
   return <button className={'habit-cell ' + day.status} title={label} aria-label={label}
     aria-current={day.date === today ? 'date' : undefined} disabled={day.status === 'off'}
     onClick={() => pick(habit, day)}>{symbols[day.status]}</button>;
@@ -160,23 +161,10 @@ function History({ habit: h, today, pick, setYear, increase }: {
           {Array.from({ length: offset }, (_, i) => <span key={i} />)}
           {h.days.map(day => <Cell key={day.date} habit={h} day={day} today={today} pick={pick} />)}
         </div>
-        {h.kind === 'measure' && <Chart habit={h} pick={pick} />}
       </div>
     </div>
+    {h.kind === 'measure' && <HabitChart key={year} habit={h} year={year} pick={pick} />}
     <Legend />
     <p className="habit-hint">Rows run Monday to Sunday. Earlier days are locked at midnight. Oslo time.</p>
-  </div>;
-}
-
-function Chart({ habit: h, pick }: { habit: Habit; pick: Pick }) {
-  const peak = Math.max(...h.days.map(day => day.amount ?? 0));
-  return <div className="habit-chart">
-    <h3>Daily totals · {h.unit} · Peak {peak}</h3>
-    <div>{h.days.map(day => {
-      const label = prettyDate(day.date) + ' · ' + describeDay(h, day);
-      return day.amount === null ? <span key={day.date} /> :
-        <button className="habit-bar" key={day.date} aria-label={label} title={label} onClick={() => pick(h, day)}
-          style={{ height: Math.max(3, (day.amount / (peak || 1)) * 100) + '%' }} />;
-    })}</div>
   </div>;
 }

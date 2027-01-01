@@ -25,6 +25,9 @@ for avtalt oppførsel, og skal holdes i samsvar med implementasjonen.
 
 - Bruk [kodekartet](docs/code-map.md) for å finne berørte moduler og tester.
   Oppdater kartet når inngangspunkter eller ansvar flyttes.
+- Vurder berørte [kvalitetskrav](docs/non-functional-requirements.md) ved
+  nye funksjoner og endringer. Velg relevante kontroller og oppgi vesentlige
+  avvik ved overlevering. Skill foreslåtte måltall fra gjeldende krav.
 - Les relevant spec i `docs/specs/` før endringer. Les `docs/architecture.md`
   når arbeidet berører arkitektur eller grensene mellom funksjonsområder.
 - Når brukeren ber om eller avtaler en endring i utseende, funksjonalitet eller

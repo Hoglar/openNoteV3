@@ -163,3 +163,49 @@ test('shared calendar keeps names aligned without a totals row', async ({ page }
   await expect(table.getByRole('link', { name: 'Reading' })).toBeInViewport();
   await expect(table.locator('tbody button').first()).toBeInViewport();
 });
+
+test('rest day can be undone and the chart steps up with the goal', async ({ page }, info) => {
+  await session(page);
+  let resting = false;
+  const habit = {
+    id: 'push', name: 'Push-ups', color: '#62cfca', start: '2026-01-01', kind: 'measure',
+    unit: 'reps', frequency: 'daily', strict: true, goal: '30',
+  };
+  await page.route('**/api/habits/**', route => {
+    const req = route.request();
+    if (req.method() === 'POST') {
+      expect(req.postDataJSON()).toEqual({ date: today, operation: resting ? 'resume' : 'rest' });
+      resting = !resting;
+      return route.fulfill({ status: 204 });
+    }
+    const days = Array.from({ length: 365 }, (_, i) => {
+      const date = new Date(Date.UTC(2026, 0, i + 1)).toISOString().slice(0, 10);
+      if (date > today) return { date, amount: null, goal: null, status: 'off' };
+      const goal = date < '2026-12-16' ? 20 : 30;
+      if (date === today) return { date, amount: null, goal, status: resting ? 'rest' : 'empty' };
+      return { date, amount: goal + i % 11, goal, status: 'done' };
+    });
+    const recent = days.filter(day => day.date <= today).slice(-30);
+    if (req.url().endsWith('/api/habits/')) return route.fulfill({ json: { today, habits: [{ ...habit, days: recent }] } });
+    return route.fulfill({ json: { today, habit: { ...habit, days, recent,
+      stats: { current: 358, best: 358, completed: 358, rate: 100 } } } });
+  });
+  await page.goto('/habits');
+  const current = page.locator('[aria-current=date]');
+  await current.press('Enter');
+  await page.getByRole('button', { name: 'Rest day', exact: true }).click();
+  await expect(current).toHaveAccessibleName(/Rest day/);
+  await page.getByRole('link', { name: 'Push-ups' }).click();
+  const chart = page.locator('.habit-chart');
+  await expect(chart.locator('path')).toHaveAttribute('d', 'M0 50H20V25H30');
+  await expect(page.getByText('Daily goal 20 → 30')).toBeVisible();
+  await chart.scrollIntoViewIfNeeded();
+  await page.locator('.habit-progress').screenshot({ path: info.outputPath('goal-chart.png') });
+  expect(await page.getByRole('main').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  await page.getByRole('button', { name: '2026', exact: true }).click();
+  await expect(chart.locator('svg')).toHaveAttribute('viewBox', '0 0 365 100');
+  await current.click();
+  await expect(page.getByLabel('Amount (reps)')).toHaveCount(0);
+  await page.getByRole('button', { name: 'Undo rest day' }).click();
+  await expect(current).toHaveAccessibleName(/Not logged/);
+});

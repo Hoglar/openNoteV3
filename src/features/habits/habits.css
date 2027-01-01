@@ -60,9 +60,22 @@
 .habit-months { display: grid; grid-template-columns: repeat(12, 1fr); color: var(--muted); font-size: 12px; margin-bottom: 8px; }
 .habit-grid { display: grid; grid-template-rows: repeat(7, 1fr); grid-auto-flow: column; grid-auto-columns: 1fr; gap: 3px; }
 .habit-grid .habit-cell { height: 18px; font-size: 11px; border-radius: 3px; }
-.habit-chart h3 { position: sticky; left: 0; width: fit-content; max-width: min(100%, 60vw); font-weight: 400; font-size: 15px; }
-.habit-chart > div { display: flex; align-items: end; height: 110px; background: repeating-linear-gradient(#30435566 0 1px, transparent 1px 25%); border-bottom: 1px solid #385366; }
-.habit-chart > div > * { flex: 1; padding: 0; border: none; min-width: 0; background: var(--habit); }
+.habit-cell.rest { background: #253344; color: #c8d4e8; border-color: #607891; }
+.habit-progress { margin: 18px 0 24px; --goal: #ffda91; }
+.habit-progress h3 { font-weight: 500; font-size: 16px; margin: 0; }
+.habit-progress .habit-options button[aria-pressed=true] { color: var(--habit); border-color: currentColor; }
+.habit-progress .habit-legend { margin-bottom: 16px; }
+.habit-goal-key { color: var(--goal); }
+.habit-goal-key::before { display: inline-block; content: ''; width: 20px; border-top: 2px solid; vertical-align: middle; margin-right: 7px; }
+.habit-chart { position: relative; display: flex; height: 138px; background: repeating-linear-gradient(#30435566 0 1px, transparent 1px 25%); border-bottom: 1px solid #385366; }
+.habit-chart > :is(span,button) { flex: 1; min-width: 0; background: transparent; border: none; padding: 0; }
+.habit-bar { display: grid; align-items: end; overflow: hidden; }
+.habit-bar:hover { background: #ffffff0d; }
+.habit-bar span { background: var(--habit); width: 78%; justify-self: center; min-height: 3px; border-radius: 2px 2px 0 0; }
+.habit-bar .rest-mark { color: #ced9eb; background: #304355; font-size: 11px; min-width: 0; overflow: hidden; }
+.habit-chart svg { position: absolute; inset: 0; width: 100%; height: 100%; pointer-events: none; overflow: visible; }
+.habit-chart path { fill: none; stroke: var(--goal); stroke-width: 2; filter: drop-shadow(0 1px 1px #152330); }
+.habit-axis { display: flex; justify-content: space-between; margin-top: 6px; font-size: 12px; color: var(--muted); }
 .habit-legend { margin-top: 14px; }
 @media (max-width: 670px) {
   .habit-history dl { grid-template-columns: repeat(2,1fr); }

@@ -23,8 +23,12 @@ Vanene og registreringene er private og tilhører den innloggede kontoen.
 - Den samlede oversikten viser de siste 30 dagene i et GitHub-inspirert
   rutenett med én rad per vane og én kolonne per dato. Dagens dato står
   helt til høyre. Eieren kan registrere dagens vane direkte i dagens rute.
-- Det finnes ingen pausefunksjon. Etter et opphold kan eieren fortsette
-  på samme vane. Tidligere registreringer og dagene imellom forblir synlige.
+- «Rest day» markerer en tom, planlagt dag som pausedag. Den kan angres
+  samme dag. Eksisterende målinger, avkryssinger og avvik må fjernes først.
+  Pausedager vises med Ⅱ i begge kalendere. De gir ingen fullføring og
+  påvirker verken dagrekke eller prosent. Neste dag følger vanlig plan.
+  Ukes- og månedsmål begrenses av antall tilgjengelige dager uten pause.
+  En periode der alle dager er pausedager hoppes over.
 
 ## Privat statistikk per vane
 
@@ -34,7 +38,10 @@ og lengste rekke (streak), gjennomføringsprosent og totalt antall
 gjennomføringer. Det skal fremgå hvilken periode tallene gjelder.
 
 For målbare vaner viser en graf utviklingen i dagssummen over tid, med
-vanens måleenhet. En dag uten måling skilles fra et registrert nullresultat.
+vanens måleenhet. Vis siste 30 dager på tvers av årsskiftet eller hele
+valgt år. Dagsmålet vises som en trappelinje fra endringsdatoen, også
+ved økning uten måling. Utelat ukjente historiske mål og fremtidige dager.
+En dag uten måling skilles fra et registrert nullresultat.
 
 ## Kalender og beregning
 
@@ -77,6 +84,11 @@ vanens måleenhet. En dag uten måling skilles fra et registrert nullresultat.
 
 10. Ved mål tre dager i uken gir fire og tre gjennomførte dager to uker
     på rad. To dager i pågående uke beholder rekken fram til ukeslutt.
+
+11. Ti fullførte dager, én pausedag og én fullført dag gir elleve dager
+    på rad og 100 %. En pausedag gir heller ingen automatisk avviksfri dag.
+12. En økning fra 20 til 30 vises i grafen fra riktig dag selv etter at
+    en måling er fjernet. Uten dagsmål vises bare søylene.
 
 ## Avgrensning
 
