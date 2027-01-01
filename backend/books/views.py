@@ -34,7 +34,22 @@ def start(shelf):
     finished = shelf.status == 'finished'
     day = today()
     Reading.objects.create(shelf=shelf, started=day, finished=day if finished else None,
-                           page=(shelf.book.pages or 0) if finished else 0)
+                           page=(shelf.page_count or shelf.book.pages or 0) if finished else 0)
+
+
+def set_status(shelf, status, latest):
+    # The shelf can move to the wishlist without closing the current reading.
+    shelf.status = status
+    shelf.save()
+    if status == 'reading' and (not latest or latest.finished):
+        start(shelf)
+    elif status == 'finished':
+        if not latest:
+            start(shelf)
+        elif not latest.finished:
+            latest.finished = today()
+            latest.page = shelf.page_count or shelf.book.pages or latest.page
+            latest.save()
 
 
 def add(owner, book, status):
@@ -167,21 +182,23 @@ class BookViewSet(viewsets.ReadOnlyModelViewSet):
             serializer = OpinionSerializer(row, data=data, partial=True)
             serializer.is_valid(raise_exception=True)
             serializer.save()
+        elif op == 'status':
+            target = serializers.ChoiceField(choices=['want', 'reading', 'finished']).run_validation(data.get('status'))
+            latest = row.readings.first()
+            if data.get('previous') != row.status or data.get('reading') != (latest.pk if latest else None):
+                return Response(status=409)
+            set_status(row, target, latest)
         elif op == 'start' and row.status in ('want', 'finished'):
-            row.status = 'reading'
-            row.save()
-            start(row)
+            set_status(row, 'reading', row.readings.first())
         elif op in ('progress', 'finish') and row.status == 'reading':
             reading_id = serializers.IntegerField(min_value=1, max_value=2**63-1).run_validation(data.get('reading'))
             reading = get_object_or_404(row.readings, pk=reading_id, finished=None)
             if op == 'finish':
-                reading.finished = today()
-                reading.page = row.page_count or book.pages or reading.page
-                row.status = 'finished'
+                set_status(row, 'finished', reading)
             else:
                 reading.page = serializers.IntegerField(min_value=0, max_value=row.page_count or book.pages or 1000000).run_validation(data.get('page'))
-            reading.save()
-            row.save()
+                reading.save()
+                row.save()
         else:
             raise serializers.ValidationError('Check the reading status and reload the book.')
         return Response(ShelfSerializer(row).data)

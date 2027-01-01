@@ -4,7 +4,7 @@ import { Fragment, memo, useEffect, useMemo, useRef, useState, type Dispatch, ty
 import { Link, useNavigate } from 'react-router';
 import type { Sky } from '../../shared/api';
 import { useSession } from '../auth/Session';
-import { useSkyView } from './useSkyView';
+import { MapNames } from './MapNames';
 import { BookLinks } from './BookLinks';
 
 type SetStar = Dispatch<SetStateAction<string | null>>;
@@ -50,7 +50,10 @@ const StarButton = memo(function StarButton({ entry, highlighted, matched, isSel
     <span className="star-dot" style={{ width: entry.diameter, height: entry.diameter }}>
       {!entry.bookId && <span className="practice-glow" style={{ opacity: entry.light ?? 0 }} />}
     </span>
-    {!isSelected && <span className="star-name">{entry.bookId && 'Book · '}{title}</span>}
+    {!isSelected && <span className="star-name" style={{
+      transform: `translateX(-${entry.x}%)`,
+      ...(entry.y > 50 ? { bottom: 40 } : { top: 40 }),
+    }}>{entry.bookId && 'Book · '}{title}</span>}
   </button>;
 });
 
@@ -93,7 +96,7 @@ export function StarMap({ sky, query, replace }: { sky: Sky; query: string; repl
   const matchIds = useMemo(() => new Set(matches.map(e => e.star.id)), [matches]);
   const { user } = useSession();
   const ownMap = user && !user.needsDisplayName && user.id === sky.owner?.id;
-  const { zoom, zoomBy, center, reset, handlers } = useSkyView();
+  const [showNames, setShowNames] = useState(false);
   const list = useRef<HTMLDetailsElement>(null);
   useEffect(() => {
     setHovered(null);
@@ -111,7 +114,7 @@ export function StarMap({ sky, query, replace }: { sky: Sky; query: string; repl
       <Link to={pointPath(entry)}>{entry.bookId ? 'Book · ' : '✦ '}{entry.star.title}</Link>
       <button aria-label={`Locate ${entry.star.title}`} onClick={() => {
         if (list.current) list.current.open = false;
-        setHovered(null); center(entry); setSelected(entry.star.id);
+        setHovered(null); setSelected(entry.star.id);
       }}>Locate</button>
     </span>)}</div>}
   </details>;
@@ -120,23 +123,19 @@ export function StarMap({ sky, query, replace }: { sky: Sky; query: string; repl
   </div></div>;
   return <>
     <div className="sky-toolbar">
-    {results}
-    <div className="sky-controls" role="group" aria-label="Map zoom">
-      <button aria-label="Zoom out" disabled={zoom <= 1} onClick={() => zoomBy(0.8)}>−</button>
-      <span>{Math.round(zoom * 100)}%</span>
-      <button aria-label="Zoom in" disabled={zoom >= 5} onClick={() => zoomBy(1.25)}>+</button>
-      <button onClick={() => { reset(); setSelected(null); setHovered(null); }}>Overview</button>
-    </div>
+      {results}
+      <button className="sky-names-toggle" role="switch" aria-checked={showNames}
+        onClick={() => setShowNames(value => !value)}>Show names</button>
     </div>
     <div className="sky-frame" onKeyDown={event => {
       if (event.key === 'Escape' && !popup.current?.querySelector('dialog[open]')) setSelected(null);
     }} onBlur={event => {
       if (!event.currentTarget.contains(event.relatedTarget)) setSelected(null);
     }}>
-    <div {...handlers} className={`sky-viewport${zoom > 1 ? ' zoomed' : ''}`} aria-label="Star map" tabIndex={0}>
+    <div className="sky-viewport" role="group" aria-label="Star map">
     <div className="star-sky" onPointerDown={event => {
       if (!(event.target as HTMLElement).closest('.star-popup')) setSelected(null);
-    }} style={{ width: `${zoom * 100}%`, height: `${zoom * 100}%` }}>
+    }}>
     <svg className="constellations" viewBox="0 0 1000 650" preserveAspectRatio="none" aria-hidden="true">
       <defs><marker id="foundation-arrow" markerWidth="10" markerHeight="10" refX="5" refY="5" orient="auto">
         <path d="M1 1 L9 5 L1 9 L3 5 Z" fill="#9af4f6" />
@@ -153,6 +152,7 @@ export function StarMap({ sky, query, replace }: { sky: Sky; query: string; repl
       return <polyline key={edge.id} markerMid="url(#foundation-arrow)"
         points={`${base.x * 10},${base.y * 6.5} ${middle} ${next.x * 10},${next.y * 6.5}`} />;
     })}</svg>
+    {showNames && <MapNames entries={entries} active={active} />}
     {entries.map(entry => {
       const { id, title } = entry.star;
       const isSelected = selected === id && !!ownMap && !entry.bookId;

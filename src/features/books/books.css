@@ -1,9 +1,27 @@
-.book-tabs, .book-filters { display: flex; flex-wrap: wrap; gap: 8px; }
+.book-tabs, .book-filters { display: flex; flex-wrap: wrap; }
 .book-tabs { gap: 22px; border-bottom: 1px solid var(--line); margin: 12px 0 26px; }
 .book-tabs a { font-size: 14px; padding: 12px 0; color: #b1bfcc; }
 .book-tabs a.active { color: var(--accent); box-shadow: 0 2px var(--accent); }
-.books .book-filters button[aria-pressed=true]:not(.primary-button) { background: #204248; color: #bcf5f5; border-color: #659b9e; }
+.book-filters { gap: 4px; padding: 3px; background: #0b141e; border: 1px solid var(--line); border-radius: 7px; }
+.books .book-filters button[aria-pressed] {
+  border: 0; background: transparent; color: #b1bfcc; border-radius: 4px; font-size: 13px;
+}
+.books .book-filters button[aria-pressed=true] { background: #204248; color: #bcf5f5; }
 .books input.book-search[type=search]:not([type=checkbox]) { max-width: 240px; }
+.books select.reading-status {
+  padding: 7px 6px; min-height: 40px; font-size: 13px; color: #b7eff0;
+  border-color: #32515b; background-color: #10232d; border-radius: 5px;
+  cursor: pointer;
+}
+.books select.reading-status:disabled { opacity: .6; cursor: wait; }
+.book-card .reading-status { margin-top: 10px; }
+.shelf-actions { display: flex; flex-wrap: wrap; align-items: center; gap: 8px; margin: 16px 0; }
+.books .shelf-actions select { width: 10rem; }
+.books .book-controls button.remove-shelf:not(.primary-button) {
+  padding-inline: 0; background: transparent; border-color: transparent; color: #e9a9ae;
+}
+.books .book-controls button.remove-shelf:hover { text-decoration: underline; }
+.shelf-notice { color: var(--accent); overflow-wrap: anywhere; font-size: 14px; }
 .books .library-list .library-item { width: 100%; justify-content: space-between; }
 .book-section .library-item .text-link { overflow-wrap: anywhere; margin-left: 0; }
 .books .library-item span { margin: 0; }
@@ -56,6 +74,11 @@
 .book-review p { white-space: pre-wrap; }
 .book-review summary { cursor: pointer; color: var(--muted); margin-top: 12px; }
 @media (max-width: 700px) {
+  .books input.book-search[type=search]:not([type=checkbox]) { max-width: none; }
+  .book-filters { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); width: 100%; }
+  .books .book-filters button[aria-pressed] { padding-inline: 3px; }
+  .books select.reading-status { padding-inline: 2px; font-size: 12px; }
+  .books .shelf-actions select { flex: 1 1 7rem; }
   .book-grid { grid-template-columns: repeat(2,minmax(0,1fr)); gap: 24px 14px; }
   .book-profile { grid-template-columns: minmax(0,1fr); gap: 10px; }
   .book-profile .book-cover { width: 150px; padding: 18px 14px 14px 18px; margin-inline: auto; }

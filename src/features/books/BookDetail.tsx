@@ -6,7 +6,7 @@ import { Link, useParams } from 'react-router';
 import { useSession } from '../auth/Session';
 import { useMutation, useResource, type NoteSummary, type Page } from '../../shared/api';
 import { Feedback, Pagination, useUnsaved } from '../../shared/Content';
-import { Cover, Progress, PublicNotice, type Detail, type Shelf } from './common';
+import { Cover, Progress, PublicNotice, ReadingStatus, type Detail, type Shelf } from './common';
 
 export function BookDetail() {
   const { id } = useParams();
@@ -69,7 +69,7 @@ function BookView({ book, reload, replace }: { book: Detail; reload: () => void;
           <Progress row={row} />
           {row.review && <p>{row.review}</p>}
           {row.readings.length > 0 && <details><summary>Reading history ({row.readings.length})</summary>
-            {row.readings.map(r => <p className="meta" key={r.id}>{r.started} → {r.finished || 'In progress'} · Page {r.page}</p>)}
+            {row.readings.map(r => <p className="meta" key={r.id}>{r.started} → {r.finished || (row.status === 'want' ? 'On hold' : 'In progress')} · Page {r.page}</p>)}
           </details>}
         </article>)}
         <Pagination page={page} data={community.data} onPage={setPage} />
@@ -118,7 +118,13 @@ function ShelfControls({ book, reload, updateShelf }: {
           <div className="actions"><button className="primary-button">Save review</button>
             <button type="button" onClick={() => { setDirty(false); setEditing(false); }}>Cancel</button></div>
         </form> : <>
-          <Progress row={row} />
+          <div className="shelf-actions">
+            <ReadingStatus row={row} change={save} />
+            <button onClick={() => setEditing(true)}>Rate &amp; review</button>
+          </div>
+          {row.status === 'want' && current && !current.finished &&
+            <p className="meta">Page {current.page} saved. Choose Reading to continue.</p>}
+          {row.status === 'reading' && <Progress row={row} />}
           {row.status === 'reading' && current && <form className="actions" onSubmit={e => {
             e.preventDefault();
             save({ action: 'progress', reading: current.id, page: Number(new FormData(e.currentTarget).get('page')) });
@@ -126,14 +132,9 @@ function ShelfControls({ book, reload, updateShelf }: {
             <label>Current page<input type="number" name="page" required min="0" max={pages ?? 1000000} defaultValue={current.page} /></label>
             <button>Update progress</button>
           </form>}
-          <div className="actions">
-            {row.status === 'reading' && current ? <button onClick={() => save({ action: 'finish', reading: current.id })}>Finish book</button> :
-              <button className="primary-button" onClick={() => save({ action: 'start' })}>{row.status === 'want' ? 'Start reading' : 'Read again'}</button>}
-            <button onClick={() => setEditing(true)}>Rate &amp; review</button>
-            <button className="danger" onClick={() => {
-              if (window.confirm('Remove this book, your reading history, review and rating from your shelf? Notes will be kept.')) save();
-            }}>Remove from shelf</button>
-          </div>
+          <button className="danger remove-shelf" onClick={() => {
+            if (window.confirm('Remove this book, your reading history, review and rating from your shelf? Notes will be kept.')) save();
+          }}>Remove from shelf</button>
         </>}
       {error && <p className="error-box" role="alert">{error}</p>}
     </fieldset>

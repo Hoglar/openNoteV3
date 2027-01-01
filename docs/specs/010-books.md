@@ -15,6 +15,14 @@ andres offentlige bokhyller og skrive vanlige notater om en bok.
 - Første visning er en bokhylle med ett kort per bok i et rutenett.
   Kortet viser omslag, tittel, forfatter og aktuell lesestatus. Bøker
   uten omslagsbilde får et typografisk omslag laget med CSS.
+- «My library» åpner med «Reading». Delte hyller viser «All» først.
+  Behold søk og de fire filtrene. Eieren kan bytte mellom «Reading»,
+  «Want to read» og «Finished» direkte på kortet og på boksiden.
+  Valget lagres med en gang. Hvis boka går ut av filteret, vis hvor den havnet.
+- «Want to read» beholder sist lagrede side og startdato. Tilbake til
+  «Reading» fortsetter samme uferdige gjennomlesning. «Finished» avslutter
+  den. Hvis ingen lesing finnes, opprettes én fullført lesing. Å flytte en
+  ferdiglest bok til ønskelisten og tilbake til «Finished» gir ingen dublett.
 - Alle kan se hvem bokhyllen tilhører, hva personen leser nå («Reading»)
   og hvilke bøker personen har lest («Finished»). Bare eieren kan endre
   bokhyllen. Før lagring skal det være tydelig at både bokhyllen og
@@ -110,13 +118,20 @@ andres offentlige bokhyller og skrive vanlige notater om en bok.
     Skjuling fjerner boka fra katalog, hyller, profiler, notatvisning og kart.
     Notatteksten og temaene forblir synlige.
 
+18. Egen hylle åpner med bøker under lesing. I en delt hylle vises alle
+    statuser. Bare eieren ser statusvelgeren. Ved feil beholdes gammel
+    status og endringen kan prøves igjen.
+19. Etter «Reading» → «Want to read» → «Reading» er side, startdato,
+    lesings-ID, omtale og vurdering uendret. Etter «Finished» gir «Read
+    again» en ny lesing. Statusbytte skal fungere på mobil og med tastatur.
+
 ## Avgrensning
 
 - Omslag hentes automatisk fra Open Library når boka vises. Nettleseren
   sender ingen henvisningsadresse. Forlagstekster hentes ikke.
 - Manuelt søk etter bokdata krever innlogging og eksplisitt valg av kilde. Søk eller verk-ID og sidetall for trefflisten
   sendes videre fra Django, uten openNote-konto eller leserhistorikk.
-- En bok med kjent sidetall tillater 0 til og med siste side. «Finish book»
+- En bok med kjent sidetall tillater 0 til og med siste side. «Finished»
   avslutter lesingen eksplisitt. Datoer settes automatisk i Oslo-tid.
 - Ulike utgaver kan ha egne oppføringer. Sammenslåing av katalogoppføringer er utenfor første versjon.
 

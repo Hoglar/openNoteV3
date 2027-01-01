@@ -75,7 +75,7 @@ oppgave beholder det som er skrevet. Fasit er valgfri.
   På eget kart kan man gå videre med Tab til «Add linked star» og bokvalg.
   «Locate» viser de samme snarveiene uten å åpne temaet, også på mobil.
   Avbryt fra «Add linked star» går tilbake til kartet.
-  Søk gir treff på tema og boktittel en svak glød uten å endre zoom, utsnitt
+  Søk gir treff på tema og boktittel en svak glød uten å endre utsnitt
   eller lyset til øvrige stjerner. Trefflisten åpnes fra antallet treff.
 - «Link book» i kartet eller på temasiden kobler en bok fra katalogen til eget offentlig kart.
   Én liten gyllen stjerne per bok plasseres nær første tema og beholder plassen
@@ -84,9 +84,12 @@ oppgave beholder det som er skrevet. Fasit er valgfri.
   forsvinner bokstjernen. Skjulte bøker skjuler også bokstjernen til gjenoppretting.
   Profilkartet bruker samme lagrede posisjoner og avstandsregel, bokmerker og forbindelser for
   temaene i utsnittet. Bøker har ingen øvingslys eller oppgaver.
-- Kartet kan rulles på små skjermer. Knapper og musehjul zoomer, og
-  bakgrunnen kan dras med mus. «Overview» viser hele kartet. «Locate» finner
-  valgt treff med gjeldende zoom. Ingen visningsvalg flytter lagrede stjerner.
+- Hele kartet vises i ett utsnitt uten egen zoom eller panorering. Musehjulet
+  ruller siden som vanlig. «Locate» markerer treffet der det står.
+- «Show names» er av når kartet åpnes. Slå på for å vise navn ved
+  temaer og bøker, også på andres kart. Lange titler kan forkortes og
+  navn uten ledig plass utelates. Peker, fokus og «Locate» viser tittelen.
+  Navnene flytter ikke stjerner og blokkerer ikke klikk.
   Første versjon har inntil 200 aktive stjerner inkludert bøker
   per kart; stor graf-layout og manuell flytting kommer eventuelt senere.
 - En offentlig stjerne kan legges i eget kart som en referanse, ikke en kopi.
@@ -178,13 +181,15 @@ eller valg gir full lysstyrke. Lyset viser aktivitet, ikke mestring.
 17. Utkast tåler oppfriskning, skiller kontoer og fjernes ved vellykket lagring.
     Et sent svar fra en forlatt editor skal verken fjerne et nyere utkast
     eller navigere bort fra gjeldende side.
-18. Søk bevarer utsnitt og zoom også ved ett treff og etter panorering.
+18. «Show names» kan slås av og på med tastatur, mus og berøring.
+    Søk og «Locate» bevarer utsnitt og navnevalg. Musehjulet over kartet
+    ruller til biblioteket uten å endre skala.
 19. To temaer koblet til samme bok viser én bokstjerne. Fjerning av én
     kobling bevarer den andre og bokas posisjon. Fra boka kan eieren fjerne
     én kobling eller bekrefte fjerning fra hele eget kart. Bokhyllen og andres kart beholdes.
 20. «Builds on» og «Foundation for» gir samme størrelse på grunnlaget når
     koblingen beskrives fra hver sin ende. Tre nøytrale koblinger alene
-    gir 10 px i sentrum og 6 px på hver enkelt ytterstjerne. Søk og zoom
+    gir 10 px i sentrum og 6 px på hver enkelt ytterstjerne. Søk og navnevisning
     bevarer størrelsen og de justerte posisjonene.
 
 ## Avgrensning

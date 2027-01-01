@@ -26,7 +26,9 @@ lesing fra samme regler. Det trengs ingen nattjobb eller lagrede statistikkopier
 
 [Books](specs/010-books.md) skiller felles bokdata fra den enkelte leserens
 hylleplass og gjennomlesninger. En unik hylleplass per leser og bok gir én
-vurdering selv ved gjenlesing. Notes eier en valgfri fremmednøkkel til boka
+vurdering selv ved gjenlesing. Hylleplassens status avgjør hva leseren
+leser nå. En uavsluttet gjennomlesning kan ligge på «Want to read»
+slik at leseren beholder sidetall og startdato. Notes eier en valgfri fremmednøkkel til boka
 og tilbyr filtrering på bok. Konto- og hyllefjerning lar katalogen bestå.
 Eksterne søk gjøres i Django mot to faste tjenester med tidsgrense og kort
 mellomlagring. Open Library-utgaver hentes sidevis på validert verk-ID.

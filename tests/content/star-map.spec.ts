@@ -158,7 +158,7 @@ test('direct dependants enlarge a foundation, up to a fixed diameter', async ({ 
     await expect(topic(i)).toHaveCSS('width', '44px');
     await expect(topic(i)).toHaveCSS('height', '44px');
   }
-  await page.getByRole('button', { name: 'Zoom in' }).press('Enter');
+  await page.getByRole('switch', { name: 'Show names' }).press('Space');
   await page.getByLabel('Search this map').fill('Topic 0');
   await expect(topic(0)).toHaveClass(/matched/);
   await expect(topic(0).locator('.star-dot')).toHaveCSS('width', '12px');
@@ -175,6 +175,19 @@ test('neutral hub grows and crowded topics and books spread consistently', async
   const books = [{ id: 'book', title: 'Atlas', x: 33, y: 48, topics: ['0'] }];
   await page.route('**/api/map/', route => route.fulfill({ json: { owner: author, entries, connections, books } }));
   await page.goto('/easy-work');
+  await page.getByRole('switch', { name: 'Show names' }).click();
+  const labels = page.locator('.map-names span');
+  await expect(labels).toHaveCount(5);
+  await expect(page.locator('.map-names .book-name')).toHaveText('Atlas');
+  await expect(labels.last()).toBeVisible();
+  const boxes = await labels.evaluateAll(items => items.map(item => item.getBoundingClientRect().toJSON()));
+  for (const [i, box] of boxes.entries()) {
+    for (const other of boxes.slice(i + 1)) {
+      expect(box.right <= other.left || box.left >= other.right ||
+        box.bottom <= other.top || box.top >= other.bottom).toBe(true);
+    }
+  }
+  await page.screenshot({ path: test.info().outputPath('names.png') });
   const hub = page.getByRole('button', { name: 'Topic 0' });
   await expect(hub.locator('.star-dot')).toHaveCSS('width', '10px');
   await expect(page.getByRole('button', { name: 'Topic 1' }).locator('.star-dot')).toHaveCSS('width', '6px');
@@ -233,47 +246,40 @@ test('a shared book star links to the catalogue and can be unlinked per topic', 
   }
 });
 
-test('map zoom, dragging, overview and finding a star preserve positions', async ({ page }) => {
+test('names and search preserve the full map and wheel scrolls the page', async ({ page }, info) => {
   await fixture(page);
   await page.goto('/easy-work');
-  const viewport = page.locator('.sky-viewport');
+  const toggle = page.getByRole('switch', { name: 'Show names' });
+  const names = page.locator('.map-names span');
   const point = page.getByRole('button', { name: 'Fourier-rekker', exact: true });
-  const zoom = page.getByRole('group', { name: 'Map zoom' });
+  const sky = page.locator('.star-sky');
   await expect(point).toBeVisible();
-  const before = await point.getAttribute('style');
-  await page.getByRole('button', { name: 'Zoom in' }).press('Enter');
-  await expect(zoom).toContainText('125%');
-  const bounds = (await viewport.boundingBox())!;
-  const x = bounds.x + bounds.width * .65;
-  const y = bounds.y + bounds.height * .65;
-  await page.mouse.move(x, y);
-  await page.mouse.wheel(0, -120);
-  await expect(zoom).toContainText('156%');
-  const start = await viewport.evaluate(el => el.scrollLeft);
-  await page.mouse.down();
-  await page.mouse.move(x - 35, y - 24, { steps: 5 });
-  await page.mouse.up();
-  expect(await viewport.evaluate(el => el.scrollLeft)).toBeGreaterThan(start + 20);
-  const view = () => viewport.evaluate(el => [el.scrollLeft, el.scrollTop, el.clientHeight, el.getBoundingClientRect().top]);
-  const panned = await view();
+  const before = await point.boundingBox();
+  await expect(page.getByRole('button', { name: /Zoom|Overview/ })).toHaveCount(0);
+  await expect(toggle).not.toBeChecked();
+  await expect(names).toHaveCount(0);
+  await toggle.press('Space');
+  await expect(toggle).toBeChecked();
+  await expect(names).toHaveText(['Integrasjon', 'Fourier-rekker']);
+  await expect(names.first()).toBeInViewport({ ratio: 1 });
+  expect(await names.first().evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
   const search = page.getByLabel('Search this map');
-  for (const term of ['e', 'Fourier', 'Missing', '']) {
-    await search.fill(term);
-    await expect(zoom).toContainText('156%');
-    expect(await view()).toEqual(panned);
-  }
-  await page.getByRole('button', { name: 'Overview' }).click();
-  await expect(zoom).toContainText('100%');
-  expect(await viewport.evaluate(el => el.scrollWidth <= el.clientWidth)).toBeTruthy();
-  await page.getByLabel('Search this map').fill('Fourier');
-  await expect(zoom).toContainText('100%');
+  await search.fill('Fourier');
   await expect(point).toHaveClass(/matched/);
   await expect(page.locator('.constellations line')).toHaveCount(0);
   await page.locator('.search-results summary').click();
   await page.getByRole('button', { name: 'Locate Fourier-rekker' }).click();
   await expect(page.locator('.star-popup')).toContainText('Fourier-rekker');
-  await expect(zoom).toContainText('100%');
-  expect(await point.getAttribute('style')).toEqual(before);
+  await expect(toggle).toBeChecked();
+  expect(await point.boundingBox()).toEqual(before);
+  if (info.project.name === 'mobile') await toggle.tap();
+  else await toggle.click();
+  await expect(names).toHaveCount(0);
+  const bounds = (await sky.boundingBox())!;
+  await page.mouse.move(bounds.x + 60, bounds.y + 80);
+  await page.mouse.wheel(0, 240);
+  await expect.poll(() => page.locator('main').evaluate(el => el.scrollTop)).toBeGreaterThan(0);
+  expect((await sky.boundingBox())!.width).toBe(bounds.width);
 });
 
 test('overlapping star buttons select the closest point without overriding keyboard focus', async ({ page }, info) => {

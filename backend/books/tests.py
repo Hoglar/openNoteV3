@@ -26,7 +26,7 @@ class BooksTests(TestCase):
     def change(self, action, code=200, **fields):
         result = self.client.patch(self.shelf, {'action': action, **fields}, format='json')
         self.assertEqual(result.status_code, code, result.data)
-        return result.json()
+        return result.json() if result.content else None
 
     def test_public_readers_and_private_writes(self):
         self.change('progress', reading=self.reading, page=150)
@@ -56,6 +56,40 @@ class BooksTests(TestCase):
         self.change('finish', reading=row['readings'][0]['id'])
         self.assertEqual(self.client.get(self.url).json()['finished'], 1)
         self.assertEqual(Shelf.objects.count(), 1)
+
+    def test_wishlist_keeps_progress_and_only_rereading_starts_another_reading(self):
+        self.change('opinion', rating=4, review='Good')
+        before = self.change('progress', reading=self.reading, page=150)
+        waiting = self.change('status', status='want', previous='reading', reading=self.reading)
+        self.assertEqual(waiting['status'], 'want')
+        self.assertEqual(self.client.get(self.url).json()['reading'], 0)
+        self.change('progress', 400, page=10, reading=self.reading)
+        self.change('status', 409, status='finished', previous='reading', reading=self.reading)
+        self.change('status', 409, status='reading', previous='want', reading=self.reading + 1)
+        self.change('status', 400, status='invalid', previous='want', reading=self.reading)
+        resumed = self.change('status', status='reading', previous='want', reading=self.reading)
+        self.assertEqual(resumed, before)
+        self.change('status', status='want', previous='reading', reading=self.reading)
+        finished = self.change('status', status='finished', previous='want', reading=self.reading)
+        self.assertEqual(finished['readings'][0]['page'], 300)
+        self.assertTrue(finished['readings'][0]['finished'])
+        self.change('status', status='want', previous='finished', reading=self.reading)
+        self.assertEqual(self.change('status', status='finished', previous='want', reading=self.reading), finished)
+        again = self.change('status', status='reading', previous='finished', reading=self.reading)
+        self.assertEqual(again['readings'][1:], finished['readings'])
+        self.assertEqual(again['readings'][0]['page'], 0)
+
+    def test_only_owner_changes_status_and_unstarted_wishlist_can_be_finished(self):
+        self.client.force_authenticate(None)
+        self.change('status', 403, status='want', previous='reading', reading=self.reading)
+        self.client.force_authenticate(self.b)
+        self.change('status', 404, status='want', previous='reading', reading=self.reading)
+        self.client.post(self.shelf, {'status': 'want'}, format='json')
+        finished = self.change('status', status='finished', previous='want', reading=None)
+        self.assertEqual(finished['readings'][0]['page'], 300)
+        self.assertTrue(finished['readings'][0]['finished'])
+        self.client.force_authenticate(self.a)
+        self.assertEqual(self.client.get(self.url).json()['mine']['status'], 'reading')
 
     def test_opinions_and_reuse(self):
         self.change('opinion', rating=5)

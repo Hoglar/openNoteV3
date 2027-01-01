@@ -39,7 +39,7 @@ Easy Work bruker også engelsk i kartet, stjerneeditoren og øvingen.
 - Ved kort pekerhvile, tastaturfokus eller trykk på et appikon kan
   nettleseren hente appkoden. Ingen appdata hentes før navigasjon.
 - Ved retur innen 15 sekunder kan den ufiltrerte notatlisten, eget kart
-  uten øvingslys og første side av egen offentlige bokhylle vises mens
+  uten øvingslys og første side av «Reading» på egen bokhylle vises mens
   nye data hentes. Kopiene brukes bare i den åpne fanen. Lagring og
   utlogging tømmer dem. Todo og Habits hentes alltid på nytt.
 - Logoen øverst i menyen gir en vei tilbake til startsiden.

@@ -1,4 +1,4 @@
-// Keep full touch targets, resolving overlaps in screen pixels at the current zoom.
+// Keep full touch targets, resolving overlaps in screen pixels.
 export function closestStar(button: HTMLElement, x: number, y: number) {
   let nearest = button;
   let best = Infinity;
