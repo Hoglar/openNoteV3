@@ -87,6 +87,85 @@ test('note cards flow across the board and count only opened notes', async ({ pa
   await expect(page).toHaveURL('/notes?tag=orbit');
 });
 
+test('compact notes keep filters, page and navigation without refetching on layout change', async ({ page }, info) => {
+  const { notes } = await fixture(page, false);
+  const longTitle = 'The fundamental theorem of calculus and its applications to integration, differentiation and the analysis of functions on a closed interval';
+  ['Fourier series', 'Integration by parts', 'Limits and continuity', 'Differential equations', longTitle].forEach((title, i) => {
+    notes.push({
+      id: `00000000-0000-4000-8000-${String(i).padStart(12, '0')}`, title, owner: author, stars: [],
+      updated_at: now, body: 'Calculus excerpt', tags: i === 0 ? ['math', 'analysis', 'z'.repeat(40)] : ['math'],
+    });
+  });
+  const requests: string[] = [];
+  page.on('request', request => {
+    const url = new URL(request.url());
+    if (url.pathname === '/api/notes/') requests.push(url.search);
+  });
+  const query = '?q=calculus&tag=math&sort=views&page=2';
+  await page.goto('/notes' + query);
+  const list = page.getByRole('button', { name: 'List view' });
+  const cards = page.getByRole('button', { name: 'Card view' });
+  await expect(page.locator('.note-card')).toHaveCount(notes.length);
+  await list.press('Enter');
+  await expect(list).toHaveAttribute('aria-pressed', 'true');
+  await expect(page).toHaveURL('/notes' + query + '&view=list');
+  const rows = page.locator('.note-row');
+  await expect(rows).toHaveCount(notes.length);
+  await expect(rows.first()).not.toContainText('Calculus excerpt');
+  await expect(rows.first().getByRole('link', { name: 'Ada' })).toHaveAttribute('href', '/Ada');
+  await expect(rows.first().locator('time')).toHaveAttribute('datetime', now);
+  await expect(rows.first()).toContainText('0 views');
+  await expect(rows.last().getByRole('link', { name: longTitle })).toBeVisible();
+  expect((await rows.last().locator('h2').boundingBox())!.height).toBeLessThanOrEqual(46);
+  await page.screenshot({ path: info.outputPath('compact.png') });
+  await rows.first().getByRole('button', { name: 'Show 1 more topics' }).click();
+  await expect(rows.first().getByText('z'.repeat(40))).toBeVisible();
+  expect(await page.locator('.workspace').evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect(requests).toEqual([query]);
+  await rows.first().getByRole('link', { name: 'Fourier series' }).press('Enter');
+  await page.getByRole('link', { name: 'Back to notes' }).click();
+  await expect(rows.first()).toContainText('1 view');
+  await rows.first().getByRole('button', { name: 'analysis' }).click();
+  await expect(rows).toHaveCount(1);
+  expect(requests.at(-1)).toBe('?q=calculus&tag=analysis&sort=views');
+  await page.getByRole('button', { name: 'Clear' }).click();
+  await expect(rows).toHaveCount(notes.length);
+  await expect(page).toHaveURL('/notes?view=list');
+  await cards.click();
+  await expect(page.locator('.note-card')).toHaveCount(notes.length);
+  await expect(page).toHaveURL('/notes');
+});
+
+test('compact notes request a new page only when the reader navigates', async ({ page }) => {
+  await fixture(page, false);
+  const pages: string[] = [];
+  await page.route('**/api/notes/**', route => {
+    const params = new URL(route.request().url()).searchParams;
+    expect(params.has('view')).toBe(false);
+    const number = params.get('page') ?? '1';
+    pages.push(number);
+    const last = number === '2';
+    return route.fulfill({ json: {
+      count: 21, previous: last ? '/notes' : null, next: last ? null : '/notes?page=2',
+      results: Array.from({ length: last ? 1 : 20 }, (_, i) => ({
+        id: String(i), title: 'Note ' + (last ? 21 : i + 1), owner: author, tags: [], updated_at: now, view_count: 0,
+      })),
+    } });
+  });
+  await page.goto('/notes?view=list');
+  await expect(page.locator('.note-row')).toHaveCount(20);
+  const next = page.getByRole('button', { name: 'Next page' });
+  await next.scrollIntoViewIfNeeded();
+  expect(pages).toEqual(['1']);
+  await next.click();
+  await expect(page.locator('.note-row')).toHaveCount(1);
+  await expect(page.locator('.note-row')).toContainText('Note 21');
+  await page.getByRole('button', { name: 'Card view' }).click();
+  await expect(page.locator('.note-card')).toContainText('Note 21');
+  await expect(page).toHaveURL('/notes?page=2');
+  expect(pages).toEqual(['1', '2']);
+});
+
 test('write, preview, retry, edit and find a note; flat Markdown comments', async ({ page }, testInfo) => {
   const state = await fixture(page); const mobile = testInfo.project.name === 'mobile';
   await page.goto('/notes'); await page.getByRole('link', { name: 'New note' }).click();
@@ -237,6 +316,11 @@ test('public author link, profile filters and profile pins', async ({ page }) =>
   await page.getByRole('link', { name: 'Back to notes' }).click();
   await expect(page).toHaveURL('/notes/Ada?tag=math&sort=views');
   await expect(page.locator('.note-card')).toContainText('Pinned');
+  await page.getByRole('button', { name: 'List view' }).click();
+  await expect(page.locator('.note-row')).toContainText('Pinned');
+  await page.getByRole('link', { name: 'Calculus' }).click();
+  await page.getByRole('link', { name: 'Back to notes' }).click();
+  await expect(page).toHaveURL('/notes/Ada?tag=math&sort=views&view=list');
   await page.getByRole('navigation', { name: 'Public profile' }).getByText('Easy Work').click();
   await expect(page).toHaveURL('/easy-work/Ada');
   await page.locator('.map-directory').scrollIntoViewIfNeeded();

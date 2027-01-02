@@ -1,5 +1,6 @@
+import { MarkdownTools } from './MarkdownTools';
 import { useSettledText } from './useSettledText';
-import { lazy, memo, Suspense, useId, useState, useSyncExternalStore } from 'react';
+import { lazy, memo, Suspense, useId, useRef, useState, useSyncExternalStore } from 'react';
 import { useContentText } from './contentLanguage';
 
 type MarkdownProps = { text: string; compact?: boolean };
@@ -47,6 +48,7 @@ export function MarkdownEditor({ label, value, onChange, maxLength = 50000, allo
   const [preview, setPreview] = useState(false);
   const [splitView, setSplitView] = useState(true);
   const id = useId();
+  const field = useRef<HTMLTextAreaElement>(null);
   const narrow = useSyncExternalStore(watchWidth, () => narrowEditor.matches);
   const showPreview = narrow ? preview : splitView;
   return <div className={`markdown-editor ${preview ? 'show-preview' : ''} ${splitView ? '' : 'source-only'}`}>
@@ -58,11 +60,14 @@ export function MarkdownEditor({ label, value, onChange, maxLength = 50000, allo
       <button type="button" aria-pressed={!preview} onClick={() => setPreview(false)}>{copy.write}</button>
       <button type="button" aria-pressed={preview} onClick={() => setPreview(true)}>{copy.preview}</button>
     </div>
-    <div className="editor-source"><label htmlFor={id}>{label}</label><textarea id={id} value={value} onChange={e => onChange(e.target.value)} maxLength={maxLength} rows={10} /></div>
+    <div className="editor-source">
+      <label htmlFor={id}>{label}</label>
+      <MarkdownTools field={field} onChange={onChange} />
+      <textarea ref={field} id={id} value={value} onChange={e => onChange(e.target.value)} maxLength={maxLength} rows={10} />
+    </div>
     <div className="editor-preview" id={`${id}-preview`}>{showPreview && <>
       <span className="field-label"><span className="preview-source">{label} · </span>{copy.previewHeading}</span>
       {value ? <LivePreview value={value} /> : <p className="muted">{copy.emptyPreview}</p>}
     </>}</div>
-    <p className="editor-help muted">{copy.markdownHelp}</p>
   </div>;
 }

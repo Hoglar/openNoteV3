@@ -1,6 +1,32 @@
 import { test, expect } from '@playwright/test';
 import { author, now, example, emptyPage, fixture } from './fixture';
 
+test('only topics and linked books light up the sky', async ({ page }, info) => {
+  await fixture(page);
+  const entries = [{ star: example, x: 35, y: 50 }];
+  const books = [{ id: 'atlas', title: 'Atlas', x: 65, y: 50, topics: [example.id] }];
+  let empty = true;
+  await page.route('**/api/map/', route => route.fulfill({ json: {
+    owner: author, connections: [], entries: empty ? [] : entries, books: empty ? [] : books,
+  } }));
+  await page.goto('/easy-work');
+  const sky = page.locator('.star-sky');
+  await expect(sky.getByText('No stars on this map yet')).toBeVisible();
+  await expect(sky.locator('.star-dot')).toHaveCount(0);
+  await expect(sky).not.toContainText('✧');
+  await page.screenshot({ path: info.outputPath('empty-sky.png') });
+
+  empty = false;
+  await page.reload();
+  await expect(sky.locator('.star-dot')).toHaveCount(2);
+  for (const name of [example.title, 'Book: Atlas']) {
+    const point = sky.getByRole('button', { name, exact: true });
+    await expect(point.locator('.star-dot')).toHaveCSS('border-radius', '50%');
+    await expect(point).toHaveCSS('width', '44px');
+    await expect(point).toHaveCSS('height', '44px');
+  }
+});
+
 test('map selection, search and per-user exercise rounds', async ({ page }, testInfo) => {
   await fixture(page); await page.goto('/easy-work');
   const star = page.getByRole('button', { name: 'Integrasjon', exact: true });

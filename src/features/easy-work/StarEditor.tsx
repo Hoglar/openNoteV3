@@ -1,4 +1,5 @@
 import { useEditorSave } from '../../shared/useEditorSave';
+import { MarkdownTools } from '../../shared/MarkdownTools';
 import { Markdown, MarkdownEditor } from '../../shared/Markdown';
 import { RelationPicker } from './RelationPicker';
 import { starDraftKey } from '../../shared/starDrafts';
@@ -187,13 +188,15 @@ function StarEditor({ initial, origin = null, fromMap }: { initial?: Star; origi
             <span className="field-label">Question</span>
             {item.prompt.trim() ? <Markdown text={item.prompt} /> : <p className="muted">No question yet.</p>}
             {item.answer.trim() && <><span className="field-label">Answer</span><Markdown text={item.answer} /></>}
-          </div> : <textarea key={view} ref={field} rows={6} maxLength={10000}
-            aria-label={view === 'prompt' ? 'Question' : 'Answer (optional)'}
-            placeholder={view === 'prompt' ? 'Write a question in Markdown…' : 'Write an optional answer…'}
-            value={item[view]} onChange={event => updateExercise(i, view, event.target.value)} />}
+          </div> : <>
+            <MarkdownTools key={view} field={field} onChange={text => updateExercise(i, view, text)} />
+            <textarea key={view + '-text'} ref={field} rows={6} maxLength={10000}
+              aria-label={view === 'prompt' ? 'Question' : 'Answer (optional)'}
+              placeholder={view === 'prompt' ? 'Write a question in Markdown…' : 'Write an optional answer…'}
+              value={item[view]} onChange={event => updateExercise(i, view, event.target.value)} />
+          </>}
           {missing === item.id && !item.prompt.trim() && <p role="alert">Enter a question or remove this exercise.</p>}
           <div className="exercise-footer">
-            <span className="muted">Markdown · $x^2$ · $$…$$</span>
             <button type="button" className="danger" onClick={() => {
               if (window.confirm('Remove this exercise? The change will be public when you save the star.')) {
                 setExercises(exercises.filter(row => row.id !== item.id));

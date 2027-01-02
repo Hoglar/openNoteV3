@@ -28,7 +28,11 @@ Finn området i tabellen og les specen. Følg lenkene etter behov.
   [BookMenu](../src/features/books/BookMenu.tsx) og [katalogregler](../backend/books/catalogue.py)
   styrer bokrettelser. Feilmeldinger vises i modereringskøen.
   [BookTopics](../src/features/books/BookTopics.tsx) viser og fjerner koblinger fra boksiden.
-- Notes og Easy Work deler [Markdown](../src/shared/Markdown.tsx).
+- [Guiden på forsiden](../src/app/IntroGuide.tsx) deler [grafvisning](../src/shared/FunctionGraph.tsx)
+  med [Markdown](../src/shared/MarkdownRenderer.tsx). [Uttrykk](../src/shared/graphExpression.ts)
+  beregnes i nettleseren.
+- Notes og Easy Work deler [Markdown-editor](../src/shared/Markdown.tsx)
+  og [verktøylinje](../src/shared/MarkdownTools.tsx).
   De deler også [skjemalagring](../src/shared/useEditorSave.ts) med Books.
   [API-klienten](../src/shared/api.ts) håndterer felles forespørsler og feil.
   [Forhåndsvisning](../src/shared/previews.ts) gjelder utvalgte offentlige oversikter.

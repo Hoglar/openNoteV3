@@ -4,18 +4,19 @@
 .easy-work-page .toolbar h1 { font-weight: 400; letter-spacing: .06em; }
 
 .star-form label, .star-form .primary-button { font-size: .9375rem; }
-.star-form .editor-help { font-size: .875rem; }
 .star-form input:not([type=checkbox]), .star-form textarea { font-size: 1rem; }
 
-.workspace:has(.map-screen) {
-  background: #060d16;
+.app-shell:has(.map-screen) {
+  background: linear-gradient(#060d16d9, transparent 22%, transparent 81%, #060d16),
+    #060d16 url('./night-sky.webp') center / cover no-repeat;
 }
+.app-shell:has(.map-screen) > .sidebar { background: transparent; border-right-color: #a6d7ff0e; }
+.app-shell:has(.map-screen) > .sidebar::after { display: none; }
+.workspace:has(.map-screen) { background: transparent; }
 .easy-work-page:has(.map-screen) { max-width: none; padding: 0; }
 .map-screen {
   --map-gutter: clamp(16px, 3vw, 40px);
   display: flex; flex-direction: column; min-height: 100dvh;
-  background: linear-gradient(#060d16d9, transparent 22%, transparent 81%, #060d16),
-    url('./night-sky.webp') center / cover no-repeat;
 }
 .map-tools, .map-footer {
   display: flex; align-items: center; flex-wrap: wrap; gap: 12px 20px;
@@ -60,21 +61,17 @@
 .sky-frame .star-sky { height: 100%; overflow: clip; }
 
 .star-sky .sky-star .star-dot {
-  --light: 106 218 255;
-  box-shadow: 0 0 3px 1px #e2fcffb3, 0 0 9px 3px rgb(var(--light) / .55), 0 0 22px 6px rgb(var(--light) / .15);
+  --light: 164 206 255;
+  background: radial-gradient(circle closest-side, #fff 8%, rgb(var(--light) / .92) 48%, transparent);
+  border-radius: 50%;
+  box-shadow: 0 0 5px 1px rgb(var(--light) / .27);
 }
 .star-sky .book-star .star-dot {
-  --light: 255 183 82;
-  width: 4px; height: 4px; color: #ffe1a8;
+  --light: 255 192 103;
+  width: 4px; height: 4px; color: #ffe1a8; transform: none;
 }
-.star-sky .star-dot::before {
-  content: ""; position: absolute; inset: -170% -240%; pointer-events: none;
-  background: radial-gradient(ellipse 50% 1px, rgb(var(--light) / .65), transparent),
-    radial-gradient(ellipse 1px 50%, rgb(var(--light) / .65), transparent);
-}
-.star-sky .book-star .star-dot::before { inset: -160%; }
 .star-sky .sky-star:is(.highlighted, :focus-visible, .matched) .star-dot {
-  box-shadow: 0 0 5px 2px white, 0 0 14px 5px rgb(var(--light) / .75), 0 0 32px 10px rgb(var(--light) / .25);
+  box-shadow: 0 0 4px 1px rgb(var(--light) / .9), 0 0 14px 4px rgb(var(--light) / .4);
 }
 .sky-star.matched .star-dot { outline: 1px solid currentColor; outline-offset: 6px; }
 .star-sky .constellations :is(line, polyline) { stroke-width: 1; vector-effect: non-scaling-stroke; }
@@ -82,7 +79,6 @@
 .star-sky .sky-star.highlighted { z-index: 1; }
 .sky-star.highlighted .star-name { display: block; }
 .sky-empty { position: absolute; top: 50%; left: 50%; transform: translate(-50%, -50%); text-align: center; width: min(280px, 90%); color: var(--muted); }
-.sky-empty > span { color: #92c8d0; font-size: 46px; }
 .sky-empty h3 { color: #c4dce5; }
 .star-sky:has(.sky-empty) { min-width: 0; }
 .star-popup { max-height: calc(50% - 24px); overflow-y: auto; position: absolute; z-index: 2; display: grid; gap: 4px; width: 11rem; border: 1px solid #507783; border-radius: 3px; background: #142833; overflow-wrap: anywhere; }
@@ -132,7 +128,7 @@
   .exercise-navigation .primary-button { order: 3; width: 100%; }
 }
 
-.practice-glow { position: absolute; inset: 0; border-radius: inherit; background: white; box-shadow: 0 0 4px 2px #ceffff, 0 0 13px 6px #43e5ff99, 0 0 32px 10px #339dff45; }
+.practice-glow { position: absolute; inset: 0; border-radius: inherit; background: inherit; box-shadow: 0 0 4px 1px #c7f5ffbb, 0 0 12px 3px #60cfff66; }
 .star-form { overflow-wrap: anywhere; }
 .star-origin { display: flex; align-items: center; gap: 6px; margin-block: -16px -10px; font-size: 14px; }
 .star-origin > [role=alert] { flex-basis: 100%; }
@@ -164,7 +160,7 @@
 .exercise-rows h2 span { font-size: 13px; color: var(--muted); margin-left: 5px; }
 .exercise-fields { padding: 12px 0; display: grid; grid-template-columns: minmax(0, 1fr); gap: 12px; }
 .exercise-views, .exercise-footer { display: flex; align-items: center; flex-wrap: wrap; gap: 8px; font-size: 13px; }
-.exercise-footer { justify-content: space-between; }
+.exercise-footer { justify-content: flex-end; }
 .exercise-preview { min-width: 0; padding: 6px 16px 16px; border: 1px solid var(--line); background: #101b25; }
 .star-form button.exercise-toggle:not(.sky-star):not(.primary-button) {
   display: flex; align-items: center; gap: 10px; width: 100%; text-align: left; font-size: 15px;

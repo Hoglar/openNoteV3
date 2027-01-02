@@ -18,13 +18,19 @@ Easy Work bruker også engelsk i kartet, stjerneeditoren og øvingen.
 - Mørk, EVE-inspirert stil: mørke flater, tynne panelkanter og diskrete lysende
   aksenter. Ingen flyttbare eller skalerbare vinduer.
 - Startsiden viser **openNote**, sentrert vannrett og loddrett i arbeidsområdet.
-  Under den diskrete streken står «Under construction» i mindre, dempet skrift.
-  Ingen app er valgt.
+  En diskret pil med «Explore openNote» nederst leder til guiden. Ingen app er valgt.
+- Man kan rulle fritt gjennom Notes, Easy Work, Books, Todo og Habits,
+  følge pilene eller åpne en app. Sidemenyen beholder vanlig funksjon.
+  Grafen bruker samme visning som Notes. Kart, bokhylle, oppgaver og vaner
+  har interaktive eksempler uten appdata eller lagring. Nederst finnes
+  vei til innlogging eller nytt notat og tilbake til toppen.
 - Når musepekeren beveges over openNote, lysner teksten lokalt rundt pekeren med
   en svak cyan glød. Effekten forsvinner når pekeren forlater teksten. På
   berøringsskjermer vises teksten med streken, uten pekereffekten.
 - Menyen er 56 px bred og viser bare ikoner på både desktop og mobil. Valgt app
   markeres. Dette gjelder også startsiden og inn-/utlogging.
+- På stjernekartet i Easy Work fortsetter himmelbakgrunnen bak menyen.
+  En svak skillelinje og markeringen av valgt app holder ikonene tydelige.
 - Kontrollene har tilgjengelige navn. Ved musepeker eller tastaturfokus vises
   navnet i en liten etikett til høyre for ikonet, over arbeidsområdet. Etiketten
   forsvinner når peker/fokus flyttes bort. Menyen utvides ikke og innholdet flyttes ikke.
@@ -51,7 +57,7 @@ og PostgreSQL brukes nå for kontoer og økter, beskrevet i [Spec 003](003-auth.
 
 | URL | Innhold |
 | --- | --- |
-| `/` | openNote med «Under construction» under tittelen. |
+| `/` | openNote med rullbar introduksjon. |
 | `/notes` | Notatoversikt, søk og temafiltrering etter Spec 002. |
 | `/:brukernavn` | Offentlig profil med bio, notater, kart, bøker og siste aktivitet etter Spec 003. |
 | `/easy-work` | Stjernekart og offentlig stjernebibliotek etter Spec 004. |
@@ -78,7 +84,9 @@ og PostgreSQL brukes nå for kontoer og økter, beskrevet i [Spec 003](003-auth.
 
 1. `/` viser venstremenyen og openNote sentrert i høyrepanelet, med en diskret
    understrek og lokal lysning som følger musepekeren over teksten.
-   «Under construction» er sentrert under streken på mobil og desktop.
+   «Explore openNote» er synlig på mobil og desktop. Tastatur og berøring
+   fører til guiden, som også kan brukes med redusert bevegelse.
+   Eksemplene endrer ingen ekte data og appene åpnes uten full sidelasting.
 2. Appvalg viser riktig appside, URL og aktiv markering uten full sideinnlasting.
 3. Direkte URL-er, oppfriskning og frem/tilbake viser riktig side.
 4. Inn-/utlogging følger Spec 003; oppfriskning gjenoppretter tilstanden fra serveren.

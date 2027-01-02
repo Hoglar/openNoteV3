@@ -13,9 +13,9 @@ test('Todo is linked from the sidebar and never fetches tasks for guests', async
   let requests = 0;
   await page.route('**/api/todos/**', route => { requests++; return route.abort(); });
   await page.goto('/');
-  await page.getByRole('link', { name: 'Todo' }).click();
+  await page.getByRole('link', { name: 'Todo', exact: true }).click();
   await expect(page).toHaveTitle('Todo · openNote');
-  await expect(page.getByRole('link', { name: 'Todo' })).toHaveAttribute('aria-current', 'page');
+  await expect(page.getByRole('link', { name: 'Todo', exact: true })).toHaveAttribute('aria-current', 'page');
   await page.getByRole('link', { name: 'Sign in to use Todo' }).click();
   await expect(page).toHaveURL('/login');
   expect(requests).toBe(0);

@@ -1,0 +1,15 @@
+.markdown-tools { min-width: 0; }
+.markdown-tools [role=group] { display: grid; grid-template-columns: repeat(8, minmax(0, 42px)); align-items: center; border-block: 1px solid var(--line); }
+.feature-page .markdown-tools button:not(.sky-star):not(.primary-button) {
+  display: grid; place-items: center; padding: 0; min-height: 38px; font-size: 15px;
+  background: transparent; color: #c1d5e3; border: 0;
+}
+.markdown-tools i { font: italic 18px Georgia, serif; }
+.feature-page .markdown-tools button:is(:hover, [aria-expanded=true]):not(.primary-button) { color: #96ebea; background: #193642; }
+.markdown-tools aside { padding: 14px; font-size: 14px; background: #101b25; overflow-wrap: anywhere; border-bottom: 1px solid var(--line); }
+.markdown-tools strong { color: var(--accent); }
+.markdown-tools aside p { margin: 5px 0; line-height: 1.55; }
+.markdown-tools dl > div { display: grid; grid-template-columns: 35% auto; margin-block: 4px; }
+.markdown-tools dd { margin: 0; }
+.markdown-tools pre { padding: 10px; white-space: pre-wrap; background: #0b121a; }
+.markdown-tools code, .markdown-tools pre { font-size: 13px; color: #c5dcff; }

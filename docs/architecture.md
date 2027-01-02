@@ -199,6 +199,11 @@ Notatlisten og stjernekartet deler dermed bokvelger uten at leseren må
 laste formateringsbibliotekene. Skjult forhåndsvisning beholder teksten i
 editoren og hopper over formateringen.
 
+Grafblokker forblir Markdown i eksisterende felter. En avgrenset tolker
+beregner funksjonsverdier lokalt uten å kjøre brukerkode. Felles SVG-visning
+brukes i både lesing, forhåndsvisning og introduksjonen. Dermed trenger
+forsiden verken KaTeX, Markdown-motoren eller data fra appene.
+
 Stjernens notatlenke åpner filtrert Notater-oversikt. Easy Work trenger dermed
 ikke importere Notaters backend-kode. Felles offentlig innhold holdes adskilt
 fra personlig øving. Samtidig redigering er ikke samarbeid i sanntid: sist

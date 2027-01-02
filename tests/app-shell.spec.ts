@@ -20,7 +20,7 @@ test('start page, client navigation and browser history', async ({ page }) => {
   await page.goto('/');
   const main = page.getByRole('main');
   await expect(main.getByRole('heading', { name: 'openNote', exact: true })).toBeVisible();
-  await expect(main.getByText('Under construction', { exact: true })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Explore openNote' })).toBeVisible();
   await expect(page.locator('nav [aria-current="page"]')).toHaveCount(0);
 
   // A full reload destroys this marker. It must survive client navigation.
@@ -29,17 +29,25 @@ test('start page, client navigation and browser history', async ({ page }) => {
   await expect(page).toHaveURL('/notes');
   await expect(page.getByRole('heading', { name: 'Notes', exact: true })).toBeVisible();
   await expect(page.getByRole('link', { name: 'Notes', exact: true })).toHaveAttribute('aria-current', 'page');
+  const menu = page.getByRole('complementary');
+  const menuBackground = await menu.evaluate(el => getComputedStyle(el).backgroundImage);
   await page.getByRole('link', { name: 'Easy Work', exact: true }).click();
   await expect(page).toHaveURL('/easy-work');
   await expect(page.getByRole('heading', { name: 'Easy Work', exact: true })).toBeVisible();
+  await expect(page.locator('.app-shell')).toHaveCSS('background-image', /night-sky/);
+  for (const panel of [menu, main]) {
+    await expect(panel).toHaveCSS('background-image', 'none');
+    await expect(panel).toHaveCSS('background-color', 'rgba(0, 0, 0, 0)');
+  }
   await page.goBack();
   await expect(page).toHaveURL('/notes');
+  await expect(menu).toHaveCSS('background-image', menuBackground);
   await page.goForward();
   await expect(page).toHaveURL('/easy-work');
   expect(await page.evaluate(() => Reflect.get(window, '__navigationMarker'))).toBe('same-document');
   await page.getByRole('link', { name: 'openNote – home' }).click();
   await expect(main.getByRole('heading', { name: 'openNote', exact: true })).toBeVisible();
-  await expect(main.getByText('Under construction', { exact: true })).toBeVisible();
+  await expect(main.getByRole('button', { name: 'Explore openNote' })).toBeVisible();
 });
 
 test('privacy notice is readable before sign-in and without session data', async ({ page }) => {
@@ -173,7 +181,7 @@ test('returning user opens their profile and account settings by keyboard', asyn
   await page.goto('/login');
   await expect(page).toHaveURL('/');
   await expect(page.getByRole('heading', { name: 'openNote', exact: true })).toBeVisible();
-  await expect(page.getByText('Under construction', { exact: true })).toBeVisible();
+  await expect(page.getByRole('button', { name: 'Explore openNote' })).toBeVisible();
   await page.route('**/api/profiles/**', route => route.fulfill({ json: {
     id: 'test-id', displayName: 'Månestjerne', overview: {
       bio: '', notes: [], stars: [], edges: [], reading: [], activity: [], counts: { notes: 0, stars: 0, books: 0 },
@@ -212,7 +220,7 @@ test('responsive panels, centered openNote, and keyboard navigation', async ({ p
   const mobile = testInfo.project.name === 'mobile';
   const panel = await page.getByRole('main').boundingBox();
   const heading = await page.getByRole('heading', { name: 'openNote' }).boundingBox();
-  const status = await page.getByText('Under construction', { exact: true }).boundingBox();
+  const status = await page.getByRole('button', { name: 'Explore openNote' }).boundingBox();
   expect(panel).not.toBeNull();
   expect(heading).not.toBeNull();
   expect(status).not.toBeNull();
@@ -434,4 +442,43 @@ test('refresh failure removes the Notes preview and retry gets new data', async 
   await expect(page.locator('.note-card')).toHaveCount(0);
   await error.getByRole('button').click();
   await expect(page.locator('.note-card')).toContainText('Revision 3');
+});
+
+test('intro examples work locally and arrows keep focus inside the guide', async ({ page }, info) => {
+  const requests: string[] = [];
+  page.on('request', request => {
+    const path = new URL(request.url()).pathname;
+    if (/^\/api\/(?!traffic|auth)|MarkdownRenderer/.test(path)) requests.push(path);
+  });
+  await page.emulateMedia({ reducedMotion: 'reduce' });
+  await page.goto('/');
+  const main = page.getByRole('main');
+  const start = main.getByRole('button', { name: 'Explore openNote' });
+  await expect(start).toBeInViewport();
+  await start.press('Enter');
+  const notes = main.getByRole('region', { name: 'Notes' });
+  await expect(notes).toBeFocused();
+  await expect(notes.getByRole('img', { name: /Graph from/ })).toBeInViewport();
+  await page.screenshot({ path: info.outputPath('intro-notes.png') });
+  await main.getByRole('button', { name: 'Next · Easy Work' }).click();
+  await main.getByRole('button', { name: 'Signals', exact: true }).click();
+  await expect(main.locator('.sky line')).toHaveCount(3);
+  await main.getByRole('button', { name: 'Next · Books' }).click();
+  await main.getByRole('button', { name: /Calculus/ }).click();
+  await expect(main.getByText('Page 57 of 328')).toBeInViewport();
+  await main.getByRole('button', { name: 'Next · Todo' }).click();
+  await main.getByLabel('Add three harmonics').check();
+  await expect(main.getByText('2 of 5 checked')).toBeInViewport();
+  await main.getByRole('button', { name: 'Next · Habits' }).click();
+  await main.getByRole('button', { name: 'Check in today' }).click();
+  await expect(main.getByText('9 days')).toBeInViewport();
+  await main.getByRole('button', { name: 'Next · Get started' }).click();
+  await main.getByRole('button', { name: 'Back to top' }).press('Enter');
+  await expect(start).toBeInViewport();
+  expect(await main.evaluate(el => el.scrollWidth <= el.clientWidth)).toBe(true);
+  expect(requests).toEqual([]);
+  await start.click();
+  await main.getByRole('link', { name: 'Explore notes' }).click();
+  await expect(page).toHaveURL('/notes');
+  await expect(main.getByRole('heading', { name: 'Notes', exact: true })).toBeInViewport();
 });

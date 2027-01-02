@@ -48,7 +48,7 @@ export function AppShell() {
     <div className="app-shell">
       <a lang="en" className="skip-link" href="#workspace">Skip to content</a>
       <aside lang="en" className="sidebar" aria-label="Sidebar">
-        <Link to="/" className="brand nav-item" aria-label="openNote – home">
+        <Link to="/" onClick={() => workspace.current?.scrollTo(0, 0)} className="brand nav-item" aria-label="openNote – home">
           <span className="brand-icon"><Icon name="brand" /></span>
           <span className="brand-name">open<span>Note</span></span>
           <span className="nav-tooltip" aria-hidden="true">Home</span>

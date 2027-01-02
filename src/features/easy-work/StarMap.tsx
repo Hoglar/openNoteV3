@@ -119,7 +119,7 @@ export function StarMap({ sky, query, replace }: { sky: Sky; query: string; repl
     </span>)}</div>}
   </details>;
   if (!sky.entries.length) return <div className="sky-viewport"><div className="star-sky">
-    <div className="sky-empty"><span aria-hidden="true">✧</span><h3>No stars on this map yet</h3><p>Create a star or find one in the library.</p></div>
+    <div className="sky-empty"><h3>No stars on this map yet</h3><p>Create a star or find one in the library.</p></div>
   </div></div>;
   return <>
     <div className="sky-toolbar">

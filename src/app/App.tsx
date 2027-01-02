@@ -2,7 +2,6 @@ import * as apps from './appModules';
 import { lazy, Suspense } from 'react';
 import { Link, Route, Routes } from 'react-router';
 import { AppShell } from './AppShell';
-import { HomePage } from './HomePage';
 import { SessionProvider } from '../features/auth/Session';
 import { LoginPage } from '../features/auth/LoginPage';
 import { PrivacyPage } from '../features/auth/PrivacyPage';
@@ -10,6 +9,7 @@ import { PlaceholderPage } from '../shared/PlaceholderPage';
 
 import { Guidelines } from '../features/moderation/Guidelines';
 
+const HomePage = lazy(() => import('./HomePage'));
 const ModerationPage = lazy(() => import('../features/moderation/ModerationPage'));
 const ProfilePage = lazy(() => import('./ProfilePage'));
 
@@ -18,7 +18,7 @@ export function App() {
     <SessionProvider>
       <Routes>
         <Route element={<AppShell />}>
-          <Route index element={<HomePage />} />
+          <Route index element={<Suspense fallback={null}><HomePage /></Suspense>} />
           <Route path="notes/*" element={<Suspense fallback={<p className="content-page" role="status">Opening notes…</p>}><apps.notes.Page /></Suspense>} />
           <Route path="easy-work/*" element={<Suspense fallback={<p className="content-page" role="status">Opening Easy Work…</p>}><apps.easyWork.Page /></Suspense>} />
           <Route path="books/*" element={<Suspense fallback={<p className="content-page" role="status">Opening Books…</p>}><apps.books.Page /></Suspense>} />

@@ -1,0 +1,13 @@
+.function-graph { margin: 1em 0; max-width: 100%; }
+.function-graph:not(.illustration) { padding: 12px; border: 1px solid #344a5b; border-radius: 5px; background: #101d2b; }
+.function-graph svg { display: block; width: 100%; }
+.function-graph figcaption { display: flex; flex-wrap: wrap; gap: 5px 18px; margin: 12px 0 0; font: 14px/1.5 ui-monospace, monospace; }
+.function-graph figcaption span { min-width: 0; overflow-wrap: anywhere; }
+.graph-error { color: #ffcd9c; font-size: 14px; }
+.graph-plot { position: relative; font: 12px/1.2 system-ui, sans-serif; color: #b4c9d8; }
+.function-graph:not(.illustration) .graph-plot { margin: 0 10px 32px; }
+.function-graph:not(.illustration) svg { min-height: 125px; max-height: 320px; }
+.graph-tick { white-space: nowrap; position: absolute; top: calc(100% + 4px); transform: translateX(-50%); }
+.graph-high, .graph-low { position: absolute; left: 51%; padding: 0 2px; background: #101d2be6; }
+.graph-high { bottom: 90%; }
+.graph-low { top: 90%; }

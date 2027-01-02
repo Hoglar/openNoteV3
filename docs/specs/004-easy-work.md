@@ -44,6 +44,9 @@ Sammenfoldede oppgaver viser et kort formatert utdrag med matematikk.
 Oppgavene vises som nummererte rader. «Add exercise» åpner én oppgave
 med fokus i «Question». Teorien og andre oppgaver foldes sammen.
 «Question» og «Answer» deler ett skrivefelt med Markdown og matematikk.
+Teori, spørsmål og fasit har samme verktøylinje, jukselapp og grafblokker som
+[Notes](002-notes.md). Grafene vises i forhåndsvisning og lesing, også
+etter import. Sammenfoldede oppgaver viser bare et tekstutdrag av grafen.
 «Preview» viser spørsmålet og eventuell fasit samlet. Bytte av visning eller
 oppgave beholder det som er skrevet. Fasit er valgfri.
 
@@ -52,11 +55,12 @@ oppgave beholder det som er skrevet. Fasit er valgfri.
 - Kartet fyller bredden ved siden av menyen og mesteparten av høyden i første
   skjermbilde, også når kartet er tomt. Kartnavn, søk og «New star» ligger
   langs overkanten. En lenke ved underkanten leder til biblioteket nedenfor.
-- Himmelen er mørkeblå med et svakt bånd av stjernestøv og små, dempede
-  lyspunkter. Bakgrunnen står stille og har ingen klikkbare elementer.
-  Temaene skiller seg ut med cyan glød, bøkene med gyllen glød.
-  Den aktive stjernen lyser sterkere og forbindelsene vises i cyan. Kart og bibliotek deler én
-  sammenhengende bakgrunn når man ruller. Kart, stjerneside og editor bruker
+- Himmelen starter uten stjerner. Den mørkeblå bakgrunnen har et svakt
+  tåkebånd. Bare temaer og bøker på kartet gir lyspunkter. De er små
+  og runde med myke kanter, blåhvite for temaer og gylne for bøker.
+  Den aktive stjernen lyser sterkere og forbindelsene vises i cyan.
+  Kartet, venstremenyen og biblioteket deler én sammenhengende bakgrunn
+  når man ruller. Kart, stjerneside og editor bruker
   engelske ledetekster.
 - Under kartet står søk i stjernebiblioteket og brukernavnsøk på samme høyde i
   to like brede kolonner. På mobil følger brukernavnsøket etter biblioteket.
@@ -194,6 +198,8 @@ eller valg gir full lysstyrke. Lyset viser aktivitet, ikke mestring.
     koblingen beskrives fra hver sin ende. Tre nøytrale koblinger alene
     gir 5 px i sentrum og 3 px på hver enkelt ytterstjerne. Søk og navnevisning
     bevarer størrelsen og de justerte posisjonene.
+21. Et tomt kart viser ingen stjerner. Hvert tema og hver tilkoblet bok
+    gir nøyaktig ett lyspunkt, også når navnene er skjult.
 
 ## Avgrensning
 

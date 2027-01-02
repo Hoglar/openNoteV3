@@ -1,6 +1,8 @@
 import type { PointerEvent } from 'react';
+import { GuideArrow } from './GuideArrow';
+import IntroGuide from './IntroGuide';
 
-export function HomePage() {
+export default function HomePage() {
   function updateGlow(event: PointerEvent<HTMLHeadingElement>) {
     const heading = event.currentTarget;
     const bounds = heading.getBoundingClientRect();
@@ -9,11 +11,14 @@ export function HomePage() {
   }
 
   return (
-    <div className="home-page">
-      <h1 className="home-title" onPointerEnter={updateGlow} onPointerMove={updateGlow}>
-        openNote
-      </h1>
-      <p className="home-status" lang="en">Under construction</p>
-    </div>
+    <>
+      <div className="home-page" id="intro-home" tabIndex={-1}>
+        <h1 className="home-title" onPointerEnter={updateGlow} onPointerMove={updateGlow}>
+          openNote
+        </h1>
+        <GuideArrow first to="notes" label="Explore openNote" />
+      </div>
+      <IntroGuide />
+    </>
   );
 }

@@ -30,7 +30,16 @@ og finne innhold etter tema.
   editor skal ikke navigere bort fra den nye siden.
 - Visningen støtter overskrifter, fet og kursiv tekst, lister, lenker, kodeblokker
   og matematikkformler med LaTeX-syntaks.
-- Første versjon har tekstbasert innhold, inkludert kode og matematikk, uten
+- Verktøylinjen setter inn fet eller kursiv tekst, overskrift, liste, kode,
+  LaTeX og graf ved markøren eller rundt markert tekst. «?» åpner en
+  jukselapp med eksempler. Innsatte eksempler kan redigeres direkte.
+- En kodeblokk merket `graph` tegner opptil fire funksjoner av x, én per
+  linje, fra −2π til 2π i radianer. Bruk tall, x, pi, e, parenteser,
+  +, − (vanlig bindestrek), *, /, ^ og sin, cos, tan, sqrt, abs, exp eller ln.
+  Grafen er en tilnærming. Inntil seks blokker per felt tegnes, resten vises
+  som kode. Hver funksjon kan ha inntil 160 tegn. Ugyldig uttrykk gir
+  forklaring med kildetekst. «Copy Markdown» beholder hele blokken.
+- Innholdet er tekstbasert, inkludert kode og matematikk, uten
   bilder eller vedlegg. Dette gjelder både notater og kommentarer.
 - Matematikk skal vises tydelig både inne i tekst med `$...$` og på egne linjer
   med `$$...$$`. Brøker, potenser, indekser, greske bokstaver, integraler,
@@ -45,11 +54,15 @@ og finne innhold etter tema.
 - Kommentarer og filtrering etter tema inngår i første funksjonelle notatversjon.
 - Et notat kan ha flere temaetiketter, for eksempel `matematikk`, `Fourier`
   og `integrasjon`. Notater er ikke begrenset til én kategori eller mappe.
-- Notatoversikten viser en tavle med små kort fra venstre mot høyre.
+- Notatoversikten viser som standard en tavle med små kort fra venstre mot høyre.
   Høyden varierer med innhold og utdragslengde. Hvert notat beholder sin
   fargetone i den mørke paletten ved søk og ny innlasting.
 - Kortet viser tittel, kort tekstutdrag, klikkbare temaer og en bunnlinje
   med forfatter, oppdateringsdato og antall visninger.
+- Både fellesoversikten og forfatterlisten kan veksle mellom kort og
+  kompakt liste. Listen viser tittel, temaer, forfatter, oppdateringsdato
+  og visningstall uten tekstutdrag. Tittelen får opptil to linjer.
+  På smale skjermer brytes raden over flere linjer.
 - Notatoversikten skal ha tekstsøk og filtrering etter temaetiketter. Et valg
   av en etikett gir tilgang til notater med dette temaet. Søk og temafilter
   skal kunne brukes sammen.
@@ -88,6 +101,8 @@ notatteksten bevarer en skjult bokkobling frem til gjenoppretting.
 ## Akseptansekriterier
 
 1. Markdown-tekst vises formatert i forhåndsvisningen, inkludert kode og matte.
+   Grafeksempelet tegnes likt før og etter lagring. Ugyldig graf påvirker ikke
+   resten av teksten. Verktøy og hjelp fungerer på mobil og med tastatur.
 2. Ett Enter mellom to tekstlinjer i notatet gir synlig linjeskift både
    i forhåndsvisningen og ved lesing. En tom linje skiller avsnitt.
 3. Bytte av editorvisning bevarer ulagret Markdown på både stor skjerm og mobil.
@@ -121,6 +136,9 @@ notatteksten bevarer en skjult bokkobling frem til gjenoppretting.
 18. Åpning eller ny innlasting av lesesiden teller én visning for gjester
     og andre brukere. Innlogget forfatter teller aldri, heller ikke ved API-kall. Oversikt, søk og åpning av editoren teller ikke.
     Visninger endrer ikke oppdateringsdato eller standardsortering.
+19. Bytte av visning med mus, berøring eller tastatur beholder søk,
+    filtre, sortering og side uten å hente notatene på nytt. Listevisning
+    følger lenken med `view=list` og beholdes ved «Back to notes».
 
 ## Konkret oppførsel og avgrensning
 
