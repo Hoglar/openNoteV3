@@ -118,7 +118,7 @@ test('directed connections read both ways and can return to neutral', async ({ p
   await page.goto('/easy-work');
   await page.getByRole('button', { name: 'Integrasjon' }).focus();
   const baseDot = page.getByRole('button', { name: 'Integrasjon' }).locator('.star-dot');
-  await expect(baseDot).toHaveCSS('width', '9px');
+  await expect(baseDot).toHaveCSS('width', '4.5px');
   await expect(page.locator('.constellations polyline')).toHaveAttribute('points', '150,182 375,221 600,260');
   await page.keyboard.press('Enter');
   await page.getByRole('button', { name: 'Connect', exact: true }).click();
@@ -131,7 +131,7 @@ test('directed connections read both ways and can return to neutral', async ({ p
   await expect(nearby).toContainText('Related to Fourier');
   await expect(nearby.getByRole('link', { name: 'Fourier', exact: true })).toHaveCount(1);
   await page.goto('/easy-work');
-  await expect(baseDot).toHaveCSS('width', '8px');
+  await expect(baseDot).toHaveCSS('width', '4px');
 });
 
 test('direct dependants enlarge a foundation, up to a fixed diameter', async ({ page }) => {
@@ -150,10 +150,10 @@ test('direct dependants enlarge a foundation, up to a fixed diameter', async ({ 
   await page.route('**/api/map/', route => route.fulfill({ json: { owner: author, entries, connections, books } }));
   await page.goto('/easy-work');
   const topic = (i: number) => page.getByRole('button', { name: 'Topic ' + i, exact: true });
-  await expect(topic(0).locator('.star-dot')).toHaveCSS('width', '12px');
-  await expect(topic(1).locator('.star-dot')).toHaveCSS('width', '16px');
-  await expect(topic(2).locator('.star-dot')).toHaveCSS('width', '6px');
-  await expect(page.locator('.book-star .star-dot')).toHaveCSS('width', '7px');
+  await expect(topic(0).locator('.star-dot')).toHaveCSS('width', '6px');
+  await expect(topic(1).locator('.star-dot')).toHaveCSS('width', '8px');
+  await expect(topic(2).locator('.star-dot')).toHaveCSS('width', '3px');
+  await expect(page.locator('.book-star .star-dot')).toHaveCSS('width', '4px');
   for (const i of [1, 2]) {
     await expect(topic(i)).toHaveCSS('width', '44px');
     await expect(topic(i)).toHaveCSS('height', '44px');
@@ -161,7 +161,7 @@ test('direct dependants enlarge a foundation, up to a fixed diameter', async ({ 
   await page.getByRole('switch', { name: 'Show names' }).press('Space');
   await page.getByLabel('Search this map').fill('Topic 0');
   await expect(topic(0)).toHaveClass(/matched/);
-  await expect(topic(0).locator('.star-dot')).toHaveCSS('width', '12px');
+  await expect(topic(0).locator('.star-dot')).toHaveCSS('width', '6px');
 });
 
 test('neutral hub grows and crowded topics and books spread consistently', async ({ page }) => {
@@ -189,8 +189,8 @@ test('neutral hub grows and crowded topics and books spread consistently', async
   }
   await page.screenshot({ path: test.info().outputPath('names.png') });
   const hub = page.getByRole('button', { name: 'Topic 0' });
-  await expect(hub.locator('.star-dot')).toHaveCSS('width', '10px');
-  await expect(page.getByRole('button', { name: 'Topic 1' }).locator('.star-dot')).toHaveCSS('width', '6px');
+  await expect(hub.locator('.star-dot')).toHaveCSS('width', '5px');
+  await expect(page.getByRole('button', { name: 'Topic 1' }).locator('.star-dot')).toHaveCSS('width', '3px');
   const positions = () => page.locator('.sky-star').evaluateAll(nodes => nodes.map(el => {
     const { left, top } = (el as HTMLElement).style;
     return { x: parseFloat(left), y: parseFloat(top) };

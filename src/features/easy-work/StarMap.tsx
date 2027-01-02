@@ -72,7 +72,7 @@ export function StarMap({ sky, query, replace }: { sky: Sky; query: string; repl
       const id = entry.star.id;
       const dependants = foundations.get(id) ?? 0;
       const extraNeighbours = Math.max(0, (related.get(id) ?? 0) - 1);
-      return { ...entry, diameter: Math.min(16, 6 + 3 * dependants + 2 * extraNeighbours) };
+      return { ...entry, diameter: Math.min(8, 3 + 1.5 * dependants + extraNeighbours) };
     });
   }, [sky.entries, sky.connections]);
   const entries = useMemo(() => spaceMapPoints<MapPoint>([

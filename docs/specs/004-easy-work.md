@@ -52,8 +52,10 @@ oppgave beholder det som er skrevet. Fasit er valgfri.
 - Kartet fyller bredden ved siden av menyen og mesteparten av høyden i første
   skjermbilde, også når kartet er tomt. Kartnavn, søk og «New star» ligger
   langs overkanten. En lenke ved underkanten leder til biblioteket nedenfor.
-- Himmelen er mørkeblå med cyan stjerneglød. Den aktive stjernen lyser
-  sterkere og forbindelsene vises i cyan. Kart og bibliotek deler én
+- Himmelen er mørkeblå med et svakt bånd av stjernestøv og små, dempede
+  lyspunkter. Bakgrunnen står stille og har ingen klikkbare elementer.
+  Temaene skiller seg ut med cyan glød, bøkene med gyllen glød.
+  Den aktive stjernen lyser sterkere og forbindelsene vises i cyan. Kart og bibliotek deler én
   sammenhengende bakgrunn når man ruller. Kart, stjerneside og editor bruker
   engelske ledetekster.
 - Under kartet står søk i stjernebiblioteket og brukernavnsøk på samme høyde i
@@ -100,10 +102,11 @@ oppgave beholder det som er skrevet. Fasit er valgfri.
   Hvis Fourier-rekker bygger på Integrasjon, viser Integrasjon at det er grunnlag
   for Fourier-rekker. Kartet viser pil fra grunnlag til påbygg og strek uten pil
   for nøytrale forbindelser. Øvingslys virker fortsatt begge veier.
-- I Easy Work starter diameteren på 6 px. Hvert direkte påbygg gir
-  grunnlaget 3 px ekstra. «Related to» gir begge ender 2 px per nøytral
-  kobling utover den første. Maksimal diameter er 16 px. Bøker og øving
-  påvirker ikke størrelsen. Treffområdet er fortsatt 44 × 44 px.
+- I Easy Work starter stjernekjernen på 3 px. Hvert direkte påbygg gir
+  grunnlaget 1,5 px ekstra. «Related to» gir begge ender 1 px per nøytral
+  kobling utover den første. Maksimal diameter er 8 px. Bokstjerner er
+  4 px. Bøker og øving påvirker ikke temastørrelsen. Alle punktene
+  har et treffområde på 44 × 44 px.
 - «Connect» lar brukeren velge og endre koblingen fra den åpne stjernens
   perspektiv. Ved opprettelse velges forholdet fra den nye stjernens perspektiv.
   Valget tilhører eget kart og endrer ikke stjernens innhold.
@@ -189,7 +192,7 @@ eller valg gir full lysstyrke. Lyset viser aktivitet, ikke mestring.
     én kobling eller bekrefte fjerning fra hele eget kart. Bokhyllen og andres kart beholdes.
 20. «Builds on» og «Foundation for» gir samme størrelse på grunnlaget når
     koblingen beskrives fra hver sin ende. Tre nøytrale koblinger alene
-    gir 10 px i sentrum og 6 px på hver enkelt ytterstjerne. Søk og navnevisning
+    gir 5 px i sentrum og 3 px på hver enkelt ytterstjerne. Søk og navnevisning
     bevarer størrelsen og de justerte posisjonene.
 
 ## Avgrensning
